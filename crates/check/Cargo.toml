@@ -1,0 +1,15 @@
+[package]
+name = "ashcord-check"
+description = "Runs every Ashcord signature against a Discord.exe and reports which ones broke"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "ashcord-check"
+path = "src/main.rs"
+
+[dependencies]
+ashcord-patch.workspace = true
+ashcord-mods.workspace = true

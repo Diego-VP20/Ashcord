@@ -1,0 +1,264 @@
+//! `ashcord-check`: the pattern checker.
+//!
+//! Reads a `Discord.exe` from disk (nothing is executed or modified), resolves
+//! every signature of every patch in the catalogue, runs each patch's extra
+//! verification, and reports what broke. Run it against each new Discord build
+//! before adding the build to `KNOWN_BUILDS`.
+//!
+//! ```text
+//! ashcord-check <Discord.exe> [--theme <file.toml>] [--tokens] [--verbose]
+//! ```
+//!
+//! Exit status: 0 when everything resolves, 1 when something broke, 2 on bad
+//! usage or an unreadable file.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::time::Instant;
+
+use ashcord_mods::catalogue::{self, KNOWN_BUILDS, PATCHES};
+use ashcord_mods::theme::{self, builtin, file::ThemeFile};
+use ashcord_patch::{Image, Support, VersionInfo};
+
+const USAGE: &str =
+    "usage: ashcord-check <Discord.exe> [--theme <file.toml>] [--tokens] [--verbose]
+
+Resolves every Ashcord signature against a Discord build and reports which broke.
+
+  --theme <file>  also check a theme file against this build's colour tokens
+  --tokens        list this build's colour token names (for theme authors)
+  --verbose       show every hit of every signature";
+
+struct Args {
+    exe: PathBuf,
+    theme: Option<PathBuf>,
+    tokens: bool,
+    verbose: bool,
+}
+
+fn parse_args() -> Result<Args, String> {
+    let mut exe = None;
+    let mut theme = None;
+    let mut tokens = false;
+    let mut verbose = false;
+    let mut it = std::env::args_os().skip(1);
+    while let Some(arg) = it.next() {
+        match arg.to_str() {
+            Some("-h" | "--help") => return Err(String::new()),
+            Some("--theme") => {
+                theme = Some(PathBuf::from(it.next().ok_or("--theme needs a file")?))
+            }
+            Some("--tokens") => tokens = true,
+            Some("--verbose" | "-v") => verbose = true,
+            Some(s) if s.starts_with('-') => return Err(format!("unknown option {s}")),
+            _ if exe.is_none() => exe = Some(PathBuf::from(arg)),
+            _ => return Err("more than one exe given".into()),
+        }
+    }
+    Ok(Args {
+        exe: exe.ok_or("no Discord.exe given")?,
+        theme,
+        tokens,
+        verbose,
+    })
+}
+
+fn main() -> ExitCode {
+    let args = match parse_args() {
+        Ok(a) => a,
+        Err(e) => {
+            if !e.is_empty() {
+                eprintln!("error: {e}\n");
+            }
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    let started = Instant::now();
+    let bytes = match std::fs::read(&args.exe) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("error: can't read {}: {e}", args.exe.display());
+            return ExitCode::from(2);
+        }
+    };
+    let image = match Image::parse_file(&bytes) {
+        Ok(i) => i,
+        Err(e) => {
+            eprintln!("error: {}: {e}", args.exe.display());
+            return ExitCode::from(2);
+        }
+    };
+
+    let build = image
+        .version_resource()
+        .and_then(VersionInfo::parse)
+        .and_then(|v| v.build());
+    let known = catalogue::is_known(build);
+    println!("{}", args.exe.display());
+    match build {
+        Some(b) => println!(
+            "build {b} ({})",
+            if known {
+                "known"
+            } else {
+                "not in KNOWN_BUILDS"
+            }
+        ),
+        None => println!("build unknown (no readable version resource)"),
+    }
+    println!(
+        "{} MB, {} sections, {} code\n",
+        bytes.len() / (1024 * 1024),
+        image.sections.len(),
+        image
+            .code_sections()
+            .map(|s| s.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+
+    let mut broken = 0usize;
+    let mut total = 0usize;
+    for patch in PATCHES {
+        let info = &patch.info;
+        let support = match info.support {
+            Support::AnyBuild => "any build".to_owned(),
+            Support::Builds(list) => format!("builds {list:?}"),
+        };
+        let covered = info.support.covers(build.map(|b| b.number));
+        println!(
+            "[{}] {} ({support}{})",
+            info.id,
+            info.name,
+            if covered {
+                ""
+            } else {
+                "; does NOT cover this build"
+            }
+        );
+        for (sig, result) in info.resolve_all(&image) {
+            total += 1;
+            let when = if sig.runtime { "runtime" } else { "check" };
+            match result {
+                Ok(r) => {
+                    println!(
+                        "  ok    {:<22} {when:<7} {:#010x}  ({} hit{})",
+                        sig.name,
+                        r.rva,
+                        r.hits,
+                        if r.hits == 1 { "" } else { "s" }
+                    );
+                    if args.verbose
+                        && let Ok(hits) = sig.hits(&image)
+                    {
+                        for h in hits {
+                            println!("          hit {h:#010x}");
+                        }
+                    }
+                }
+                Err(e) => {
+                    broken += 1;
+                    println!("  FAIL  {:<22} {when:<7} {e}", sig.name);
+                }
+            }
+        }
+        if let Some(verify) = patch.verify {
+            total += 1;
+            match verify(&image) {
+                Ok(what) => println!("  ok    verify                         {what}"),
+                Err(e) => {
+                    broken += 1;
+                    println!("  FAIL  verify                         {e}");
+                }
+            }
+        }
+        println!();
+    }
+
+    if args.tokens || args.theme.is_some() {
+        match builtin::locate(&image) {
+            Err(e) => {
+                broken += 1;
+                println!("theme file: {e}");
+            }
+            Ok(b) => {
+                if args.tokens {
+                    print_tokens(&b);
+                }
+                if let Some(path) = &args.theme
+                    && !check_theme(&b, path)
+                {
+                    broken += 1;
+                }
+            }
+        }
+    }
+
+    println!(
+        "{}/{} checks passed in {:.1?}",
+        total.saturating_sub(broken).min(total),
+        total,
+        started.elapsed()
+    );
+    if broken > 0 {
+        println!(
+            "{broken} broken. Fix the signatures above before adding this build to KNOWN_BUILDS."
+        );
+        return ExitCode::from(1);
+    }
+    if let Some(b) = build
+        && !known
+    {
+        println!(
+            "Everything resolves. To support this build, add {} to KNOWN_BUILDS (currently {KNOWN_BUILDS:?}) in crates/mods/src/catalogue.rs.",
+            b.number
+        );
+    }
+    ExitCode::SUCCESS
+}
+
+fn print_tokens(b: &builtin::Builtin) {
+    println!("colour tokens:");
+    for t in &b.themes {
+        println!(
+            "  theme {:?} (id {}, {}): {} colors, {} high_contrast",
+            t.name,
+            t.id,
+            t.mode,
+            t.colors.len(),
+            t.high_contrast.len()
+        );
+    }
+    let mut names: Vec<&str> = b
+        .themes
+        .iter()
+        .flat_map(|t| t.colors.iter().map(|c| c.name.as_str()))
+        .collect();
+    names.sort_unstable();
+    names.dedup();
+    for n in names {
+        println!("  {n}");
+    }
+    println!();
+}
+
+fn check_theme(b: &builtin::Builtin, path: &std::path::Path) -> bool {
+    println!("theme {}:", path.display());
+    let theme = match ThemeFile::load(path) {
+        Ok(t) => t,
+        Err(e) => {
+            println!("  FAIL  {e}\n");
+            return false;
+        }
+    };
+    let plan = theme::plan(&b.themes, &theme);
+    for w in &plan.warnings {
+        println!("  warn  {w}");
+    }
+    for (id, n) in &plan.per_theme {
+        println!("  {id}: {n} value(s) change");
+    }
+    println!();
+    true
+}
