@@ -1,0 +1,4 @@
+# The loader is injected into a foreign process, so link the CRT statically and
+# avoid depending on whatever vcruntime happens to be installed.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
