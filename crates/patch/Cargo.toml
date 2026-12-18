@@ -1,0 +1,12 @@
+[package]
+name = "ashcord-patch"
+description = "Pattern scanning, PE image access, signatures and inline hooks for Ashcord"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+log.workspace = true
+memchr.workspace = true
+iced-x86.workspace = true
