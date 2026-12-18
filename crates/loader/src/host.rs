@@ -26,6 +26,14 @@ fn env_flag(name: &str) -> bool {
     std::env::var(name).is_ok_and(|v| !matches!(v.trim(), "" | "0" | "false"))
 }
 
+/// `true` if the command line marks a child process of the client
+/// (`--type=...`), as opposed to the main process the user started.
+pub fn is_helper_command_line(cmdline: &str) -> bool {
+    cmdline
+        .split_whitespace()
+        .any(|arg| arg.trim_matches('"').starts_with("--type="))
+}
+
 /// `ASHCORD_DISABLE=1` turns Ashcord off. The DLL only forwards calls.
 pub fn disabled_by_env() -> bool {
     env_flag("ASHCORD_DISABLE")
@@ -51,5 +59,16 @@ mod tests {
         )));
         assert!(!is_client_exe(Path::new("discord_media.exe")));
         assert!(!is_client_exe(Path::new("")));
+    }
+
+    #[test]
+    fn recognises_helpers() {
+        assert!(is_helper_command_line(
+            r#""C:\d\Discord.exe" --type=gpu-process"#
+        ));
+        assert!(!is_helper_command_line(
+            r#""C:\d\Discord.exe" --start-minimized"#
+        ));
+        assert!(!is_helper_command_line(""));
     }
 }

@@ -1,0 +1,23 @@
+//! The Ashcord patch catalogue and the code that runs it.
+//!
+//! - [`catalogue`]: every patch, the builds Ashcord has been checked against,
+//!   and the [`ModPatch`] type that ties a patch's signatures to its code.
+//! - [`runtime`]: what the loader calls from `DllMain`. It reads the settings,
+//!   decides whether this build is safe to mod, and applies the patches.
+//! - [`updates`]: pausing Discord's updater for a few days at most.
+//! - [`theme`]: overriding the built-in colour tokens.
+//! - [`config`], [`state`], [`paths`]: settings, persistent state and where
+//!   they live on disk.
+//!
+//! The pattern checker uses the same catalogue to verify a new build offline.
+
+pub mod catalogue;
+pub mod config;
+pub mod paths;
+pub mod runtime;
+pub mod state;
+pub mod theme;
+pub mod time;
+pub mod updates;
+
+pub use catalogue::{Applied, ApplyCtx, KNOWN_BUILDS, ModPatch, PATCHES};

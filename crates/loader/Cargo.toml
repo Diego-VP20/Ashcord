@@ -14,4 +14,6 @@ crate-type = ["cdylib"]
 path = "src/lib.rs"
 
 [dependencies]
-log = { version = "0.4", features = ["std"] }
+log.workspace = true
+ashcord-patch.workspace = true
+ashcord-mods.workspace = true

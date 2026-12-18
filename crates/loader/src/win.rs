@@ -58,6 +58,7 @@ unsafe extern "system" {
     pub fn GetLocalTime(time: *mut SYSTEMTIME);
     pub fn GetCurrentProcessId() -> u32;
     pub fn GetCurrentThreadId() -> u32;
+    pub fn GetCommandLineW() -> *const u16;
 }
 
 /// NUL-terminated UTF-16 copy of a path, for passing to `*W` APIs.
@@ -103,6 +104,21 @@ pub fn system_directory() -> Option<PathBuf> {
         buf.truncate(len);
     }
     Some(PathBuf::from(OsString::from_wide(&buf)))
+}
+
+/// The process command line.
+pub fn command_line() -> String {
+    unsafe {
+        let p = GetCommandLineW();
+        if p.is_null() {
+            return String::new();
+        }
+        let mut len = 0;
+        while *p.add(len) != 0 {
+            len += 1;
+        }
+        String::from_utf16_lossy(std::slice::from_raw_parts(p, len))
+    }
 }
 
 pub fn local_time() -> SYSTEMTIME {

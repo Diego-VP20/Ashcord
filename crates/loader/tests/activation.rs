@@ -7,10 +7,17 @@ mod common;
 fn forced_activation_writes_log() {
     let dir = std::env::temp_dir().join(format!("ashcord-active-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
+    // Keep settings and state out of the real profile, and don't pop up the
+    // unknown-build dialog: the test exe has no Discord build.
+    let config = dir.join("config");
+    std::fs::create_dir_all(&config).unwrap();
+    std::fs::write(config.join("settings.toml"), "warn_unknown_build = false\n").unwrap();
     unsafe {
         std::env::set_var("ASHCORD_FORCE", "1");
         std::env::set_var("ASHCORD_LOG_DIR", &dir);
         std::env::set_var("ASHCORD_LOG", "debug");
+        std::env::set_var("ASHCORD_CONFIG_DIR", &config);
+        std::env::set_var("ASHCORD_STATE_DIR", dir.join("state"));
     }
     common::load_proxy();
 
@@ -22,5 +29,7 @@ fn forced_activation_writes_log() {
     // loader must say so instead of failing.
     assert!(log.contains("client build unknown"));
     assert!(log.contains("loader ready"));
+    // An unknown build runs unmodded.
+    assert!(log.contains("running unmodded"));
     let _ = std::fs::remove_dir_all(&dir);
 }

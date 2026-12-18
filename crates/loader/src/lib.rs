@@ -3,8 +3,8 @@
 //! `Discord.exe` imports `version.dll`, which is not a KnownDLL, so Windows
 //! loads this file from the application folder first. It forwards every real
 //! export to System32 (see [`proxy`]) and, when the host is the Discord client,
-//! sets up logging and detects the client build before the exe's entry point
-//! runs.
+//! sets up logging, detects the client build and applies the patches in the
+//! [`ashcord_mods`] catalogue before the exe's entry point runs.
 //!
 //! Initialisation runs inside `DllMain` with the loader lock held. It must not
 //! load libraries, create threads and wait on them, or call into COM. It must
@@ -15,6 +15,7 @@ compile_error!("the Ashcord loader only supports x86_64 Windows");
 
 mod host;
 mod logging;
+mod notify;
 mod proxy;
 mod version_info;
 mod win;
@@ -36,6 +37,8 @@ pub struct Loader {
     /// The client build, or `None` if it could not be read. Patches decide
     /// whether they support this build.
     pub build: Option<Build>,
+    /// A child process of the client rather than the main one.
+    pub helper_process: bool,
 }
 
 static LOADER: OnceLock<Loader> = OnceLock::new();
@@ -83,7 +86,7 @@ fn on_attach(module: win::HMODULE) {
     // The main exe's resources are already mapped, and reading them doesn't
     // need version.dll.
     let main_module = unsafe { win::GetModuleHandleW(std::ptr::null()) };
-    let version = unsafe { VersionInfo::from_module(main_module) };
+    let version = unsafe { version_info::from_module(main_module) };
     let build = version.as_ref().and_then(VersionInfo::build);
     match (&version, build) {
         (_, Some(build)) => log::info!("client build: {build}"),
@@ -95,15 +98,56 @@ fn on_attach(module: win::HMODULE) {
         (None, None) => log::warn!("host has no version resource, client build unknown"),
     }
 
+    let helper_process = host::is_helper_command_line(&win::command_line());
+    if helper_process {
+        log::info!("helper process");
+    }
+
     let _ = LOADER.set(Loader {
         dll_path,
         host_path,
         log_path,
         version,
         build,
+        helper_process,
     });
-    log::info!("loader ready, no patches yet");
+    log::info!("loader ready");
+
+    run_patches(main_module, build, helper_process);
     log::logger().flush();
+}
+
+fn run_patches(main_module: win::HMODULE, build: Option<Build>, helper_process: bool) {
+    let image = match unsafe { ashcord_patch::Image::from_module(main_module as *const u8) } {
+        Ok(image) => image,
+        Err(e) => {
+            log::error!("can't read the client image, running unmodded: {e}");
+            return;
+        }
+    };
+    let started = std::time::Instant::now();
+    let report = ashcord_mods::runtime::run(ashcord_mods::runtime::Startup {
+        image: &image,
+        build,
+        helper_process,
+    });
+    let applied = report
+        .outcomes
+        .iter()
+        .filter(|(_, o)| matches!(o, ashcord_mods::runtime::Outcome::Applied(_)))
+        .count();
+    if report.unmodded {
+        log::warn!("running unmodded");
+    } else {
+        log::info!(
+            "patches done in {:?}: {applied} applied, {} total",
+            started.elapsed(),
+            report.outcomes.len()
+        );
+    }
+    if let Some(text) = report.warning {
+        notify::warn_async(text);
+    }
 }
 
 fn display(path: &Option<PathBuf>) -> String {

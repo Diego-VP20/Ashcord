@@ -35,3 +35,4 @@ if (Get-Process -Name Discord -ErrorAction SilentlyContinue) {
 Copy-Item $built $target -Force
 Write-Host "Installed $target"
 Write-Host "Logs: $env:LOCALAPPDATA\Ashcord\logs\ashcord.log"
+Write-Host "Settings: $env:APPDATA\Ashcord\settings.toml (created on first start)"
