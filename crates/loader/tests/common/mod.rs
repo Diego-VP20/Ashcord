@@ -19,7 +19,8 @@ pub fn wide(s: &std::ffi::OsStr) -> Vec<u16> {
     s.encode_wide().chain(Some(0)).collect()
 }
 
-/// The proxy version.dll, built for the profile these tests run under.
+/// The Ashcord loader DLL (ashcord_loader.dll), built for the profile these tests run
+/// under.
 ///
 /// `cargo test` doesn't always build a cdylib-only crate's library (cargo
 /// 1.100 doesn't), and where artifacts land depends on the cargo version and on
@@ -42,7 +43,9 @@ fn build_dll() -> PathBuf {
     if !cfg!(debug_assertions) {
         cmd.arg("--release");
     }
-    let out = cmd.output().expect("failed to run cargo to build the loader");
+    let out = cmd
+        .output()
+        .expect("failed to run cargo to build the loader");
     assert!(out.status.success(), "cargo build of the loader failed");
 
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -53,9 +56,9 @@ fn build_dll() -> PathBuf {
         .map(PathBuf::from)
         .find(|path| {
             path.file_name()
-                .is_some_and(|n| n.eq_ignore_ascii_case("version.dll"))
+                .is_some_and(|n| n.eq_ignore_ascii_case("ashcord_loader.dll"))
         })
-        .unwrap_or_else(|| panic!("cargo built the loader but reported no version.dll"))
+        .unwrap_or_else(|| panic!("cargo built the loader but reported no ashcord_loader.dll"))
 }
 
 /// The strings in a cargo message's `"filenames":[...]` array. Paths only need
@@ -83,8 +86,8 @@ fn json_filenames(line: &str) -> Vec<String> {
     names
 }
 
-/// Loads the built proxy by full path.
-pub fn load_proxy() -> HMODULE {
+/// Loads the built loader DLL by full path.
+pub fn load_loader() -> HMODULE {
     let dll = built_dll();
     let module = unsafe { LoadLibraryW(wide(dll.as_os_str()).as_ptr()) };
     assert!(!module.is_null(), "LoadLibraryW({}) failed", dll.display());

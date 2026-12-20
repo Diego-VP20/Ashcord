@@ -1,9 +1,8 @@
 //! Working out which process we were loaded into.
 //!
-//! Every exe in the Discord install folder that imports version.dll picks up
-//! the proxy, including helpers such as the crash handler and the media
-//! engine. Ashcord only activates in the main client and stays a plain
-//! forwarder everywhere else.
+//! The launcher only injects into the main client, but the DLL still checks
+//! the host and command line itself: Ashcord only activates in the main client
+//! and does nothing in any other process.
 
 use std::path::Path;
 
@@ -34,7 +33,7 @@ pub fn is_helper_command_line(cmdline: &str) -> bool {
         .any(|arg| arg.trim_matches('"').starts_with("--type="))
 }
 
-/// `ASHCORD_DISABLE=1` turns Ashcord off. The DLL only forwards calls.
+/// `ASHCORD_DISABLE=1` turns Ashcord off. The DLL stays loaded but inactive.
 pub fn disabled_by_env() -> bool {
     env_flag("ASHCORD_DISABLE")
 }

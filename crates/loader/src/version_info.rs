@@ -1,9 +1,9 @@
 //! Reading the `VS_VERSIONINFO` resource of a loaded module.
 //!
 //! We read the resource ourselves instead of calling `GetFileVersionInfoW`,
-//! because this runs inside `DllMain`, where loading the real version.dll is
-//! off limits. The main executable's resources are already mapped, so
-//! `FindResourceW` and friends are enough. Parsing lives in
+//! because this runs inside `DllMain`, where loading libraries is off limits.
+//! The main executable's resources are already mapped, so `FindResourceW` and
+//! friends are enough. Parsing lives in
 //! [`ashcord_patch::version`] so the pattern checker can share it.
 
 pub use ashcord_patch::version::{Build, VersionInfo};

@@ -19,7 +19,7 @@ fn forced_activation_writes_log() {
         std::env::set_var("ASHCORD_CONFIG_DIR", &config);
         std::env::set_var("ASHCORD_STATE_DIR", dir.join("state"));
     }
-    common::load_proxy();
+    common::load_loader();
 
     let log = std::fs::read_to_string(dir.join("ashcord.log")).expect("log file was not written");
     eprintln!("{log}");

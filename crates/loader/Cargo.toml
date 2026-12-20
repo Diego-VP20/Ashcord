@@ -1,15 +1,15 @@
 [package]
 name = "ashcord-loader"
-description = "Proxy version.dll that loads Ashcord into the Discord desktop client"
+description = "The Ashcord DLL injected into the Discord desktop client by the launcher"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
 [lib]
-# The output file must be called version.dll so Windows picks it up from the
-# application directory before System32.
-name = "version"
+# The output file is ashcord_loader.dll; the launcher loads it into Discord before
+# the client's first instruction runs.
+name = "ashcord_loader"
 crate-type = ["cdylib"]
 path = "src/lib.rs"
 

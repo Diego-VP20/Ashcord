@@ -3,27 +3,30 @@
 An open-source mod for Discord's native Rust desktop client ("phoenix"), in the
 spirit of Vencord and BetterDiscord.
 
-> Status: early. The loader, patch core, update pause, theme mod and pattern
-> checker are written against build **2.0.101652** and still need testing in
-> the real client. There is no in-client UI yet: settings live in a TOML file.
+> Status: early. The launcher, loader, patch core, update pause, theme mod and
+> pattern checker are written against build **2.0.101652** and still need testing
+> in the real client. There is no in-client UI yet: settings live in a TOML file.
 
 ## How it works
 
-`Discord.exe` imports `version.dll`, and Windows looks in the application folder
-before System32. Ashcord ships a proxy `version.dll` that:
+Discord loads its system DLLs from System32, so replacing a DLL in Discord's
+folder no longer injects code. Ashcord instead uses a launcher, `ashcord.exe`:
 
-1. forwards every real `version.dll` export to `System32\version.dll`, loaded
-   lazily on first call;
-2. activates only in the client itself (`Discord.exe`, `DiscordPTB.exe`,
-   `DiscordCanary.exe`) and is a plain forwarder in other processes;
-3. sets up logging and reads the client build (e.g. `2.0.101652`) from the
-   exe's version resource;
-4. applies the patches in the catalogue, all inside `DllMain`, before the
-   client's own code runs.
+1. finds the newest Discord install (or uses `--client`), checks that it is an
+   x86_64 Discord client executable, and starts it **suspended**;
+2. loads `ashcord_loader.dll` (which sits next to the launcher) into the suspended
+   process with documented Win32 APIs and a full DLL path;
+3. waits for `LoadLibraryW` to finish, then resumes Discord's main thread.
 
-Nothing on disk is patched; the updater checks the exe's signature. Everything
-Ashcord does happens in memory. Both current mods are data-only: neither
-rewrites any code.
+Because the DLL is loaded before the main thread runs, `DllMain` applies the
+patches in the catalogue before any client code executes. The loader still
+activates only in the Discord client executable and does nothing in other
+processes. If loading fails, the launcher terminates the suspended process and
+reports the error instead of leaving a stuck process behind.
+
+Nothing on disk is patched, and no files are placed in Discord's install
+folder. The updater still checks the exe's signature. Everything Ashcord does
+happens in memory. Both current mods are data-only: neither rewrites any code.
 
 ### Builds
 
@@ -58,19 +61,45 @@ minimum version, so don't rely on it for long.
 Needs a Rust toolchain targeting `x86_64-pc-windows-msvc`.
 
 ```sh
-cargo build --release              # target/release/version.dll and ashcord-check.exe
+cargo build --release              # target/release/ashcord.exe, ashcord_loader.dll and ashcord-check.exe
 cargo test
 ```
+
+The launcher and loader binaries are statically linked against the CRT and
+must stay together in the same folder.
 
 ## Installing
 
 ```powershell
-./scripts/install.ps1 -DiscordDir "<folder containing Discord.exe>"
-./scripts/install.ps1 -DiscordDir "<same folder>" -Uninstall
+./scripts/install.ps1              # release channel, Start Menu shortcut included
+./scripts/install.ps1 -Channel ptb
+./scripts/install.ps1 -Uninstall
 ```
 
-Quit Discord fully (tray icon too) first. Discord installs each build in a new
-folder, so after an update the DLL needs copying again.
+The installer copies `ashcord.exe` and `ashcord_loader.dll` to
+`%LOCALAPPDATA%\Ashcord\bin` and creates an **Ashcord** Start Menu shortcut.
+Discord's install folder is not touched, so Discord updates do not overwrite
+Ashcord. Quit Discord fully (tray icon too) first, then start it through the
+shortcut or:
+
+```powershell
+& "$env:LOCALAPPDATA\Ashcord\bin\ashcord.exe"
+```
+
+The launcher picks the newest build folder (`phoenix-*`, or older `app-*`)
+under `%LOCALAPPDATA%\Discord` (and the other channel folders with
+`--channel`). You can also point it at a specific executable or pass arguments
+through to Discord:
+
+```powershell
+ashcord --client "<path to Discord.exe>"
+ashcord --channel canary -- --start-minimized
+ashcord --wait                     # stay attached until Discord exits
+```
+
+If you used an older Ashcord version that copied `version.dll` into Discord's
+folder, delete that file. Starting Discord directly (or letting its updater
+restart it) bypasses Ashcord until you launch it through `ashcord.exe` again.
 
 ## Configuration
 
@@ -90,7 +119,7 @@ Environment variables:
 
 | Variable             | Effect |
 |----------------------|--------|
-| `ASHCORD_DISABLE`    | `1`: keep the DLL in place but don't activate (forwarding only) |
+| `ASHCORD_DISABLE`    | `1`: inject the DLL but don't activate (no patches) |
 | `ASHCORD_LOG`        | log level: `error`, `warn`, `info` (release default), `debug`, `trace` |
 | `ASHCORD_LOG_DIR`    | log folder (default `%LOCALAPPDATA%\Ashcord\logs`) |
 | `ASHCORD_CONFIG_DIR` | settings and themes folder (default `%APPDATA%\Ashcord`) |
@@ -114,7 +143,8 @@ See [docs/patches.md](docs/patches.md).
 
 ## Layout
 
-- `crates/loader`: the proxy `version.dll` (crate `ashcord-loader`)
+- `crates/launcher`: the `ashcord.exe` launcher (crate `ashcord-launcher`)
+- `crates/loader`: the injected `ashcord_loader.dll` (crate `ashcord-loader`)
 - `crates/patch`: patch core: byte patterns, PE image view, signatures, memory
   writes, inline hooks (`ashcord-patch`)
 - `crates/mods`: the patch catalogue, settings, state, update pause and theme

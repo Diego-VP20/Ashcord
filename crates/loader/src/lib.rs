@@ -1,10 +1,10 @@
-//! Ashcord loader: a proxy `version.dll` for the Discord desktop client.
+//! Ashcord loader: the DLL the launcher injects into the Discord desktop client.
 //!
-//! `Discord.exe` imports `version.dll`, which is not a KnownDLL, so Windows
-//! loads this file from the application folder first. It forwards every real
-//! export to System32 (see [`proxy`]) and, when the host is the Discord client,
-//! sets up logging, detects the client build and applies the patches in the
-//! [`ashcord_mods`] catalogue before the exe's entry point runs.
+//! The launcher starts `Discord.exe` suspended and calls `LoadLibraryW` on this
+//! DLL from a remote thread before it resumes the main thread. When the host is
+//! the Discord client, `DllMain` sets up logging, detects the client build and
+//! applies the patches in the [`ashcord_mods`] catalogue before the exe's entry
+//! point runs.
 //!
 //! Initialisation runs inside `DllMain` with the loader lock held. It must not
 //! load libraries, create threads and wait on them, or call into COM. It must
@@ -16,7 +16,6 @@ compile_error!("the Ashcord loader only supports x86_64 Windows");
 mod host;
 mod logging;
 mod notify;
-mod proxy;
 mod version_info;
 mod win;
 
@@ -84,7 +83,7 @@ fn on_attach(module: win::HMODULE) {
     log::info!("loader: {}", display(&dll_path));
 
     // The main exe's resources are already mapped, and reading them doesn't
-    // need version.dll.
+    // need to load any library.
     let main_module = unsafe { win::GetModuleHandleW(std::ptr::null()) };
     let version = unsafe { version_info::from_module(main_module) };
     let build = version.as_ref().and_then(VersionInfo::build);

@@ -85,7 +85,7 @@ pub fn run(startup: Startup<'_>) -> Report {
                 ),
                 UnknownBuild::Try => format!(
                     "Ashcord hasn't been checked against Discord build {build_text}. It is trying only the mods that don't depend on the build.\n\n\
-                     If Discord misbehaves, set unknown_build = \"unmodded\" in settings.toml or remove version.dll."
+                     If Discord misbehaves, set unknown_build = \"unmodded\" in settings.toml or start Discord without Ashcord."
                 ),
             });
         }

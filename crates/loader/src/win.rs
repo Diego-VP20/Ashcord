@@ -8,14 +8,17 @@
 
 use core::ffi::c_void;
 use std::ffi::OsString;
-use std::os::windows::ffi::{OsStrExt, OsStringExt};
-use std::path::{Path, PathBuf};
+#[cfg(test)]
+use std::os::windows::ffi::OsStrExt;
+use std::os::windows::ffi::OsStringExt;
+#[cfg(test)]
+use std::path::Path;
+use std::path::PathBuf;
 
 pub type HMODULE = *mut c_void;
 pub type HRSRC = *mut c_void;
 pub type HGLOBAL = *mut c_void;
 
-pub const ERROR_PROC_NOT_FOUND: u32 = 127;
 pub const RT_VERSION: usize = 16;
 pub const VS_VERSION_INFO: usize = 1;
 #[cfg(test)]
@@ -40,21 +43,18 @@ pub struct SYSTEMTIME {
 unsafe extern "system" {
     pub fn GetModuleHandleW(name: *const u16) -> HMODULE;
     pub fn GetModuleFileNameW(module: HMODULE, buf: *mut u16, size: u32) -> u32;
+    #[cfg(test)]
     pub fn GetSystemDirectoryW(buf: *mut u16, size: u32) -> u32;
-    /// Not loader-lock safe. Only call it outside `DllMain`.
-    pub fn LoadLibraryW(name: *const u16) -> HMODULE;
     /// Not loader-lock safe. Only call it outside `DllMain`.
     #[cfg(test)]
     pub fn LoadLibraryExW(name: *const u16, file: *mut c_void, flags: u32) -> HMODULE;
     #[cfg(test)]
     pub fn FreeLibrary(module: HMODULE) -> i32;
-    pub fn GetProcAddress(module: HMODULE, name: *const u8) -> *mut c_void;
     pub fn DisableThreadLibraryCalls(module: HMODULE) -> i32;
     pub fn FindResourceW(module: HMODULE, name: *const u16, ty: *const u16) -> HRSRC;
     pub fn LoadResource(module: HMODULE, res: HRSRC) -> HGLOBAL;
     pub fn LockResource(res: HGLOBAL) -> *const c_void;
     pub fn SizeofResource(module: HMODULE, res: HRSRC) -> u32;
-    pub fn SetLastError(code: u32);
     pub fn GetLocalTime(time: *mut SYSTEMTIME);
     pub fn GetCurrentProcessId() -> u32;
     pub fn GetCurrentThreadId() -> u32;
@@ -62,6 +62,7 @@ unsafe extern "system" {
 }
 
 /// NUL-terminated UTF-16 copy of a path, for passing to `*W` APIs.
+#[cfg(test)]
 pub fn wide(path: &Path) -> Vec<u16> {
     path.as_os_str().encode_wide().chain(Some(0)).collect()
 }
@@ -87,6 +88,7 @@ pub fn module_path(module: HMODULE) -> Option<PathBuf> {
     }
 }
 
+#[cfg(test)]
 pub fn system_directory() -> Option<PathBuf> {
     let mut buf = vec![0u16; 260];
     let len = unsafe { GetSystemDirectoryW(buf.as_mut_ptr(), buf.len() as u32) } as usize;
