@@ -1,0 +1,109 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, e.g. v0.2.0 or v0.2.0-beta.1 (created at the selected branch's head if it does not exist)"
+        required: true
+        type: string
+
+# Never run two releases for the same tag at once.
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Validate tag
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch '^v\d+\.\d+\.\d+([-+].*)?$') {
+            throw "Tag '$env:TAG' does not look like vMAJOR.MINOR.PATCH[-pre]"
+          }
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release
+        run: cargo build --release --workspace --locked
+
+      - name: Package
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "ashcord-$env:TAG-windows-x64"
+          $stage = Join-Path 'dist' $name
+          New-Item -ItemType Directory -Force $stage | Out-Null
+
+          # Required files: fail the release if any is missing.
+          $required = @(
+            'target/release/ashcord.exe',
+            'target/release/ashcord_loader.dll',
+            'target/release/ashcord-check.exe',
+            'scripts/install.ps1',
+            'README.md'
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) { throw "Missing $file" }
+            Copy-Item $file $stage
+          }
+
+          # Optional files: include them when present.
+          foreach ($file in @('LICENSE-MIT', 'LICENSE-APACHE')) {
+            if (Test-Path $file) {
+              Copy-Item $file $stage
+            } else {
+              Write-Host "::warning::$file not found; leaving it out of the zip"
+            }
+          }
+
+          # Files sit at the root of the zip, next to install.ps1.
+          # Forward slashes: the release action treats this path as a glob.
+          $zip = "dist/$name.zip"
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
+
+          # sha256sum-compatible: "<hash>  <file>".
+          $sums = foreach ($file in @($zip)) {
+            $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path $file -Leaf)"
+          }
+          $sumsFile = Join-Path 'dist' 'SHA256SUMS.txt'
+          [IO.File]::WriteAllText((Join-Path $PWD.Path $sumsFile), (($sums -join "`n") + "`n"))
+          Get-Content $sumsFile
+
+          "zip=$zip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Ashcord ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          prerelease: ${{ contains(env.TAG, '-') }}
+          fail_on_unmatched_files: true
+          files: |
+            ${{ steps.package.outputs.zip }}
+            dist/SHA256SUMS.txt
