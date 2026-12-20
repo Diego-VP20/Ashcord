@@ -1,42 +1,22 @@
 //! The Ashcord Settings window (`ashcord --settings`, or "Ashcord Settings"
 //! in Discord's tray menu).
+//!
+//! Every card comes from the settings mods declare (`ModPatch::settings`), so
+//! a new mod's settings show up here without touching this file.
 
 mod doc;
 
 use std::path::PathBuf;
 
 use ashcord_mods::paths;
+use ashcord_ui::render::{self, EMBER, MUTED, SIDEBAR};
+use ashcord_ui::settings::{Section, Store};
 use eframe::egui::{self, Color32, RichText};
 
 use crate::args::Channel;
 pub use doc::SettingsDoc;
 
-const EMBER: Color32 = Color32::from_rgb(0xff, 0x6a, 0x3d);
-const MUTED: Color32 = Color32::from_rgb(0x9a, 0x9f, 0xa8);
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Page {
-    General,
-    Appearance,
-    Privacy,
-    Links,
-    Presence,
-    Extras,
-}
-
-const PAGES: &[(Page, &str)] = &[
-    (Page::General, "Ashcord"),
-    (Page::Appearance, "Appearance"),
-    (Page::Privacy, "Privacy"),
-    (Page::Links, "Links"),
-    (Page::Presence, "Presence"),
-    (Page::Extras, "Extras"),
-];
-
-const ENGINES: &[&str] = &["duckduckgo", "bing", "brave", "startpage", "ecosia", "kagi"];
-const ACTIVITY_TYPES: &[&str] = &["playing", "listening", "watching", "competing"];
-
-pub fn run() -> Result<(), String> {
+pub fn run(page: Option<&str>) -> Result<(), String> {
     let path =
         paths::settings_file().ok_or("can't find the settings folder (%APPDATA% isn't set)")?;
     let text = match std::fs::read_to_string(&path) {
@@ -46,12 +26,19 @@ pub fn run() -> Result<(), String> {
     };
     let doc = SettingsDoc::load(text.as_deref())?;
     let saved = doc.text();
+    let sections = ashcord_mods::catalogue::settings_sections();
+    let pages = ashcord_ui::settings::pages(sections.iter().copied());
     let app = SettingsApp {
         doc,
         saved,
         path,
-        themes: list_themes(),
-        page: Page::General,
+        page: page
+            .and_then(|want| pages.iter().find(|p| p.eq_ignore_ascii_case(want)))
+            .or(pages.first())
+            .copied()
+            .unwrap_or_default(),
+        pages,
+        sections,
         status: None,
     };
     let options = eframe::NativeOptions {
@@ -65,43 +52,72 @@ pub fn run() -> Result<(), String> {
         "Ashcord Settings",
         options,
         Box::new(|cc| {
-            style(&cc.egui_ctx);
+            render::apply_style(&cc.egui_ctx);
             Ok(Box::new(app))
         }),
     )
     .map_err(|e| format!("couldn't open the settings window: {e}"))
 }
 
-fn list_themes() -> Vec<String> {
-    let mut out: Vec<String> = paths::themes_dir()
+impl Store for SettingsDoc {
+    fn get_bool(&self, table: &str, key: &str) -> bool {
+        self.bool(table, key)
+    }
+    fn get_int(&self, table: &str, key: &str) -> i64 {
+        self.int(table, key)
+    }
+    fn get_str(&self, table: &str, key: &str) -> String {
+        self.str(table, key)
+    }
+    fn set_bool(&mut self, table: &str, key: &str, value: bool) {
+        self.set(table, key, value);
+    }
+    fn set_int(&mut self, table: &str, key: &str, value: i64) {
+        self.set(table, key, value);
+    }
+    fn set_str(&mut self, table: &str, key: &str, value: &str) {
+        self.set(table, key, value);
+    }
+    fn files(&self, folder: &str, extension: &str) -> Vec<String> {
+        list_files(folder, extension)
+    }
+    fn open_folder(&self, folder: &str) {
+        if let Some(dir) = settings_subfolder(folder) {
+            let _ = std::fs::create_dir_all(&dir);
+            let _ = std::process::Command::new("explorer.exe").arg(dir).spawn();
+        }
+    }
+}
+
+/// A folder next to settings.toml. Only plain names: never `..` or a path.
+fn settings_subfolder(folder: &str) -> Option<PathBuf> {
+    let plain = !folder.is_empty()
+        && folder
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !plain {
+        return None;
+    }
+    Some(paths::settings_file()?.parent()?.join(folder))
+}
+
+/// The `extension` files in `folder`, leaving out the shipped example.
+fn list_files(folder: &str, extension: &str) -> Vec<String> {
+    let suffix = format!(".{}", extension.to_ascii_lowercase());
+    let example = format!("example{suffix}");
+    let mut out: Vec<String> = settings_subfolder(folder)
         .and_then(|d| std::fs::read_dir(d).ok())
         .into_iter()
         .flatten()
         .filter_map(|e| e.ok())
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .filter(|n| {
-            n.to_ascii_lowercase().ends_with(".toml") && !n.eq_ignore_ascii_case("example.toml")
+            let lower = n.to_ascii_lowercase();
+            lower.ends_with(&suffix) && lower != example
         })
         .collect();
     out.sort_by_key(|n| n.to_ascii_lowercase());
     out
-}
-
-fn style(ctx: &egui::Context) {
-    let mut visuals = egui::Visuals::dark();
-    visuals.selection.bg_fill = EMBER;
-    visuals.selection.stroke.color = Color32::WHITE;
-    visuals.hyperlink_color = EMBER;
-    visuals.widgets.hovered.bg_stroke.color = EMBER;
-    visuals.panel_fill = Color32::from_rgb(0x1e, 0x1f, 0x24);
-    visuals.window_fill = visuals.panel_fill;
-    visuals.extreme_bg_color = Color32::from_rgb(0x15, 0x16, 0x1a);
-    ctx.set_theme(egui::ThemePreference::Dark);
-    ctx.set_visuals_of(egui::Theme::Dark, visuals);
-    ctx.all_styles_mut(|s| {
-        s.spacing.item_spacing = egui::vec2(8.0, 8.0);
-        s.spacing.button_padding = egui::vec2(12.0, 6.0);
-    });
 }
 
 struct Status {
@@ -114,414 +130,15 @@ struct SettingsApp {
     /// The document as last saved, to tell whether there are changes.
     saved: String,
     path: PathBuf,
-    themes: Vec<String>,
-    page: Page,
+    sections: Vec<&'static Section>,
+    pages: Vec<&'static str>,
+    page: &'static str,
     status: Option<Status>,
-}
-
-/// An iOS-style switch.
-fn toggle(ui: &mut egui::Ui, on: &mut bool) -> egui::Response {
-    let size = ui.spacing().interact_size.y * egui::vec2(2.0, 1.0);
-    let (rect, mut response) = ui.allocate_exact_size(size, egui::Sense::click());
-    if response.clicked() {
-        *on = !*on;
-        response.mark_changed();
-    }
-    if ui.is_rect_visible(rect) {
-        let how_on = ui.ctx().animate_bool_responsive(response.id, *on);
-        let visuals = ui.style().interact_selectable(&response, *on);
-        let radius = 0.5 * rect.height();
-        let fill = if *on { EMBER } else { visuals.bg_fill };
-        ui.painter().rect(
-            rect,
-            radius,
-            fill,
-            visuals.bg_stroke,
-            egui::StrokeKind::Inside,
-        );
-        let x = egui::lerp((rect.left() + radius)..=(rect.right() - radius), how_on);
-        ui.painter().circle_filled(
-            egui::pos2(x, rect.center().y),
-            0.75 * radius,
-            Color32::WHITE,
-        );
-    }
-    response
 }
 
 impl SettingsApp {
     fn dirty(&self) -> bool {
         self.doc.text() != self.saved
-    }
-
-    fn switch(&mut self, ui: &mut egui::Ui, section: &str, key: &str) -> bool {
-        let mut v = self.doc.bool(section, key);
-        if toggle(ui, &mut v).changed() {
-            self.doc.set(section, key, v);
-        }
-        v
-    }
-
-    fn check(&mut self, ui: &mut egui::Ui, section: &str, key: &str, label: &str) {
-        let mut v = self.doc.bool(section, key);
-        if ui.checkbox(&mut v, label).changed() {
-            self.doc.set(section, key, v);
-        }
-    }
-
-    fn text_field(&mut self, ui: &mut egui::Ui, section: &str, key: &str, label: &str, hint: &str) {
-        ui.horizontal(|ui| {
-            ui.add_sized([130.0, 20.0], egui::Label::new(label));
-            let mut v = self.doc.str(section, key);
-            let edit = egui::TextEdit::singleline(&mut v)
-                .hint_text(hint)
-                .desired_width(f32::INFINITY);
-            if ui.add(edit).changed() {
-                self.doc.set(section, key, v);
-            }
-        });
-    }
-
-    /// A card for one mod: name, what it does, its switch, and its options
-    /// while it's on. `section`/`key` is the switch; `None` for cards
-    /// without one.
-    fn card(
-        &mut self,
-        ui: &mut egui::Ui,
-        title: &str,
-        about: &str,
-        switch: Option<(&str, &str)>,
-        options: impl FnOnce(&mut Self, &mut egui::Ui),
-    ) {
-        egui::Frame::group(ui.style())
-            .fill(Color32::from_rgb(0x2b, 0x2d, 0x31))
-            .stroke(egui::Stroke::NONE)
-            .corner_radius(10.0)
-            .inner_margin(14.0)
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                let mut on = true;
-                ui.horizontal(|ui| {
-                    ui.vertical(|ui| {
-                        ui.label(
-                            RichText::new(title)
-                                .strong()
-                                .size(16.0)
-                                .color(Color32::WHITE),
-                        );
-                        ui.label(RichText::new(about).color(MUTED));
-                    });
-                    if let Some((section, key)) = switch {
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            on = self.switch(ui, section, key);
-                        });
-                    }
-                });
-                if on {
-                    options(self, ui);
-                }
-            });
-        ui.add_space(4.0);
-    }
-
-    fn page_general(&mut self, ui: &mut egui::Ui) {
-        self.card(
-            ui,
-            "Keep on restart",
-            "When Discord restarts itself, after an update for example, load Ashcord into it again.",
-            Some(("ashcord", "keep_on_restart")),
-            |_, _| {},
-        );
-        self.card(
-            ui,
-            "Tray menu",
-            "Adds \"Ashcord Settings\" to the menu of Discord's tray icon.",
-            Some(("ashcord", "tray_menu")),
-            |_, _| {},
-        );
-        self.card(
-            ui,
-            "Pause Discord updates",
-            "Keeps a build Ashcord supports until Ashcord catches up with the next one.",
-            Some(("updates", "pause")),
-            |app, ui| {
-                let mut days = app.doc.int("updates", "max_pause_days").clamp(1, 7);
-                if ui
-                    .add(egui::Slider::new(&mut days, 1..=7).text("days at most"))
-                    .changed()
-                {
-                    app.doc.set("updates", "max_pause_days", days);
-                }
-            },
-        );
-        self.card(
-            ui,
-            "New Discord builds",
-            "What to do on a Discord build Ashcord hasn't been checked against.",
-            None,
-            |app, ui| {
-                let mut mode = app.doc.str("", "unknown_build");
-                ui.radio_value(
-                    &mut mode,
-                    "unmodded".to_owned(),
-                    "Run Discord without mods (safest)",
-                );
-                ui.radio_value(
-                    &mut mode,
-                    "try".to_owned(),
-                    "Try the mods whose patterns still match",
-                );
-                if mode != app.doc.str("", "unknown_build") {
-                    app.doc.set("", "unknown_build", mode);
-                }
-                app.check(ui, "", "warn_unknown_build", "Tell me when that happens");
-            },
-        );
-    }
-
-    fn page_appearance(&mut self, ui: &mut egui::Ui) {
-        self.card(
-            ui,
-            "Theme",
-            "Recolour Discord with a theme file from your themes folder.",
-            None,
-            |app, ui| {
-                let current = app.doc.str("theme", "file");
-                let mut chosen = current.clone();
-                ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("theme")
-                        .width(260.0)
-                        .selected_text(if chosen.is_empty() {
-                            "None"
-                        } else {
-                            chosen.as_str()
-                        })
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut chosen, String::new(), "None");
-                            for t in &app.themes {
-                                ui.selectable_value(&mut chosen, t.clone(), t);
-                            }
-                            if !current.is_empty() && !app.themes.contains(&current) {
-                                ui.selectable_value(&mut chosen, current.clone(), &current);
-                            }
-                        });
-                    if ui.button("Open themes folder").clicked() {
-                        open_folder(paths::themes_dir());
-                    }
-                    if ui.button("Refresh").clicked() {
-                        app.themes = list_themes();
-                    }
-                });
-                if chosen != current {
-                    app.doc.set("theme", "file", chosen);
-                }
-            },
-        );
-        self.card(
-            ui,
-            "ClientTheme",
-            "Tint all of Discord's backgrounds with one colour. A theme file still wins where it sets colours.",
-            Some(("client_theme", "enabled")),
-            |app, ui| {
-                let hex = app.doc.str("client_theme", "color");
-                let mut rgb = parse_hex(&hex).unwrap_or([0x58, 0x65, 0xf2]);
-                ui.horizontal(|ui| {
-                    ui.label("Colour");
-                    if ui.color_edit_button_srgb(&mut rgb).changed() {
-                        app.doc.set(
-                            "client_theme",
-                            "color",
-                            format!("#{:02x}{:02x}{:02x}", rgb[0], rgb[1], rgb[2]),
-                        );
-                    }
-                    ui.label(RichText::new(hex).monospace().color(MUTED));
-                });
-                let mut strength = app.doc.int("client_theme", "strength").clamp(1, 60);
-                if ui
-                    .add(egui::Slider::new(&mut strength, 1..=60).text("% strength"))
-                    .changed()
-                {
-                    app.doc.set("client_theme", "strength", strength);
-                }
-            },
-        );
-    }
-
-    fn page_privacy(&mut self, ui: &mut egui::Ui) {
-        self.card(
-            ui,
-            "NoTrack",
-            "Stops crash reports (Sentry) and analytics from leaving your PC.",
-            Some(("no_track", "enabled")),
-            |_, _| {},
-        );
-        self.card(
-            ui,
-            "SilentTyping",
-            "Nobody sees \"... is typing\" when you type.",
-            Some(("silent_typing", "enabled")),
-            |_, _| {},
-        );
-        self.card(
-            ui,
-            "ClearURLs",
-            "Removes tracking junk (utm_*, fbclid, si, ...) from links you open.",
-            Some(("clear_urls", "enabled")),
-            |_, _| {},
-        );
-    }
-
-    fn page_links(&mut self, ui: &mut egui::Ui) {
-        self.card(
-            ui,
-            "ReplaceGoogleSearch",
-            "\"Search with Google\" uses the search engine you pick instead.",
-            Some(("search", "enabled")),
-            |app, ui| {
-                let current = app.doc.str("search", "engine");
-                let custom = !ENGINES.contains(&current.as_str());
-                let mut chosen = if custom {
-                    "custom".to_owned()
-                } else {
-                    current.clone()
-                };
-                egui::ComboBox::from_id_salt("engine")
-                    .selected_text(chosen.as_str())
-                    .show_ui(ui, |ui| {
-                        for e in ENGINES {
-                            ui.selectable_value(&mut chosen, (*e).to_owned(), *e);
-                        }
-                        ui.selectable_value(&mut chosen, "custom".to_owned(), "custom URL");
-                    });
-                if chosen == "custom" {
-                    if !custom {
-                        app.doc
-                            .set("search", "engine", "https://example.com/search?q=%s");
-                    }
-                    app.text_field(ui, "search", "engine", "URL", "https://.../?q=%s");
-                } else if chosen != current {
-                    app.doc.set("search", "engine", chosen);
-                }
-            },
-        );
-        self.card(
-            ui,
-            "OpenInApp",
-            "Opens links in their desktop apps instead of the browser, when the app is installed.",
-            Some(("open_in_app", "enabled")),
-            |app, ui| {
-                ui.horizontal_wrapped(|ui| {
-                    for (key, name) in [
-                        ("spotify", "Spotify"),
-                        ("steam", "Steam"),
-                        ("epic", "Epic Games"),
-                        ("tidal", "Tidal"),
-                        ("deezer", "Deezer"),
-                    ] {
-                        app.check(ui, "open_in_app", key, name);
-                    }
-                });
-            },
-        );
-    }
-
-    fn page_presence(&mut self, ui: &mut egui::Ui) {
-        self.card(
-            ui,
-            "CustomIdle",
-            "Choose when Discord sets you to Idle by itself, or stop it from doing so.",
-            Some(("idle", "enabled")),
-            |app, ui| {
-                let mut minutes = app.doc.int("idle", "minutes").clamp(0, 240);
-                let slider = egui::Slider::new(&mut minutes, 0..=240)
-                    .text("minutes")
-                    .custom_formatter(|v, _| {
-                        if v == 0.0 {
-                            "never".into()
-                        } else {
-                            format!("{v}")
-                        }
-                    });
-                if ui.add(slider).changed() {
-                    app.doc.set("idle", "minutes", minutes);
-                }
-            },
-        );
-        self.card(
-            ui,
-            "CustomRPC",
-            "Show a Rich Presence you write yourself on your profile.",
-            Some(("rich_presence", "enabled")),
-            |app, ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new("Needs an application from").color(MUTED));
-                    ui.hyperlink_to(
-                        "the Developer Portal",
-                        "https://discord.com/developers/applications",
-                    );
-                    ui.label(RichText::new("- its name shows after \"Playing\".").color(MUTED));
-                });
-                app.text_field(
-                    ui,
-                    "rich_presence",
-                    "application_id",
-                    "Application ID",
-                    "123456789012345678",
-                );
-                ui.horizontal(|ui| {
-                    ui.add_sized([130.0, 20.0], egui::Label::new("Type"));
-                    let current = app.doc.str("rich_presence", "type");
-                    let mut chosen = current.clone();
-                    egui::ComboBox::from_id_salt("rpc-type")
-                        .selected_text(chosen.as_str())
-                        .show_ui(ui, |ui| {
-                            for t in ACTIVITY_TYPES {
-                                ui.selectable_value(&mut chosen, (*t).to_owned(), *t);
-                            }
-                        });
-                    if chosen != current {
-                        app.doc.set("rich_presence", "type", chosen);
-                    }
-                });
-                for (key, label, hint) in [
-                    ("details", "Details", "first line"),
-                    ("state", "State", "second line"),
-                    ("large_image", "Large image", "asset key or https URL"),
-                    ("large_text", "Large image text", ""),
-                    ("small_image", "Small image", "asset key or https URL"),
-                    ("small_text", "Small image text", ""),
-                    ("button1_label", "Button 1 label", ""),
-                    ("button1_url", "Button 1 URL", "https://"),
-                    ("button2_label", "Button 2 label", ""),
-                    ("button2_url", "Button 2 URL", "https://"),
-                ] {
-                    app.text_field(ui, "rich_presence", key, label, hint);
-                }
-                app.check(ui, "rich_presence", "show_elapsed", "Show time elapsed");
-            },
-        );
-    }
-
-    fn page_extras(&mut self, ui: &mut egui::Ui) {
-        self.card(
-            ui,
-            "NoSystemBadge",
-            "Hides the unread badge on Discord's taskbar button and tray icon.",
-            Some(("badge", "enabled")),
-            |app, ui| {
-                ui.horizontal(|ui| {
-                    app.check(ui, "badge", "taskbar", "Taskbar");
-                    app.check(ui, "badge", "tray", "Tray icon");
-                });
-            },
-        );
-        self.card(
-            ui,
-            "NoF1",
-            "Stops F1 from opening Discord's help centre.",
-            Some(("no_f1", "enabled")),
-            |_, _| {},
-        );
     }
 
     fn save(&mut self) -> bool {
@@ -580,20 +197,12 @@ impl SettingsApp {
 impl eframe::App for SettingsApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         egui::Panel::bottom("actions")
-            .frame(
-                egui::Frame::new()
-                    .fill(Color32::from_rgb(0x18, 0x19, 0x1d))
-                    .inner_margin(12.0),
-            )
+            .frame(egui::Frame::new().fill(SIDEBAR).inner_margin(12.0))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     match &self.status {
                         Some(s) => {
-                            let color = if s.error {
-                                Color32::from_rgb(0xf2, 0x3f, 0x43)
-                            } else {
-                                MUTED
-                            };
+                            let color = if s.error { render::DANGER } else { MUTED };
                             ui.label(RichText::new(&s.text).color(color));
                         }
                         None if self.dirty() => {
@@ -625,11 +234,7 @@ impl eframe::App for SettingsApp {
         egui::Panel::left("pages")
             .resizable(false)
             .exact_size(170.0)
-            .frame(
-                egui::Frame::new()
-                    .fill(Color32::from_rgb(0x18, 0x19, 0x1d))
-                    .inner_margin(14.0),
-            )
+            .frame(egui::Frame::new().fill(SIDEBAR).inner_margin(14.0))
             .show(ui, |ui| {
                 ui.label(RichText::new("ASHCORD").strong().size(22.0).color(EMBER));
                 ui.label(
@@ -638,9 +243,9 @@ impl eframe::App for SettingsApp {
                         .color(MUTED),
                 );
                 ui.add_space(14.0);
-                for (page, name) in PAGES {
-                    let selected = self.page == *page;
-                    let text = RichText::new(*name).size(15.0);
+                for page in self.pages.clone() {
+                    let selected = self.page == page;
+                    let text = RichText::new(page).size(15.0);
                     let text = if selected {
                         text.color(Color32::WHITE).strong()
                     } else {
@@ -653,7 +258,7 @@ impl eframe::App for SettingsApp {
                         )
                         .clicked()
                     {
-                        self.page = *page;
+                        self.page = page;
                     }
                 }
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
@@ -670,37 +275,19 @@ impl eframe::App for SettingsApp {
                 .auto_shrink(false)
                 .show(ui, |ui| {
                     ui.add_space(6.0);
-                    let title = PAGES
-                        .iter()
-                        .find(|(p, _)| *p == self.page)
-                        .map_or("", |(_, n)| n);
                     ui.label(
-                        RichText::new(title)
+                        RichText::new(self.page)
                             .size(24.0)
                             .strong()
                             .color(Color32::WHITE),
                     );
                     ui.add_space(6.0);
-                    match self.page {
-                        Page::General => self.page_general(ui),
-                        Page::Appearance => self.page_appearance(ui),
-                        Page::Privacy => self.page_privacy(ui),
-                        Page::Links => self.page_links(ui),
-                        Page::Presence => self.page_presence(ui),
-                        Page::Extras => self.page_extras(ui),
+                    for s in self.sections.iter().filter(|s| s.page == self.page) {
+                        render::section(ui, s, &mut self.doc);
                     }
                 });
         });
     }
-}
-
-fn parse_hex(s: &str) -> Option<[u8; 3]> {
-    let h = s.trim().strip_prefix('#')?;
-    if h.len() != 6 && h.len() != 8 {
-        return None;
-    }
-    let byte = |i: usize| u8::from_str_radix(h.get(i..i + 2)?, 16).ok();
-    Some([byte(0)?, byte(2)?, byte(4)?])
 }
 
 fn write_atomically(path: &std::path::Path, text: &str) -> std::io::Result<()> {
@@ -717,13 +304,6 @@ fn open_file(path: &std::path::Path) {
         let _ = write_atomically(path, ashcord_mods::config::DEFAULT_SETTINGS);
     }
     let _ = std::process::Command::new("notepad.exe").arg(path).spawn();
-}
-
-fn open_folder(dir: Option<PathBuf>) {
-    if let Some(dir) = dir {
-        let _ = std::fs::create_dir_all(&dir);
-        let _ = std::process::Command::new("explorer.exe").arg(dir).spawn();
-    }
 }
 
 /// Restarts every Discord channel that is running, through this launcher.
@@ -759,10 +339,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_colours() {
-        assert_eq!(parse_hex("#5865f2"), Some([0x58, 0x65, 0xf2]));
-        assert_eq!(parse_hex("#5865F2FF"), Some([0x58, 0x65, 0xf2]));
-        assert_eq!(parse_hex("5865f2"), None);
-        assert_eq!(parse_hex("#zz65f2"), None);
+    fn only_plain_folders() {
+        assert!(settings_subfolder("..").is_none());
+        assert!(settings_subfolder("a/b").is_none());
+        assert!(settings_subfolder(r"C:\x").is_none());
+        assert!(settings_subfolder("").is_none());
     }
 }

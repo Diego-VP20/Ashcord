@@ -16,6 +16,7 @@ compile_error!("the Ashcord launcher only supports x86_64 Windows");
 mod args;
 mod client;
 mod launch;
+mod overlay;
 mod pe;
 mod running;
 mod settings;
@@ -52,8 +53,12 @@ fn run() -> Result<Option<u32>, String> {
             ui::info(&format!("ashcord {}", env!("CARGO_PKG_VERSION")));
             return Ok(None);
         }
-        Parsed::Settings => {
-            settings::run()?;
+        Parsed::Settings { page } => {
+            settings::run(page.as_deref())?;
+            return Ok(None);
+        }
+        Parsed::Overlay { pipe, discord_pid } => {
+            overlay::run(&pipe, discord_pid)?;
             return Ok(None);
         }
         Parsed::Run(args) => args,

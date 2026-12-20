@@ -13,7 +13,7 @@ Options:
                       install under %LOCALAPPDATA% for the selected channel)
   --channel <name>    release (default), ptb, canary or development
   --wait              stay running until Discord exits
-  --settings          open the Ashcord Settings window
+  --settings [page]   open the Ashcord Settings window, on a page if given
   -h, --help          show this help
   -V, --version       show the Ashcord version
 
@@ -79,7 +79,14 @@ pub struct Args {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Parsed {
     Run(Args),
-    Settings,
+    Settings {
+        page: Option<String>,
+    },
+    /// The overlay host, started by Ashcord inside Discord.
+    Overlay {
+        pipe: String,
+        discord_pid: u32,
+    },
     Help,
     Version,
 }
@@ -98,7 +105,22 @@ impl Args {
             match arg.to_str() {
                 Some("-h" | "--help") => return Ok(Parsed::Help),
                 Some("-V" | "--version") => return Ok(Parsed::Version),
-                Some("--settings") => return Ok(Parsed::Settings),
+                Some("--settings") => {
+                    let page = it.next().map(|p| p.to_string_lossy().into_owned());
+                    return Ok(Parsed::Settings { page });
+                }
+                Some("--overlay") => {
+                    let pipe = it.next().ok_or("--overlay needs a pipe name")?;
+                    let pid = it.next().ok_or("--overlay needs Discord's process id")?;
+                    let discord_pid = pid
+                        .to_str()
+                        .and_then(|p| p.parse().ok())
+                        .ok_or("--overlay: bad process id")?;
+                    return Ok(Parsed::Overlay {
+                        pipe: pipe.to_string_lossy().into_owned(),
+                        discord_pid,
+                    });
+                }
                 Some("--wait") => wait = true,
                 Some("--client") => {
                     let value = it.next().ok_or("--client needs a path to Discord.exe")?;
@@ -194,6 +216,23 @@ mod tests {
     fn recognises_help_and_version() {
         assert_eq!(parse(&["--help"]).unwrap(), Parsed::Help);
         assert_eq!(parse(&["-V"]).unwrap(), Parsed::Version);
-        assert_eq!(parse(&["--settings"]).unwrap(), Parsed::Settings);
+        assert_eq!(
+            parse(&["--settings"]).unwrap(),
+            Parsed::Settings { page: None }
+        );
+        assert_eq!(
+            parse(&["--settings", "Links"]).unwrap(),
+            Parsed::Settings {
+                page: Some("Links".into())
+            }
+        );
+        assert_eq!(
+            parse(&["--overlay", "ashcord-ui-7", "7"]).unwrap(),
+            Parsed::Overlay {
+                pipe: "ashcord-ui-7".into(),
+                discord_pid: 7
+            }
+        );
+        assert!(parse(&["--overlay", "x", "seven"]).is_err());
     }
 }
