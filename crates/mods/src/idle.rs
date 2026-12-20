@@ -11,6 +11,7 @@ use ashcord_patch::{Image, PatchInfo, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::hooks::{self, Slot};
+use ashcord_ui::settings::{Field, Kind, Section, page};
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
@@ -21,6 +22,7 @@ pub static PATCH: ModPatch = ModPatch {
         signatures: &[],
     },
     verify: Some(verify),
+    settings: &[&SETTINGS],
     apply,
 };
 
@@ -96,6 +98,26 @@ mod win {
         ok
     }
 }
+
+pub static SETTINGS: Section = Section {
+    table: "idle",
+    title: "CustomIdle",
+    about: "Choose when Discord sets you to Idle by itself, or stop it from doing so.",
+    page: page::PRESENCE,
+    switch: Some("enabled"),
+    link: None,
+    fields: &[Field {
+        key: "minutes",
+        label: "Go idle after",
+        help: "Minutes without input before Discord sets you to Idle.",
+        kind: Kind::Int {
+            min: 0,
+            max: 240,
+            suffix: " min",
+            zero: Some("never"),
+        },
+    }],
+};
 
 #[cfg(test)]
 mod tests {

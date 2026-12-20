@@ -3,10 +3,13 @@
 use ashcord_patch::patch::Addresses;
 use ashcord_patch::{Build, Image, PatchInfo};
 
+use ashcord_ui::settings::Section;
+
 use crate::config::Settings;
 use crate::state::State;
 use crate::{
-    badge, idle, links, no_f1, notrack, relaunch, rpc, silent_typing, theme, tray_menu, updates,
+    badge, idle, links, no_f1, notrack, overlay, relaunch, rpc, silent_typing, theme, tray_menu,
+    updates,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -51,8 +54,21 @@ pub struct ModPatch {
     /// assumptions a signature can't express. Returns a short description of
     /// what it found.
     pub verify: Option<VerifyFn>,
+    /// The settings it shows in the Ashcord Settings window. Every key must
+    /// also be in [`DEFAULT_SETTINGS`](crate::config::DEFAULT_SETTINGS).
+    pub settings: &'static [&'static Section],
     /// Applies the patch in the running client.
     pub apply: fn(&mut ApplyCtx<'_>) -> Result<Applied, String>,
+}
+
+/// Every settings section, in the order the settings window shows them.
+pub fn settings_sections() -> Vec<&'static Section> {
+    let mut out: Vec<&'static Section> = PATCHES
+        .iter()
+        .flat_map(|p| p.settings.iter().copied())
+        .collect();
+    out.push(&crate::config::CORE_SETTINGS);
+    out
 }
 
 /// Applied in this order.
@@ -60,6 +76,7 @@ pub static PATCHES: &[&ModPatch] = &[
     // Ashcord itself.
     &relaunch::PATCH,
     &tray_menu::PATCH,
+    &overlay::PATCH,
     &updates::PATCH,
     // ClientTheme before the theme file, so the theme file wins.
     &theme::client::PATCH,
@@ -94,6 +111,68 @@ mod tests {
             names.sort_unstable();
             names.dedup();
             assert_eq!(names.len(), p.info.signatures.len(), "{}", p.info.id);
+        }
+    }
+
+    /// Every setting a mod shows must exist in the default settings file, with
+    /// the type the settings window will write.
+    #[test]
+    fn settings_schema_matches_the_default_file() {
+        use ashcord_ui::settings::Kind;
+        let doc: toml::Table = toml::from_str(crate::config::DEFAULT_SETTINGS).unwrap();
+        let mut seen = std::collections::HashSet::new();
+        for s in settings_sections() {
+            let table = if s.table.is_empty() {
+                &doc
+            } else {
+                doc[s.table]
+                    .as_table()
+                    .unwrap_or_else(|| panic!("no [{}]", s.table))
+            };
+            let keys = s.switch.into_iter().map(|k| (k, "boolean"));
+            let fields = s.fields.iter().map(|f| (f.key, f.kind.toml_type()));
+            for (key, ty) in keys.chain(fields) {
+                assert!(seen.insert((s.table, key)), "{}.{key} shown twice", s.table);
+                let value = table
+                    .get(key)
+                    .unwrap_or_else(|| panic!("{}.{key} isn't in DEFAULT_SETTINGS", s.table));
+                assert_eq!(value.type_str(), ty, "{}.{key}", s.table);
+            }
+            for f in s.fields {
+                if let Kind::Int { min, max, .. } = f.kind {
+                    let v = table[f.key].as_integer().unwrap();
+                    assert!(
+                        (min..=max).contains(&v),
+                        "{}.{} default out of range",
+                        s.table,
+                        f.key
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_setting_is_in_the_window() {
+        // Things the window deliberately leaves to the file.
+        const FILE_ONLY: &[&str] = &["disabled_patches"];
+        let doc: toml::Table = toml::from_str(crate::config::DEFAULT_SETTINGS).unwrap();
+        let sections = settings_sections();
+        let shown = |table: &str, key: &str| {
+            sections.iter().any(|s| {
+                s.table == table && (s.switch == Some(key) || s.fields.iter().any(|f| f.key == key))
+            })
+        };
+        for (k, v) in &doc {
+            match v.as_table() {
+                Some(t) => {
+                    for key in t.keys() {
+                        assert!(shown(k, key), "[{k}] {key} isn't in the settings window");
+                    }
+                }
+                None if FILE_ONLY.contains(&k.as_str()) => {}
+                None => assert!(shown("", k), "{k} isn't in the settings window"),
+            }
         }
     }
 }

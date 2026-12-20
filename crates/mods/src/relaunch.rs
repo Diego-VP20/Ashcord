@@ -13,6 +13,7 @@ use ashcord_patch::{Image, PatchInfo, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::hooks::{self, Slot};
+use ashcord_ui::settings::{Section, page};
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
@@ -23,6 +24,7 @@ pub static PATCH: ModPatch = ModPatch {
         signatures: &[],
     },
     verify: Some(verify),
+    settings: &[&SETTINGS],
     apply,
 };
 
@@ -284,6 +286,16 @@ pub(crate) mod win {
         ok
     }
 }
+
+pub static SETTINGS: Section = Section {
+    table: "ashcord",
+    title: "Keep on restart",
+    about: "When Discord restarts itself, after an update for example, load Ashcord into it again.",
+    page: page::GENERAL,
+    switch: Some("keep_on_restart"),
+    link: None,
+    fields: &[],
+};
 
 #[cfg(test)]
 mod tests {

@@ -13,6 +13,7 @@
 
 pub mod badge;
 pub mod catalogue;
+pub mod companion;
 pub mod config;
 pub mod data;
 pub mod hooks;
@@ -20,6 +21,7 @@ pub mod idle;
 pub mod links;
 pub mod no_f1;
 pub mod notrack;
+pub mod overlay;
 pub mod paths;
 pub mod relaunch;
 pub mod rpc;

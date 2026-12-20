@@ -159,6 +159,7 @@ pub fn run(startup: Startup<'_>) -> Report {
         &initial_state,
         startup.helper_process,
     );
+    crate::overlay::after_startup(&report, &settings, build_text);
     report
 }
 

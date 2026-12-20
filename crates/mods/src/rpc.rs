@@ -15,6 +15,9 @@ use serde_json::{Value, json};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::config::RichPresenceSettings;
+use ashcord_ui::protocol::{CommandInfo, Panel};
+use ashcord_ui::settings::{Field, Kind, Section, page};
+use ashcord_ui::view::{Tone, View};
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
@@ -31,6 +34,7 @@ pub static PATCH: ModPatch = ModPatch {
         }],
     },
     verify: None,
+    settings: &[&SETTINGS],
     apply,
 };
 
@@ -172,10 +176,54 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
     for w in warnings {
         log::warn!("custom-rpc: {w}");
     }
+    register_commands();
+    set_status(Tone::Muted, "Waiting for Discord to start.");
     start(id, activity)?;
     Ok(Applied::Done(
         "Rich Presence will be set once Discord is up".into(),
     ))
+}
+
+/// What CustomRPC is doing, for its status panel.
+static STATUS: std::sync::Mutex<(Tone, String)> =
+    std::sync::Mutex::new((Tone::Muted, String::new()));
+
+fn set_status(tone: Tone, text: impl Into<String>) {
+    *STATUS.lock().unwrap_or_else(|e| e.into_inner()) = (tone, text.into());
+    // Refresh the panel if it's open.
+    if ashcord_ui::ui().is_panel_open(STATUS_PANEL) {
+        ashcord_ui::ui().update_panel(STATUS_PANEL, status_view());
+    }
+}
+
+const STATUS_PANEL: &str = "custom-rpc.status";
+
+fn status_view() -> View {
+    let (tone, text) = STATUS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    View::build(|v| {
+        v.text_toned(text, tone);
+        v.muted("Change what it shows in Ashcord Settings, on the Presence page.");
+        v.button("settings", "Open settings");
+    })
+}
+
+fn register_commands() {
+    ashcord_ui::ui().command(
+        CommandInfo::new(STATUS_PANEL, "CustomRPC", "Show Rich Presence status")
+            .keywords(&["rpc", "activity", "playing"]),
+        |ui| {
+            ui.show_panel(
+                Panel::new(STATUS_PANEL, "CustomRPC", status_view()),
+                |_, event| {
+                    if event.widget == "settings"
+                        && let Err(e) = crate::companion::spawn("--settings Presence")
+                    {
+                        log::warn!("custom-rpc: {e}");
+                    }
+                },
+            );
+        },
+    );
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
@@ -205,8 +253,17 @@ fn run(client_id: &str, activity: &Value) {
             continue;
         };
         match session(&mut pipe, client_id, activity, &mut announced) {
-            Ok(()) => log::info!("custom-rpc: Discord closed the connection"),
-            Err(e) => log::warn!("custom-rpc: {e}"),
+            Ok(()) => {
+                log::info!("custom-rpc: Discord closed the connection");
+                set_status(
+                    Tone::Warning,
+                    "Discord closed the connection; trying again.",
+                );
+            }
+            Err(e) => {
+                log::warn!("custom-rpc: {e}");
+                set_status(Tone::Danger, format!("{e}. Trying again in 15 s."));
+            }
         }
         wait = Duration::from_secs(15);
     }
@@ -246,12 +303,12 @@ fn session(
                     .unwrap_or("?");
                 return Err(format!("Discord rejected the activity: {msg}"));
             }
-            OP_FRAME
-                if !*announced
-                    && body.get("nonce").and_then(Value::as_str) == Some("ashcord-1") =>
-            {
-                log::info!("custom-rpc: Rich Presence set");
-                *announced = true;
+            OP_FRAME if body.get("nonce").and_then(Value::as_str) == Some("ashcord-1") => {
+                if !*announced {
+                    log::info!("custom-rpc: Rich Presence set");
+                    *announced = true;
+                }
+                set_status(Tone::Success, "Your Rich Presence is showing.");
             }
             _ => {}
         }
@@ -300,6 +357,60 @@ mod win {
         None
     }
 }
+
+const fn text_field(key: &'static str, label: &'static str, hint: &'static str) -> Field {
+    Field {
+        key,
+        label,
+        help: "",
+        kind: Kind::Text { hint },
+    }
+}
+
+pub static SETTINGS: Section = Section {
+    table: "rich_presence",
+    title: "CustomRPC",
+    about: "Show a Rich Presence you write yourself on your profile. Its application's name shows after \"Playing\".",
+    page: page::PRESENCE,
+    switch: Some("enabled"),
+    link: Some((
+        "Create an application",
+        "https://discord.com/developers/applications",
+    )),
+    fields: &[
+        text_field("application_id", "Application ID", "123456789012345678"),
+        Field {
+            key: "type",
+            label: "Type",
+            help: "",
+            kind: Kind::Choice {
+                options: &[
+                    ("playing", "Playing"),
+                    ("listening", "Listening to"),
+                    ("watching", "Watching"),
+                    ("competing", "Competing in"),
+                ],
+                custom: None,
+            },
+        },
+        text_field("details", "Details", "first line"),
+        text_field("state", "State", "second line"),
+        text_field("large_image", "Large image", "asset key or https URL"),
+        text_field("large_text", "Large image text", ""),
+        text_field("small_image", "Small image", "asset key or https URL"),
+        text_field("small_text", "Small image text", ""),
+        text_field("button1_label", "Button 1 label", ""),
+        text_field("button1_url", "Button 1 URL", "https://"),
+        text_field("button2_label", "Button 2 label", ""),
+        text_field("button2_url", "Button 2 URL", "https://"),
+        Field {
+            key: "show_elapsed",
+            label: "Show time elapsed",
+            help: "",
+            kind: Kind::Toggle,
+        },
+    ],
+};
 
 #[cfg(test)]
 mod tests {

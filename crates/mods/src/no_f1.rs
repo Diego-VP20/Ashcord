@@ -9,6 +9,7 @@ use ashcord_patch::{Image, PatchInfo, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::hooks::{self, Slot};
+use ashcord_ui::settings::{Section, page};
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
@@ -19,6 +20,7 @@ pub static PATCH: ModPatch = ModPatch {
         signatures: &[],
     },
     verify: Some(verify),
+    settings: &[&SETTINGS],
     apply,
 };
 
@@ -109,6 +111,16 @@ mod win {
         n
     }
 }
+
+pub static SETTINGS: Section = Section {
+    table: "no_f1",
+    title: "NoF1",
+    about: "Stops F1 from opening Discord's help centre.",
+    page: page::EXTRAS,
+    switch: Some("enabled"),
+    link: None,
+    fields: &[],
+};
 
 #[cfg(test)]
 mod tests {

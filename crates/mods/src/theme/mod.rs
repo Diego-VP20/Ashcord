@@ -21,6 +21,7 @@ use std::collections::BTreeSet;
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
+use ashcord_ui::settings::{Field, Kind, Section, page};
 use builtin::BuiltinTheme;
 use color::{Rgba, is_slot_value};
 use file::{Table, ThemeFile};
@@ -49,6 +50,7 @@ pub static PATCH: ModPatch = ModPatch {
         ],
     },
     verify: Some(verify),
+    settings: &[&SETTINGS],
     apply,
 };
 
@@ -265,6 +267,28 @@ pub(crate) fn write_edits(
 pub(crate) fn write_edits(_: &Image<'_>, _: u32, _: usize, _: &[Edit]) -> Result<(), String> {
     Err("themes can only be applied on Windows x64".into())
 }
+
+pub static SETTINGS: Section = Section {
+    table: "theme",
+    title: "Theme",
+    about: "Recolour Discord with a theme file from your themes folder.",
+    page: page::APPEARANCE,
+    switch: None,
+    link: Some((
+        "How to write a theme",
+        "https://github.com/Diego-VP20/Ashcord/blob/main/docs/themes.md",
+    )),
+    fields: &[Field {
+        key: "file",
+        label: "Theme file",
+        help: "A .toml file in the themes folder next to settings.toml.",
+        kind: Kind::File {
+            folder: "themes",
+            extension: "toml",
+            none: "None",
+        },
+    }],
+};
 
 #[cfg(test)]
 mod tests {

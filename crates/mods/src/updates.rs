@@ -25,6 +25,7 @@ use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::config::UpdateSettings;
 use crate::state::PauseState;
 use crate::time::{DAY, format_utc};
+use ashcord_ui::settings::{Field, Kind, Section, page};
 
 pub const SWITCH: &str = "DISCORD_DESKTOP_UPDATER";
 pub const MARKER: &str = "ASHCORD_PAUSED_UPDATES";
@@ -53,6 +54,7 @@ pub static PATCH: ModPatch = ModPatch {
         ],
     },
     verify: Some(verify),
+    settings: &[&SETTINGS],
     apply,
 };
 
@@ -216,6 +218,26 @@ fn verify(image: &Image<'_>) -> Result<String, String> {
         refs.len()
     ))
 }
+
+pub static SETTINGS: Section = Section {
+    table: "updates",
+    title: "Pause Discord updates",
+    about: "Keeps a build Ashcord supports until Ashcord catches up with the next one.",
+    page: page::GENERAL,
+    switch: Some("pause"),
+    link: None,
+    fields: &[Field {
+        key: "max_pause_days",
+        label: "Lift the pause after",
+        help: "The pause lifts by itself after this many days on the same build.",
+        kind: Kind::Int {
+            min: 1,
+            max: 7,
+            suffix: " days",
+            zero: None,
+        },
+    }],
+};
 
 #[cfg(test)]
 mod tests {

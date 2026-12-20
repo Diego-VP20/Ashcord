@@ -11,6 +11,7 @@ use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::data::{self, Rewrite};
+use ashcord_ui::settings::{Section, page};
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
@@ -36,6 +37,7 @@ pub static PATCH: ModPatch = ModPatch {
         ],
     },
     verify: Some(verify),
+    settings: &[&SETTINGS],
     apply,
 };
 
@@ -125,6 +127,16 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
         n - dsns
     )))
 }
+
+pub static SETTINGS: Section = Section {
+    table: "no_track",
+    title: "NoTrack",
+    about: "Stops crash reports (Sentry) and analytics from leaving your PC.",
+    page: page::PRIVACY,
+    switch: Some("enabled"),
+    link: None,
+    fields: &[],
+};
 
 #[cfg(test)]
 mod tests {

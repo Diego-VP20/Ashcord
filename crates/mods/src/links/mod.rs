@@ -13,6 +13,7 @@ use ashcord_patch::{Image, PatchInfo, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::hooks::{self, Slot};
+use ashcord_ui::settings::{Field, Kind, Section, page};
 use rewrite::LinkConfig;
 
 static CONFIG: RwLock<LinkConfig> = RwLock::new(LinkConfig {
@@ -41,6 +42,7 @@ pub static CLEAR_URLS: ModPatch = ModPatch {
         "Removes tracking parameters from links you open.",
     ),
     verify: Some(verify),
+    settings: &[&CLEAR_URLS_SETTINGS],
     apply: apply_clear,
 };
 
@@ -51,6 +53,7 @@ pub static REPLACE_GOOGLE_SEARCH: ModPatch = ModPatch {
         "Sends \"Search with Google\" to the search engine you pick.",
     ),
     verify: Some(verify),
+    settings: &[&SEARCH_SETTINGS],
     apply: apply_search,
 };
 
@@ -61,6 +64,7 @@ pub static OPEN_IN_APP: ModPatch = ModPatch {
         "Opens Spotify, Steam, Epic, Tidal and Deezer links in their apps.",
     ),
     verify: Some(verify),
+    settings: &[&OPEN_IN_APP_SETTINGS],
     apply: apply_open_in_app,
 };
 
@@ -233,3 +237,79 @@ mod win {
         r
     }
 }
+
+pub static CLEAR_URLS_SETTINGS: Section = Section {
+    table: "clear_urls",
+    title: "ClearURLs",
+    about: "Removes tracking junk (utm_*, fbclid, si, ...) from links you open.",
+    page: page::PRIVACY,
+    switch: Some("enabled"),
+    link: None,
+    fields: &[],
+};
+
+pub static SEARCH_SETTINGS: Section = Section {
+    table: "search",
+    title: "ReplaceGoogleSearch",
+    about: "\"Search with Google\" uses the search engine you pick instead.",
+    page: page::LINKS,
+    switch: Some("enabled"),
+    link: None,
+    fields: &[Field {
+        key: "engine",
+        label: "Search engine",
+        help: "Or a URL with %s where the search goes.",
+        kind: Kind::Choice {
+            options: &[
+                ("duckduckgo", "DuckDuckGo"),
+                ("brave", "Brave Search"),
+                ("bing", "Bing"),
+                ("startpage", "Startpage"),
+                ("ecosia", "Ecosia"),
+                ("kagi", "Kagi"),
+            ],
+            custom: Some("https://example.com/search?q=%s"),
+        },
+    }],
+};
+
+pub static OPEN_IN_APP_SETTINGS: Section = Section {
+    table: "open_in_app",
+    title: "OpenInApp",
+    about: "Opens links in their desktop apps instead of the browser, when the app is installed.",
+    page: page::LINKS,
+    switch: Some("enabled"),
+    link: None,
+    fields: &[
+        Field {
+            key: "spotify",
+            label: "Spotify",
+            help: "",
+            kind: Kind::Toggle,
+        },
+        Field {
+            key: "steam",
+            label: "Steam",
+            help: "",
+            kind: Kind::Toggle,
+        },
+        Field {
+            key: "epic",
+            label: "Epic Games",
+            help: "",
+            kind: Kind::Toggle,
+        },
+        Field {
+            key: "tidal",
+            label: "Tidal",
+            help: "",
+            kind: Kind::Toggle,
+        },
+        Field {
+            key: "deezer",
+            label: "Deezer",
+            help: "",
+            kind: Kind::Toggle,
+        },
+    ],
+};

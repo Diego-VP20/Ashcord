@@ -13,6 +13,7 @@ use super::builtin::{self, BuiltinTheme};
 use super::color::Rgba;
 use super::file::{ThemeFile, ThemeOverrides};
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
+use ashcord_ui::settings::{Field, Kind, Section, page};
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
@@ -29,6 +30,7 @@ pub static PATCH: ModPatch = ModPatch {
         }],
     },
     verify: Some(verify),
+    settings: &[&SETTINGS],
     apply,
 };
 
@@ -127,6 +129,34 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
         (s.amount() * 100.0).round()
     )))
 }
+
+pub static SETTINGS: Section = Section {
+    table: "client_theme",
+    title: "ClientTheme",
+    about: "Tint all of Discord's backgrounds with one colour. A theme file still wins where it sets colours.",
+    page: page::APPEARANCE,
+    switch: Some("enabled"),
+    link: None,
+    fields: &[
+        Field {
+            key: "color",
+            label: "Colour",
+            help: "",
+            kind: Kind::Color,
+        },
+        Field {
+            key: "strength",
+            label: "Strength",
+            help: "How far backgrounds move toward the colour.",
+            kind: Kind::Int {
+                min: 1,
+                max: crate::config::ClientThemeSettings::MAX_STRENGTH as i64,
+                suffix: "%",
+                zero: None,
+            },
+        },
+    ],
+};
 
 #[cfg(test)]
 mod tests {

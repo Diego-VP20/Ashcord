@@ -14,6 +14,7 @@ use ashcord_patch::{Image, PatchInfo, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::hooks::{self, Slot};
+use ashcord_ui::settings::{Field, Kind, Section, page};
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
@@ -24,6 +25,7 @@ pub static PATCH: ModPatch = ModPatch {
         signatures: &[],
     },
     verify: Some(verify),
+    settings: &[&SETTINGS],
     apply,
 };
 
@@ -242,3 +244,26 @@ mod win {
         unsafe { real(msg, data) }
     }
 }
+
+pub static SETTINGS: Section = Section {
+    table: "badge",
+    title: "NoSystemBadge",
+    about: "Hides the unread badge on Discord's taskbar button and tray icon.",
+    page: page::EXTRAS,
+    switch: Some("enabled"),
+    link: None,
+    fields: &[
+        Field {
+            key: "taskbar",
+            label: "Taskbar",
+            help: "",
+            kind: Kind::Toggle,
+        },
+        Field {
+            key: "tray",
+            label: "Tray icon",
+            help: "Also keeps the tray icon from showing muted or deafened.",
+            kind: Kind::Toggle,
+        },
+    ],
+};

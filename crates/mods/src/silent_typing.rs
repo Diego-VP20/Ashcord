@@ -8,6 +8,7 @@ use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::data;
+use ashcord_ui::settings::{Section, page};
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
@@ -24,6 +25,7 @@ pub static PATCH: ModPatch = ModPatch {
         }],
     },
     verify: Some(verify),
+    settings: &[&SETTINGS],
     apply,
 };
 
@@ -57,3 +59,13 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
     let n = data::apply(ctx.image, &plan)?;
     Ok(Applied::Done(format!("rerouted {n} typing route piece(s)")))
 }
+
+pub static SETTINGS: Section = Section {
+    table: "silent_typing",
+    title: "SilentTyping",
+    about: "Nobody sees \"... is typing\" when you type.",
+    page: page::PRIVACY,
+    switch: Some("enabled"),
+    link: None,
+    fields: &[],
+};

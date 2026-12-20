@@ -10,6 +10,7 @@ use ashcord_patch::{Image, PatchInfo, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::hooks::{self, Slot};
+use ashcord_ui::settings::{Section, page};
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
@@ -20,6 +21,7 @@ pub static PATCH: ModPatch = ModPatch {
         signatures: &[],
     },
     verify: Some(verify),
+    settings: &[&SETTINGS],
     apply,
 };
 
@@ -47,7 +49,7 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
 
 #[cfg(all(windows, target_arch = "x86_64"))]
 fn install(image: &Image<'_>) -> Result<Applied, String> {
-    let Some(exe) = win::settings_exe() else {
+    let Some(exe) = crate::companion::path() else {
         return Ok(Applied::Skipped(
             "ashcord.exe isn't next to ashcord_loader.dll".into(),
         ));
@@ -67,15 +69,9 @@ fn install(_: &Image<'_>) -> Result<Applied, String> {
 
 #[cfg(all(windows, target_arch = "x86_64"))]
 mod win {
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    use windows_sys::Win32::Foundation::{CloseHandle, HWND, RECT};
-    use windows_sys::Win32::System::Threading::{
-        CREATE_BREAKAWAY_FROM_JOB, CreateProcessW, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION,
-        STARTUPINFOW,
-    };
+    use windows_sys::Win32::Foundation::{HWND, RECT};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         GetClassNameW, HMENU, InsertMenuW, MF_BYCOMMAND, MF_BYPOSITION, MF_SEPARATOR, MF_STRING,
         PostMessageW, RemoveMenu, TPM_RETURNCMD, TPMPARAMS, TRACK_POPUP_MENU_FLAGS, WM_COMMAND,
@@ -100,17 +96,6 @@ mod win {
     type TrackPopupMenuEx =
         unsafe extern "system" fn(HMENU, u32, i32, i32, HWND, *const TPMPARAMS) -> BOOL;
 
-    pub fn settings_exe() -> Option<&'static PathBuf> {
-        static EXE: OnceLock<Option<PathBuf>> = OnceLock::new();
-        EXE.get_or_init(|| {
-            let exe = crate::relaunch::win::own_path()?
-                .parent()?
-                .join("ashcord.exe");
-            exe.is_file().then_some(exe)
-        })
-        .as_ref()
-    }
-
     fn is_tray_window(hwnd: HWND) -> bool {
         let mut buf = [0u16; 128];
         let n = unsafe { GetClassNameW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
@@ -123,48 +108,8 @@ mod win {
     }
 
     fn open_settings() {
-        let Some(exe) = settings_exe() else { return };
-        let mut cmd = wide(&format!("\"{}\" --settings", exe.display()));
-        let startup = STARTUPINFOW {
-            cb: std::mem::size_of::<STARTUPINFOW>() as u32,
-            ..Default::default()
-        };
-        let mut info = PROCESS_INFORMATION::default();
-        // Outside Discord's job object if it has one, so restarting Discord
-        // from the settings window doesn't close the window too. A job that
-        // doesn't allow that refuses the flag; then start it inside.
-        let mut ok = 0;
-        for flags in [CREATE_BREAKAWAY_FROM_JOB, 0 as PROCESS_CREATION_FLAGS] {
-            // Our own import of CreateProcessW, not Discord's hooked one.
-            ok = unsafe {
-                CreateProcessW(
-                    std::ptr::null(),
-                    cmd.as_mut_ptr(),
-                    std::ptr::null(),
-                    std::ptr::null(),
-                    0,
-                    flags,
-                    std::ptr::null(),
-                    std::ptr::null(),
-                    &startup,
-                    &mut info,
-                )
-            };
-            if ok != 0 {
-                break;
-            }
-        }
-        if ok == 0 {
-            log::warn!(
-                "tray-menu: couldn't start {}: {}",
-                exe.display(),
-                std::io::Error::last_os_error()
-            );
-            return;
-        }
-        unsafe {
-            CloseHandle(info.hThread);
-            CloseHandle(info.hProcess);
+        if let Err(e) = crate::companion::spawn("--settings") {
+            log::warn!("tray-menu: {e}");
         }
     }
 
@@ -237,6 +182,16 @@ mod win {
         })
     }
 }
+
+pub static SETTINGS: Section = Section {
+    table: "ashcord",
+    title: "Tray menu",
+    about: "Adds \"Ashcord Settings\" to the menu of Discord's tray icon.",
+    page: page::GENERAL,
+    switch: Some("tray_menu"),
+    link: None,
+    fields: &[],
+};
 
 #[cfg(test)]
 mod tests {

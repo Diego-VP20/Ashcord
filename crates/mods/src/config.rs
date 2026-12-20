@@ -7,6 +7,7 @@
 
 use std::path::Path;
 
+use ashcord_ui::settings::{Field, Kind, Section, page};
 use serde::Deserialize;
 
 pub const DEFAULT_SETTINGS: &str = r##"# Ashcord settings. Changes apply the next time Discord starts.
@@ -31,6 +32,15 @@ disabled_patches = []
 keep_on_restart = true
 # Add "Ashcord Settings" to the menu of Discord's tray icon.
 tray_menu = true
+
+[ui]
+# Ashcord's overlay in Discord's window: toasts, panels from mods, and a
+# command palette with every mod's commands.
+enabled = true
+# The command palette's shortcut while Discord is in front. Empty for none.
+palette_hotkey = "Ctrl+Shift+P"
+# Show a toast when Ashcord has loaded.
+startup_toast = true
 
 [updates]
 # Pause Discord's updater, so a new build can't replace one that Ashcord
@@ -139,6 +149,7 @@ pub struct Settings {
     pub warn_unknown_build: bool,
     pub disabled_patches: Vec<String>,
     pub ashcord: CoreSettings,
+    pub ui: UiSettings,
     pub updates: UpdateSettings,
     pub theme: ThemeSettings,
     pub client_theme: ClientThemeSettings,
@@ -160,6 +171,7 @@ impl Default for Settings {
             warn_unknown_build: true,
             disabled_patches: Vec::new(),
             ashcord: CoreSettings::default(),
+            ui: UiSettings::default(),
             updates: UpdateSettings::default(),
             theme: ThemeSettings::default(),
             client_theme: ClientThemeSettings::default(),
@@ -199,6 +211,55 @@ impl Default for CoreSettings {
         }
     }
 }
+
+/// The overlay. On by default.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct UiSettings {
+    pub enabled: bool,
+    pub palette_hotkey: String,
+    pub startup_toast: bool,
+}
+
+impl Default for UiSettings {
+    fn default() -> Self {
+        UiSettings {
+            enabled: true,
+            palette_hotkey: "Ctrl+Shift+P".into(),
+            startup_toast: true,
+        }
+    }
+}
+
+/// The top-level settings, in the settings window.
+pub static CORE_SETTINGS: Section = Section {
+    table: "",
+    title: "New Discord builds",
+    about: "What to do on a Discord build Ashcord hasn't been checked against.",
+    page: page::GENERAL,
+    switch: None,
+    link: None,
+    fields: &[
+        Field {
+            key: "unknown_build",
+            label: "On a new build",
+            help: "\"Try\" applies the mods that don't depend on the build, after their patterns check out.",
+            kind: Kind::Choice {
+                options: &[
+                    ("unmodded", "Run Discord without mods"),
+                    ("try", "Try the mods that still match"),
+                ],
+                custom: None,
+            },
+        },
+        Field {
+            key: "warn_unknown_build",
+            label: "Tell me when that happens",
+            help: "",
+            kind: Kind::Toggle,
+        },
+    ],
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default)]

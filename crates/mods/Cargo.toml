@@ -24,6 +24,7 @@ windows-sys = { workspace = true, features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
+ashcord-ui.workspace = true
 ashcord-patch.workspace = true
 log.workspace = true
 serde.workspace = true
