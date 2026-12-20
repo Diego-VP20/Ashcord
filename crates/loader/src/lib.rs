@@ -1,6 +1,6 @@
 //! Ashcord loader: the DLL the launcher injects into the Discord desktop client.
 //!
-//! The launcher starts `Discord.exe` suspended and calls `LoadLibraryW` on this
+//! The launcher starts Discord suspended and calls `LoadLibraryW` on this
 //! DLL from a remote thread before it resumes the main thread. When the host is
 //! the Discord client, `DllMain` sets up logging, detects the client build and
 //! applies the patches in the [`ashcord_mods`] catalogue before the exe's entry
@@ -69,9 +69,15 @@ fn on_attach(module: win::HMODULE) {
         return;
     }
     let host_path = win::module_path(std::ptr::null_mut());
-    let is_client = host_path.as_deref().is_some_and(host::is_client_exe);
-    if !is_client && !host::forced_by_env() {
-        return;
+    let host = match host_path.as_deref().map(host::classify) {
+        _ if host::forced_by_env() => host::Host::Client,
+        Some(h) => h,
+        None => host::Host::Other,
+    };
+    match host {
+        host::Host::Client => {}
+        host::Host::Relay => return relay(),
+        host::Host::Other => return,
     }
 
     let log_path = logging::init().ok();
@@ -114,6 +120,15 @@ fn on_attach(module: win::HMODULE) {
 
     run_patches(main_module, build, helper_process);
     log::logger().flush();
+}
+
+/// In Discord's launcher or updater: no patches and no log file (the
+/// client owns both), only the hook that passes Ashcord on to the client.
+fn relay() {
+    let main_module = unsafe { win::GetModuleHandleW(std::ptr::null()) };
+    if let Ok(image) = unsafe { ashcord_patch::Image::from_module(main_module as *const u8) } {
+        let _ = ashcord_mods::relaunch::install_in_launcher(&image);
+    }
 }
 
 fn run_patches(main_module: win::HMODULE, build: Option<Build>, helper_process: bool) {

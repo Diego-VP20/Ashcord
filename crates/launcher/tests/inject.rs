@@ -160,7 +160,8 @@ fn setup(name: &str) -> TestEnv {
 fn launches_paused_client_and_loads_loader() {
     let env = setup("inject");
     let tmp = &env.tmp;
-    let client_dir = tmp.join("client");
+    // The loader only patches a client in a phoenix-<version> folder.
+    let client_dir = tmp.join("phoenix-0.0.1");
     std::fs::create_dir_all(&client_dir).unwrap();
     let client = client_dir.join("Discord.exe");
     compile_fixture(&client);
