@@ -3,17 +3,17 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-pub const USAGE: &str = "usage: aschord [options] [-- <Discord args...>]
+pub const USAGE: &str = "usage: ashcord [options] [-- <Discord args...>]
 
 Starts Discord with Ashcord loaded. Discord is created suspended,
 ashcord_loader.dll is loaded into it, and then Discord is resumed.
 
 Options:
-  --client <path>     Discord.exe to launch (default: newest phoenix-* or
-                      app-* install under %LOCALAPPDATA% for the selected
-                      channel)
+  --client <path>     Discord.exe to launch (default: the newest phoenix
+                      install under %LOCALAPPDATA% for the selected channel)
   --channel <name>    release (default), ptb, canary or development
   --wait              stay running until Discord exits
+  --settings          open the Ashcord Settings window
   -h, --help          show this help
   -V, --version       show the Ashcord version
 
@@ -49,6 +49,15 @@ impl Channel {
         }
     }
 
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Release => "release",
+            Self::Ptb => "ptb",
+            Self::Canary => "canary",
+            Self::Development => "development",
+        }
+    }
+
     pub fn exe_name(self) -> &'static str {
         match self {
             Self::Release => "Discord.exe",
@@ -70,6 +79,7 @@ pub struct Args {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Parsed {
     Run(Args),
+    Settings,
     Help,
     Version,
 }
@@ -88,6 +98,7 @@ impl Args {
             match arg.to_str() {
                 Some("-h" | "--help") => return Ok(Parsed::Help),
                 Some("-V" | "--version") => return Ok(Parsed::Version),
+                Some("--settings") => return Ok(Parsed::Settings),
                 Some("--wait") => wait = true,
                 Some("--client") => {
                     let value = it.next().ok_or("--client needs a path to Discord.exe")?;
@@ -183,5 +194,6 @@ mod tests {
     fn recognises_help_and_version() {
         assert_eq!(parse(&["--help"]).unwrap(), Parsed::Help);
         assert_eq!(parse(&["-V"]).unwrap(), Parsed::Version);
+        assert_eq!(parse(&["--settings"]).unwrap(), Parsed::Settings);
     }
 }

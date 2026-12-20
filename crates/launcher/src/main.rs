@@ -3,6 +3,12 @@
 //! Starts the Discord desktop client suspended, loads `ashcord_loader.dll` into
 //! it, and resumes the client. That puts Ashcord in the process before Discord's
 //! entry point runs without changing any file in Discord's install folder.
+//!
+//! `ashcord --settings` opens the settings window instead.
+
+// No console window when started from a shortcut or Discord's tray menu. Run
+// from a terminal, the launcher attaches to that terminal's console.
+#![windows_subsystem = "windows"]
 
 #[cfg(not(all(windows, target_arch = "x86_64")))]
 compile_error!("the Ashcord launcher only supports x86_64 Windows");
@@ -11,17 +17,22 @@ mod args;
 mod client;
 mod launch;
 mod pe;
+mod running;
+mod settings;
+mod ui;
 
 use std::path::PathBuf;
 
 use args::{Args, Parsed};
+use running::Status;
 
 fn main() {
+    ui::attach_console();
     let code = match run() {
         Ok(Some(code)) => code,
         Ok(None) => 0,
         Err(e) => {
-            eprintln!("ashcord: {e}");
+            ui::error(&e);
             1
         }
     };
@@ -34,11 +45,15 @@ fn run() -> Result<Option<u32>, String> {
     let parsed = Args::parse(std::env::args_os().skip(1))?;
     let args = match parsed {
         Parsed::Help => {
-            println!("{}", args::USAGE);
+            ui::info(args::USAGE);
             return Ok(None);
         }
         Parsed::Version => {
-            println!("ashcord {}", env!("CARGO_PKG_VERSION"));
+            ui::info(&format!("ashcord {}", env!("CARGO_PKG_VERSION")));
+            return Ok(None);
+        }
+        Parsed::Settings => {
+            settings::run()?;
             return Ok(None);
         }
         Parsed::Run(args) => args,
@@ -52,6 +67,30 @@ fn run() -> Result<Option<u32>, String> {
             "{} is a DLL, not the Discord client executable",
             exe.display()
         ));
+    }
+
+    if let (Some(channel), Some(name)) = (
+        running::channel_dir(&exe),
+        exe.file_name().and_then(|n| n.to_str()),
+    ) {
+        match running::status(channel, name, &dll) {
+            Status::NotRunning => {}
+            Status::WithAshcord => {
+                // Starting it again just brings the running one forward.
+                launch::start_plain(&exe, &args.discord_args)?;
+                return Ok(None);
+            }
+            Status::WithoutAshcord => {
+                if !ui::ask(
+                    "Discord is already running without Ashcord.\n\n\
+                     Restart Discord with Ashcord now?",
+                ) {
+                    launch::start_plain(&exe, &args.discord_args)?;
+                    return Ok(None);
+                }
+                running::stop(channel, name)?;
+            }
+        }
     }
 
     launch::launch(&exe, &dll, &args.discord_args, args.wait)
