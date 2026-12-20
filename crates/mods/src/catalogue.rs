@@ -5,7 +5,9 @@ use ashcord_patch::{Build, Image, PatchInfo};
 
 use crate::config::Settings;
 use crate::state::State;
-use crate::{theme, updates};
+use crate::{
+    badge, idle, links, no_f1, notrack, relaunch, rpc, silent_typing, theme, tray_menu, updates,
+};
 
 /// Client builds the whole catalogue has been verified against with
 /// `ashcord-check`. On any other build Ashcord runs unmodded unless the user
@@ -54,7 +56,24 @@ pub struct ModPatch {
 }
 
 /// Applied in this order.
-pub static PATCHES: &[&ModPatch] = &[&updates::PATCH, &theme::PATCH];
+pub static PATCHES: &[&ModPatch] = &[
+    // Ashcord itself.
+    &relaunch::PATCH,
+    &tray_menu::PATCH,
+    &updates::PATCH,
+    // ClientTheme before the theme file, so the theme file wins.
+    &theme::client::PATCH,
+    &theme::PATCH,
+    &notrack::PATCH,
+    &silent_typing::PATCH,
+    &links::REPLACE_GOOGLE_SEARCH,
+    &links::CLEAR_URLS,
+    &links::OPEN_IN_APP,
+    &idle::PATCH,
+    &badge::PATCH,
+    &no_f1::PATCH,
+    &rpc::PATCH,
+];
 
 pub fn find(id: &str) -> Option<&'static ModPatch> {
     PATCHES.iter().copied().find(|p| p.info.id == id)
