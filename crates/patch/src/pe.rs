@@ -20,6 +20,10 @@ pub const SCN_MEM_WRITE: u32 = 0x8000_0000;
 
 const DIR_RESOURCE: usize = 2;
 const DIR_EXCEPTION: usize = 3;
+const DIR_IMPORT: usize = 1;
+const DIR_DELAY_IMPORT: usize = 13;
+/// Upper bound on functions read per imported DLL, against corrupt tables.
+const MAX_THUNKS: u32 = 16_384;
 const RT_VERSION: u32 = 16;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -424,6 +428,124 @@ impl<'a> Image<'a> {
         let data_size = u32_at(dir, lang + 4)?;
         self.read(data_rva, data_size as usize)
     }
+
+    /// Every function the image imports by name or ordinal, from the regular
+    /// import directory and the delay-load directory.
+    ///
+    /// Works on both layouts. In a mapped module the IAT slots already hold
+    /// resolved addresses, so names are read from the import name table.
+    pub fn imports(&self) -> Vec<Import> {
+        let mut out = Vec::new();
+        if let Some(&(dir, size)) = self.data_dirs.get(DIR_IMPORT)
+            && dir != 0
+            && size != 0
+        {
+            let mut at = dir;
+            // IMAGE_IMPORT_DESCRIPTOR, 20 bytes; the list ends with a zeroed entry.
+            while let Some(d) = self.read(at, 20) {
+                let int = u32_at(d, 0).unwrap_or(0);
+                let name = u32_at(d, 12).unwrap_or(0);
+                let iat = u32_at(d, 16).unwrap_or(0);
+                if name == 0 && iat == 0 {
+                    break;
+                }
+                self.read_thunks(name, if int != 0 { int } else { iat }, iat, false, &mut out);
+                at += 20;
+            }
+        }
+        if let Some(&(dir, size)) = self.data_dirs.get(DIR_DELAY_IMPORT)
+            && dir != 0
+            && size != 0
+        {
+            let mut at = dir;
+            // IMAGE_DELAYLOAD_DESCRIPTOR, 32 bytes, RVA-based (attributes bit 0).
+            while let Some(d) = self.read(at, 32) {
+                let name = u32_at(d, 4).unwrap_or(0);
+                let iat = u32_at(d, 12).unwrap_or(0);
+                let int = u32_at(d, 16).unwrap_or(0);
+                if name == 0 && iat == 0 {
+                    break;
+                }
+                self.read_thunks(name, int, iat, true, &mut out);
+                at += 32;
+            }
+        }
+        out
+    }
+
+    /// The import of `function` from `dll` (both compared case-insensitively;
+    /// `dll` may leave out `.dll`).
+    pub fn find_import(&self, dll: &str, function: &str) -> Option<Import> {
+        self.imports()
+            .into_iter()
+            .find(|i| i.is_from(dll) && i.name.as_deref() == Some(function))
+    }
+
+    fn read_thunks(&self, name_rva: u32, int: u32, iat: u32, delay: bool, out: &mut Vec<Import>) {
+        let Some(dll) = self.c_string(name_rva) else {
+            return;
+        };
+        if int == 0 || iat == 0 {
+            return;
+        }
+        for i in 0..MAX_THUNKS {
+            let Some(entry) = self.read(int + i * 8, 8).and_then(|b| u64_at(b, 0)) else {
+                break;
+            };
+            if entry == 0 {
+                break;
+            }
+            let (name, ordinal) = if entry & (1 << 63) != 0 {
+                (None, Some(entry as u16))
+            } else {
+                // IMAGE_IMPORT_BY_NAME: u16 hint, then the name.
+                (self.c_string((entry as u32).wrapping_add(2)), None)
+            };
+            out.push(Import {
+                dll: dll.clone(),
+                name,
+                ordinal,
+                slot: iat + i * 8,
+                delay,
+            });
+        }
+    }
+
+    /// A NUL-terminated ASCII string at `rva`.
+    fn c_string(&self, rva: u32) -> Option<String> {
+        let bytes = self.read_to_end(rva)?;
+        let end = bytes.iter().position(|&b| b == 0)?;
+        std::str::from_utf8(&bytes[..end]).ok().map(str::to_owned)
+    }
+}
+
+/// One imported function. See [`Image::imports`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Import {
+    /// The DLL name as written in the image, e.g. `SHELL32.dll`.
+    pub dll: String,
+    /// `None` for an import by ordinal.
+    pub name: Option<String>,
+    pub ordinal: Option<u16>,
+    /// RVA of the import address table slot the Windows loader fills in.
+    pub slot: u32,
+    /// From the delay-load directory: the slot points at a resolver stub
+    /// until the first call.
+    pub delay: bool,
+}
+
+impl Import {
+    /// `true` if this import comes from `dll` (case-insensitive, `.dll` optional).
+    pub fn is_from(&self, dll: &str) -> bool {
+        let strip = |s: &str| {
+            let s = s.trim();
+            s.strip_suffix(".dll")
+                .or_else(|| s.strip_suffix(".DLL"))
+                .unwrap_or(s)
+                .to_ascii_lowercase()
+        };
+        strip(&self.dll) == strip(dll)
+    }
 }
 
 /// Looks up an entry in the resource directory at `dir_off` and returns the
@@ -447,12 +569,13 @@ fn find_entry(rsrc: &[u8], dir_off: usize, id: Option<u32>) -> Option<usize> {
     None
 }
 
-#[cfg(test)]
-pub(crate) mod tests_support {
+/// Hand-built PE images for tests, here and in crates that use this one.
+#[doc(hidden)]
+pub mod tests_support {
     use super::*;
 
     /// A minimal PE32+ with one code and one data section, built by hand.
-    pub(crate) fn tiny_pe(code: &[u8], rdata: &[u8]) -> Vec<u8> {
+    pub fn tiny_pe(code: &[u8], rdata: &[u8]) -> Vec<u8> {
         let mut f = vec![0u8; 0x400];
         f[0..2].copy_from_slice(b"MZ");
         f[0x3C..0x40].copy_from_slice(&0x80u32.to_le_bytes());

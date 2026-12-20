@@ -24,10 +24,12 @@ pub mod version;
 #[cfg(all(windows, target_arch = "x86_64"))]
 pub mod hook;
 #[cfg(all(windows, target_arch = "x86_64"))]
+pub mod iat;
+#[cfg(all(windows, target_arch = "x86_64"))]
 pub mod mem;
 
 pub use patch::{PatchInfo, Support};
 pub use pattern::{Pattern, PatternError};
-pub use pe::{Image, PeError, Section};
+pub use pe::{Image, Import, PeError, Section};
 pub use sig::{Count, Find, Resolved, SigError, Signature, Step};
 pub use version::{Build, VersionInfo};
