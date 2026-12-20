@@ -25,6 +25,22 @@ impl Rgba {
         Ok(Rgba(rgba))
     }
 
+    /// `#rrggbbaa`.
+    pub fn to_hex(self) -> String {
+        let [r, g, b, a] = self.0;
+        format!("#{r:02x}{g:02x}{b:02x}{a:02x}")
+    }
+
+    /// Moves the colour `amount` (0 to 1) of the way towards `toward`, keeping
+    /// this colour's alpha.
+    pub fn mix(self, toward: Rgba, amount: f32) -> Rgba {
+        let t = amount.clamp(0.0, 1.0);
+        let ch = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
+        let [r, g, b, a] = self.0;
+        let [tr, tg, tb, _] = toward.0;
+        Rgba([ch(r, tr), ch(g, tg), ch(b, tb), a])
+    }
+
     /// Text that fits a slot of `len` bytes in the built-in theme file (the
     /// generator writes `#rrggbbaa`, 9 bytes). `None` if it can't be written
     /// there without changing the file's length.

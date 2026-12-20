@@ -11,6 +11,7 @@
 //! the client panics if the built-in file doesn't parse.
 
 pub mod builtin;
+pub mod client;
 pub mod color;
 pub mod file;
 pub mod json;
@@ -228,7 +229,12 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
-fn write_edits(image: &Image<'_>, rva: u32, len: usize, edits: &[Edit]) -> Result<(), String> {
+pub(crate) fn write_edits(
+    image: &Image<'_>,
+    rva: u32,
+    len: usize,
+    edits: &[Edit],
+) -> Result<(), String> {
     if image.layout != ashcord_patch::pe::Layout::Mapped {
         return Err("not a mapped image".into());
     }
@@ -256,7 +262,7 @@ fn write_edits(image: &Image<'_>, rva: u32, len: usize, edits: &[Edit]) -> Resul
 }
 
 #[cfg(not(all(windows, target_arch = "x86_64")))]
-fn write_edits(_: &Image<'_>, _: u32, _: usize, _: &[Edit]) -> Result<(), String> {
+pub(crate) fn write_edits(_: &Image<'_>, _: u32, _: usize, _: &[Edit]) -> Result<(), String> {
     Err("themes can only be applied on Windows x64".into())
 }
 
