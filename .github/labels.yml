@@ -1,0 +1,66 @@
+# Repository labels. The "Sync labels" workflow (.github/workflows/labels.yml)
+# creates or updates these on GitHub when this file changes on main.
+# Colours are hex without the leading #.
+
+# Issue types
+- name: bug
+  color: "d73a4a"
+  description: Something doesn't work as it should
+- name: mod-request
+  color: "a371f7"
+  description: A new mod or a Vencord plugin port
+- name: new-build
+  color: "1d76db"
+  description: A Discord build Ashcord doesn't support yet
+- name: question
+  color: "d876e3"
+  description: A question rather than a problem
+- name: documentation
+  color: "0075ca"
+  description: Docs need adding or fixing
+- name: enhancement
+  color: "a2eeef"
+  description: An improvement to something that already exists
+- name: security
+  color: "b60205"
+  description: Security hardening (report vulnerabilities privately, see SECURITY.md)
+
+# Triage
+- name: needs-triage
+  color: "fbca04"
+  description: Not looked at yet
+- name: good first issue
+  color: "7057ff"
+  description: Small and well scoped, a good place to start
+- name: help wanted
+  color: "008672"
+  description: I'd love someone to pick this up
+- name: duplicate
+  color: "cfd3d7"
+  description: Already reported
+- name: invalid
+  color: "e4e669"
+  description: Not an Ashcord problem, or not enough information
+- name: wontfix
+  color: "ffffff"
+  description: Out of scope, or on the list of things Ashcord won't accept
+
+# Areas
+- name: reverse-engineering
+  color: "5319e7"
+  description: Needs research into Phoenix's internals
+- name: launcher
+  color: "c5def5"
+  description: The ashcord.exe launcher
+- name: loader
+  color: "c5def5"
+  description: The injected ashcord_loader.dll
+- name: mods
+  color: "c5def5"
+  description: The mod catalogue, settings and mods
+- name: theme
+  color: "f9d0c4"
+  description: The theme mod and theme files
+- name: ci
+  color: "ededed"
+  description: GitHub Actions, releases and tooling

@@ -1,0 +1,66 @@
+name: New Discord build
+description: Discord updated and Ashcord says the build is unsupported.
+title: "[Build]: "
+labels: ["new-build", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        When Discord updates, Ashcord runs unmodded until someone checks the new build with `ashcord-check`. This form gives me what I need to do that.
+
+        Want to fix it yourself? See [Supporting a new Discord build](https://github.com/Diego-VP20/Ashcord/blob/main/CONTRIBUTING.md#supporting-a-new-discord-build).
+  - type: input
+    id: discord-build
+    attributes:
+      label: Discord build number
+      description: Shown in Ashcord's warning, on the `client build` line of the log, and in the install folder name (`phoenix-<build>`).
+      placeholder: "2.0.101989"
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Discord channel
+      options:
+        - Stable
+        - PTB
+        - Canary
+        - Development
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: ashcord-version
+    attributes:
+      label: Ashcord version
+      description: Run `ashcord --version`, or give the commit hash if you built it yourself.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: checker-output
+    attributes:
+      label: ashcord-check output
+      description: |
+        Run the checker against the new client and paste everything it prints:
+
+        ```
+        ashcord-check "<path>\Discord.exe"
+        ```
+
+        The client usually lives in `%LOCALAPPDATA%\Discord\phoenix-<build>\Discord.exe`.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Anything that looks broken in the client, or fixes you already tried.
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and nobody has reported this build yet.
+          required: true

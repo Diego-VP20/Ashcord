@@ -1,0 +1,97 @@
+name: Bug report
+description: Something in Ashcord doesn't work as it should.
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. The more detail you give, the faster it gets fixed.
+
+        **Security problem?** Don't file it here. Follow the [security policy](https://github.com/Diego-VP20/Ashcord/security/policy) instead.
+
+        **Ashcord says your Discord build is unsupported?** Use the "New Discord build" form instead.
+  - type: input
+    id: ashcord-version
+    attributes:
+      label: Ashcord version
+      description: Run `ashcord --version`, or give the commit hash if you built it yourself.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: discord-build
+    attributes:
+      label: Discord build number
+      description: Shown on the `client build` line of the log and in the install folder name (`phoenix-<build>`).
+      placeholder: "2.0.101989"
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Discord channel
+      options:
+        - Stable
+        - PTB
+        - Canary
+        - Development
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the bug. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Quit Discord from the tray icon
+        2. Start Discord through the Ashcord shortcut
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: launcher-output
+    attributes:
+      label: Launcher output
+      description: What `ashcord.exe` printed. Run it from PowerShell (add `--wait` to keep it attached) to see the output.
+      render: shell
+  - type: textarea
+    id: log
+    attributes:
+      label: Log excerpt
+      description: |
+        From `%LOCALAPPDATA%\Ashcord\logs\ashcord.log`. For more detail, set `$env:ASHCORD_LOG = 'debug'` before starting the launcher and reproduce the bug.
+      render: shell
+  - type: textarea
+    id: settings
+    attributes:
+      label: settings.toml
+      description: The contents of `%APPDATA%\Ashcord\settings.toml`, if you changed it.
+      render: toml
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Other mods or tools you run, Windows version, anything unusual about your setup.
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before you submit
+      options:
+        - label: I removed any tokens, passwords, usernames, file paths with my real name, and other personal information from everything above.
+          required: true
+        - label: I searched the existing issues and this hasn't been reported yet.
+          required: true

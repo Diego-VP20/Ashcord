@@ -1,0 +1,55 @@
+name: Mod request
+description: Suggest a new mod, or a Vencord plugin to port.
+title: "[Mod]: "
+labels: ["mod-request", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea!
+
+        A quick heads-up: Discord's new desktop client (Phoenix) is a native Rust app. It has no JavaScript, no webpack and no DOM, so Vencord plugins can't be copied over. Each mod has to be rebuilt by patching data, hooking Windows APIs or reverse engineering compiled code. Some plugins port easily, some are hard, and some aren't possible at all.
+
+        Requests that bypass payments (like FakeNitro), capture other people's deleted or private content (like MessageLogger), automate user accounts, or hide Ashcord from Discord won't be accepted. See [CONTRIBUTING.md](https://github.com/Diego-VP20/Ashcord/blob/main/CONTRIBUTING.md#what-i-wont-accept).
+  - type: input
+    id: name
+    attributes:
+      label: Plugin or idea
+      description: The Vencord plugin name, or a short name for your idea.
+      placeholder: "e.g. ShowHiddenChannels, or \"Hide the Nitro gift button\""
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: What should it do?
+      description: Describe what the mod changes and when. Settings you'd want are useful too.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: Link to the Vencord plugin page or source, or another reference.
+      placeholder: "https://vencord.dev/plugins/..."
+  - type: textarea
+    id: approach
+    attributes:
+      label: Ideas on how it could work
+      description: Optional. Any strings, Windows APIs or code paths in Phoenix you think it could hook into.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to help build this mod.
+          required: false
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and this hasn't been requested yet.
+          required: true
+        - label: This mod isn't on the list of things Ashcord won't accept.
+          required: true
