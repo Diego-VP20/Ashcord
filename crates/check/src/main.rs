@@ -20,6 +20,8 @@ use ashcord_mods::catalogue::{self, KNOWN_BUILDS, PATCHES};
 use ashcord_mods::theme::{self, builtin, file::ThemeFile};
 use ashcord_patch::{Image, Support, VersionInfo};
 
+mod research;
+
 const USAGE: &str =
     "usage: ashcord-check <Discord.exe> [--theme <file.toml>] [--tokens] [--imports] [--verbose]
 
@@ -28,14 +30,30 @@ Resolves every Ashcord signature against a Discord build and reports which broke
   --theme <file>  also check a theme file against this build's colour tokens
   --tokens        list this build's colour token names (for theme authors)
   --imports       list the Windows functions this build imports (for hook authors)
-  --verbose       show every hit of every signature";
+  --verbose       show every hit of every signature
+
+Mapping Phoenix (addresses are RVAs in hex):
+  --find <text>         where text is, and the code and tables that use it
+  --refs <rva>          what refers to an address
+  --disasm <rva> [n]    n instructions from rva (default 40), annotated
+  --function <rva>      the whole function containing rva
+  --qwords <rva> [n]    n 8-byte values (default 16), annotated";
 
 struct Args {
+    research: Vec<Research>,
     exe: PathBuf,
     theme: Option<PathBuf>,
     tokens: bool,
     verbose: bool,
     imports: bool,
+}
+
+enum Research {
+    Find(String),
+    Refs(u32),
+    Disasm(u32, usize),
+    Function(u32),
+    Qwords(u32, usize),
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -44,7 +62,8 @@ fn parse_args() -> Result<Args, String> {
     let mut tokens = false;
     let mut verbose = false;
     let mut imports = false;
-    let mut it = std::env::args_os().skip(1);
+    let mut research = Vec::new();
+    let mut it = std::env::args_os().skip(1).peekable();
     while let Some(arg) = it.next() {
         match arg.to_str() {
             Some("-h" | "--help") => return Err(String::new()),
@@ -54,6 +73,30 @@ fn parse_args() -> Result<Args, String> {
             Some("--tokens") => tokens = true,
             Some("--imports") => imports = true,
             Some("--verbose" | "-v") => verbose = true,
+            Some("--find") => {
+                let text = it.next().ok_or("--find needs text")?;
+                research.push(Research::Find(text.to_string_lossy().into_owned()));
+            }
+            Some(flag @ ("--refs" | "--disasm" | "--function" | "--qwords")) => {
+                let flag = flag.to_owned();
+                let rva = it.next().ok_or(format!("{flag} needs an RVA"))?;
+                let rva = research::parse_rva(&rva.to_string_lossy())?;
+                let mut count = |default: usize| -> usize {
+                    match it.peek().and_then(|n| n.to_str()?.parse().ok()) {
+                        Some(n) => {
+                            it.next();
+                            n
+                        }
+                        None => default,
+                    }
+                };
+                research.push(match flag.as_str() {
+                    "--refs" => Research::Refs(rva),
+                    "--disasm" => Research::Disasm(rva, count(40)),
+                    "--function" => Research::Function(rva),
+                    _ => Research::Qwords(rva, count(16)),
+                });
+            }
             Some(s) if s.starts_with('-') => return Err(format!("unknown option {s}")),
             _ if exe.is_none() => exe = Some(PathBuf::from(arg)),
             _ => return Err("more than one exe given".into()),
@@ -61,6 +104,7 @@ fn parse_args() -> Result<Args, String> {
     }
     Ok(Args {
         exe: exe.ok_or("no Discord.exe given")?,
+        research,
         theme,
         tokens,
         verbose,
@@ -94,6 +138,23 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+
+    if !args.research.is_empty() {
+        for r in &args.research {
+            match r {
+                Research::Find(text) => research::find(&image, text),
+                Research::Refs(rva) => {
+                    println!("{rva:#x}");
+                    research::refs(&image, *rva)
+                }
+                Research::Disasm(rva, n) => research::disasm(&image, *rva, *n),
+                Research::Function(rva) => research::function(&image, *rva),
+                Research::Qwords(rva, n) => research::qwords(&image, *rva, *n),
+            }
+            println!();
+        }
+        return ExitCode::SUCCESS;
+    }
 
     let build = image
         .version_resource()
