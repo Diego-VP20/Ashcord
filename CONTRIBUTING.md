@@ -110,17 +110,20 @@ loader runs inside a process Ashcord doesn't control. Don't remove that.
 
 | Crate | Output | What it does |
 |-------|--------|--------------|
-| [`crates/launcher`](crates/launcher) | `ashcord.exe` | Finds the newest Discord install, starts it suspended, injects the loader, then resumes it. Also the Ashcord Settings window (`--settings`, egui). |
+| [`crates/launcher`](crates/launcher) | `ashcord.exe` | Finds the newest Discord install, starts it suspended, injects the loader, then resumes it. Also the Ashcord Settings window (`--settings`) and the overlay host (`--overlay`), both egui. |
 | [`crates/inject`](crates/inject) | library | Loading a DLL into another process with documented Win32 APIs. Shared by the launcher and by the loader's keep-on-restart hook. |
 | [`crates/loader`](crates/loader) | `ashcord_loader.dll` | Runs inside Discord. Detects the client build, sets up logging and runs the patch catalogue from `DllMain`, before any client code runs. In Discord's own launcher and updater it only installs the keep-on-restart hook. |
 | [`crates/patch`](crates/patch) | library | The patch core: byte patterns, PE image view (sections and imports), signatures, memory writes, import-table hooks and inline hooks. Knows nothing about Discord. |
 | [`crates/mods`](crates/mods) | library | The mod catalogue, settings (`%APPDATA%\Ashcord\settings.toml`), state, and the mods themselves. `KNOWN_BUILDS` lives in `src/catalogue.rs`. |
+| [`crates/ui`](crates/ui) | library | The UI framework mods use: views, the settings schema, the overlay protocol and pipes, the mod-side `ui()` API, and (feature `egui`) the drawing shared by the settings window and the overlay. |
 | [`crates/check`](crates/check) | `ashcord-check.exe` | Reads a `Discord.exe` from disk and verifies every signature and verify step. Never runs Discord. |
 
 Other places:
 
 - [`docs/patches.md`](docs/patches.md): how a patch is put together.
 - [`docs/themes.md`](docs/themes.md): the theme format and how the theme mod works.
+- [`docs/ui.md`](docs/ui.md): settings, toasts, palette commands and panels for mods.
+- [`docs/research/phoenix-ui.md`](docs/research/phoenix-ui.md): mapping Phoenix's settings and menus for real UI integration, and the `ashcord-check` research flags.
 - [`scripts/install.ps1`](scripts/install.ps1): installs a build to
   `%LOCALAPPDATA%\Ashcord\bin`, creates Start Menu shortcuts and, with
   `-TakeOver`, points Discord's own shortcuts at Ashcord.
@@ -182,8 +185,10 @@ Start with [docs/patches.md](docs/patches.md) for the shape of a patch, and
 1. Add a module under `crates/mods/src/` with a `pub static PATCH: ModPatch`.
 2. Register it in `PATCHES` in `crates/mods/src/catalogue.rs`.
 3. If it has options, add them to the settings in `crates/mods/src/config.rs`
-   with a sensible default and a comment, add them to the settings window in
-   `crates/launcher/src/settings/mod.rs`, and list the mod in the README.
+   with a sensible default and a comment, declare them as a settings `Section`
+   in the mod (the settings window draws them from that), and list the mod in
+   the README. [docs/ui.md](docs/ui.md) shows how, and how to add toasts,
+   palette commands and panels.
 4. Run `ashcord-check` against the current Discord build until every signature
    passes.
 5. Try it in the real client with debug logging on.

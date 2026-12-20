@@ -29,8 +29,9 @@ Discord rewrote its desktop app in Rust. There's no Electron and no JavaScript a
 - 🕵️ **Keep more to yourself.** No crash reports, no analytics, no "is typing…", no tracking junk in the links you open.
 - ⚡ **Small fixes that add up.** Search with the engine you like, open Spotify links in Spotify, stop F1 from opening the help centre.
 - 🧩 **Settings you can click.** "Ashcord Settings" right in Discord's tray menu.
+- ⌨️ **A command palette in Discord.** Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> for every mod's commands, with toasts and panels drawn right over Discord.
 - 🛡️ **Safe by design.** Every mod checks that what it's about to change looks exactly as expected first. If something doesn't match, Ashcord logs it and leaves Discord alone. Ashcord's mods don't change a single instruction of Discord's code.
-- 🦀 **Native.** Written in Rust, like Phoenix itself. No runtime to install, nothing running in the background.
+- 🦀 **Native.** Written in Rust, like Phoenix itself. No runtime to install, and nothing of Ashcord runs while Discord is closed.
 
 ## 🧩 Mods
 
@@ -57,6 +58,7 @@ Plus Ashcord's own features:
 
 - 🔁 **Keep on restart.** When Discord restarts itself after an update, Ashcord comes back with it.
 - 🧰 **Tray menu.** Right-click Discord's tray icon → **Ashcord Settings**.
+- ⌨️ **Overlay.** Toasts, panels and a command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) over Discord's window. Mods use it to show you things; you use it to reach them.
 - 🛟 **Unknown-build safety net.** A new Discord build runs unmodded, with a one-time notice, until it has been checked.
 
 Many of these are native takes on [Vencord plugins](https://vencord.dev/plugins/) of the same name. Ashcord isn't affiliated with Vencord; it's just inspired by it. Want another one? [Request a mod](https://github.com/Diego-VP20/Ashcord/issues/new?template=mod_request.yml).
@@ -136,6 +138,7 @@ flowchart LR
    - **Import hooks** reroute the Windows functions Discord calls, such as opening a link or reading idle time. They find their targets by name, so they keep working across Discord updates.
    - **Discord's own Rich Presence pipe**, the same documented protocol games use (CustomRPC).
 4. **Follow.** When Discord restarts itself, Ashcord loads into the new process before it runs too.
+5. **Show.** Ashcord starts its overlay, a separate process that draws toasts, panels and the command palette over Discord's window. Mods only send it data, so a UI problem can never take Discord down.
 
 Nothing is written to Discord's install folder, and the exe on disk stays exactly as Discord shipped it.
 
@@ -160,6 +163,7 @@ Ashcord is young, and **this is the best time to get involved.** The new client 
 - 🆕 **Discord updated and Ashcord stepped aside?** File a [new build report](https://github.com/Diego-VP20/Ashcord/issues/new?template=new_build.yml), or run `ashcord-check` and send the PR yourself.
 - 🧪 **Try the 🧪 mods** and tell me how they behave.
 - 🧩 **Port a Vencord plugin.** Pick one, then open a mod request to talk through the approach.
+- 🖼️ **Give your mod a UI.** Settings, toasts, palette commands and panels take a few lines each. See the [UI guide](docs/ui.md).
 - 🔍 **Reverse-engineer Phoenix.** Write-ups count as much as code. Open leads:
   - Phoenix carries an internal, JSON-described catalogue of its own UI actions (for example, opening a link through the "Leaving Discord" check). Mapping how those actions are dispatched would open the door to real in-app UI mods.
   - Discord's own crates (`client`, `views`, `view-rules`, `ui-state-contract`, `mana_gpui`) and its layout engine (`taffy`) all leave strings in the binary. Mapping them is how in-app settings pages and new UI will become possible.
@@ -180,11 +184,12 @@ cargo test --workspace
 
 | Crate | What it is |
 |-------|------------|
-| `crates/launcher` | `ashcord.exe`: starts Discord with Ashcord, and the settings window |
+| `crates/launcher` | `ashcord.exe`: starts Discord with Ashcord, the settings window and the overlay |
 | `crates/loader` | `ashcord_loader.dll`: runs inside Discord and applies the mods |
 | `crates/inject` | loading a DLL into another process, shared by the launcher and the loader |
 | `crates/patch` | the patch core: byte patterns, PE parsing, signatures, import hooks, memory writes |
 | `crates/mods` | the mods, the settings file and the mod catalogue |
+| `crates/ui` | the UI framework: views, settings schema, the overlay protocol and drawing |
 | `crates/check` | `ashcord-check`, the signature checker |
 
 </details>
