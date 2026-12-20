@@ -1,159 +1,198 @@
-# Ashcord
+<div align="center">
 
-An open-source mod for Discord's native Rust desktop client ("phoenix"), in the
-spirit of Vencord and BetterDiscord.
+# 🔥 Ashcord
 
-> Status: early. The launcher, loader, patch core, update pause, theme mod and
-> pattern checker are written against build **2.0.101652** and still need testing
-> in the real client. There is no in-client UI yet: settings live in a TOML file.
+**Mods for Discord's new native desktop client.**<br>
+Themes, privacy, quality-of-life tweaks and your own Rich Presence, for the Rust-powered Discord ("Phoenix").
 
-## How it works
+[![CI](https://img.shields.io/github/actions/workflow/status/Diego-VP20/Ashcord/ci.yml?branch=main&label=CI&logo=github)](https://github.com/Diego-VP20/Ashcord/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Diego-VP20/Ashcord?include_prereleases&label=release&color=ff6a3d)](https://github.com/Diego-VP20/Ashcord/releases)
+[![License](https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-blue)](#license)
+![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078d6?logo=windows)
+![Written in Rust](https://img.shields.io/badge/written%20in-Rust-b7410e?logo=rust)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
-Discord loads its system DLLs from System32, so replacing a DLL in Discord's
-folder no longer injects code. Ashcord instead uses a launcher, `ashcord.exe`:
+[Install](#-install) · [Mods](#-mods) · [Settings](#%EF%B8%8F-settings) · [How it works](#-how-it-works) · [Contributing](#-contributing)
 
-1. finds the newest Discord install (or uses `--client`), checks that it is an
-   x86_64 Discord client executable, and starts it **suspended**;
-2. loads `ashcord_loader.dll` (which sits next to the launcher) into the suspended
-   process with documented Win32 APIs and a full DLL path;
-3. waits for `LoadLibraryW` to finish, then resumes Discord's main thread.
+</div>
 
-Because the DLL is loaded before the main thread runs, `DllMain` applies the
-patches in the catalogue before any client code executes. The loader still
-activates only in the Discord client executable and does nothing in other
-processes. If loading fails, the launcher terminates the suspended process and
-reports the error instead of leaving a stuck process behind.
+---
 
-Nothing on disk is patched, and no files are placed in Discord's install
-folder. The updater still checks the exe's signature. Everything Ashcord does
-happens in memory. Both current mods are data-only: neither rewrites any code.
+Discord rewrote its desktop app in Rust. There's no Electron and no JavaScript any more, so Vencord and BetterDiscord can't run on it.
+**Ashcord is a mod built for the new client from scratch.** It loads into Discord's process before Discord's own code runs, and changes it in memory only. No file in Discord's folder is touched, so Discord updates can't break your install.
 
-### Builds
+> **Status: early alpha.** Ashcord is checked against Discord build **2.0.101989**. On builds it hasn't been checked against, it steps aside and runs Discord unmodded rather than guess. Things will be rough around the edges; [bug reports](https://github.com/Diego-VP20/Ashcord/issues/new/choose) are gold.
 
-Patches declare which builds they support, and the catalogue lists the builds
-it has been checked against (`KNOWN_BUILDS` in
-[`crates/mods/src/catalogue.rs`](crates/mods/src/catalogue.rs)). On any other
-build Ashcord runs **unmodded** and shows a one-time warning. Set
-`unknown_build = "try"` to still apply the build-independent mods on an unknown
-build.
+## ✨ Why Ashcord
 
-## Mods
+- 🎨 **Make Discord yours.** Full colour themes, or tint the whole app with one colour.
+- 🕵️ **Keep more to yourself.** No crash reports, no analytics, no "is typing…", no tracking junk in the links you open.
+- ⚡ **Small fixes that add up.** Search with the engine you like, open Spotify links in Spotify, stop F1 from opening the help centre.
+- 🧩 **Settings you can click.** "Ashcord Settings" right in Discord's tray menu.
+- 🛡️ **Safe by design.** Every mod checks that what it's about to change looks exactly as expected first. If something doesn't match, Ashcord logs it and leaves Discord alone. Ashcord's mods don't change a single instruction of Discord's code.
+- 🦀 **Native.** Written in Rust, like Phoenix itself. No runtime to install, nothing running in the background.
 
-### Theme
+## 🧩 Mods
 
-Overrides Discord's colour tokens. The client embeds its theme file
-(`themes/mana.json`: dark, light, darker and midnight, 752 colour tokens each)
-as JSON text and parses it the first time a theme is needed. Ashcord rewrites
-colour values in that text before then, keeping every value the same length,
-so the client's own parser loads the new colours. See [docs/themes.md](docs/themes.md).
+Every mod is **off by default**. Switch them on in [Ashcord Settings](#%EF%B8%8F-settings).
 
-### Update pause
+| Mod | What it does | |
+|-----|--------------|---|
+| 🎨 **Themes** | Recolour any of Discord's ~750 colour tokens with a small TOML file. [Theme guide →](docs/themes.md) | ✅ |
+| 🖌️ **ClientTheme** | Tint all of Discord's backgrounds with one colour of your choice. | 🧪 |
+| 🕵️ **NoTrack** | Stops crash reports (Sentry) and analytics from leaving your PC. | 🧪 |
+| 🤫 **SilentTyping** | Nobody sees "… is typing" when you type. | 🧪 |
+| 🧹 **ClearURLs** | Strips `utm_*`, `fbclid`, `si` and dozens of other trackers from links you open, with extra rules for YouTube, Spotify, X, Amazon, TikTok, Reddit and more. | 🧪 |
+| 🔎 **ReplaceGoogleSearch** | "Search with Google" uses DuckDuckGo, Brave, Bing, Startpage, Ecosia, Kagi or any URL you like. | 🧪 |
+| 📲 **OpenInApp** | Opens Spotify, Steam, Epic Games, Tidal and Deezer links in their desktop apps. | 🧪 |
+| 💤 **CustomIdle** | Choose when Discord sets you to Idle, or stop it from doing so at all. | 🧪 |
+| 🔕 **NoSystemBadge** | Hides the unread badge on the taskbar button and tray icon. | 🧪 |
+| ⌨️ **NoF1** | F1 no longer opens Discord's help centre. | 🧪 |
+| 🎮 **CustomRPC** | Show any Rich Presence you like ("Playing …", buttons, images, elapsed time). | 🧪 |
+| ⏸️ **Update pause** | Holds Discord on a build Ashcord supports until Ashcord catches up (at most 7 days). | ✅ |
 
-Discord's updater honours `DISCORD_DESKTOP_UPDATER=0` ("Updates are turned off
-for this run"). With `[updates] pause = true`, Ashcord sets that variable for
-the client, which keeps a new build from replacing one Ashcord supports until
-Ashcord catches up. The pause is **off by default** and lifts by itself after
-`max_pause_days` (at most 7) on the same build. The server can still enforce a
-minimum version, so don't rely on it for long.
+✅ tested in the real client · 🧪 new, checked against build 2.0.101989 with [`ashcord-check`](#-checking-a-new-discord-build) and **looking for testers**
 
-## Building
+Plus Ashcord's own features:
 
-Needs a Rust toolchain targeting `x86_64-pc-windows-msvc`.
+- 🔁 **Keep on restart.** When Discord restarts itself after an update, Ashcord comes back with it.
+- 🧰 **Tray menu.** Right-click Discord's tray icon → **Ashcord Settings**.
+- 🛟 **Unknown-build safety net.** A new Discord build runs unmodded, with a one-time notice, until it has been checked.
 
-```sh
-cargo build --release              # target/release/ashcord.exe, ashcord_loader.dll and ashcord-check.exe
-cargo test
-```
+Many of these are native takes on [Vencord plugins](https://vencord.dev/plugins/) of the same name. Ashcord isn't affiliated with Vencord; it's just inspired by it. Want another one? [Request a mod](https://github.com/Diego-VP20/Ashcord/issues/new?template=mod_request.yml).
 
-The launcher and loader binaries are statically linked against the CRT and
-must stay together in the same folder.
+## 🚀 Install
 
-## Installing
+1. **Download** the latest `ashcord-…-windows-x64.zip` from [Releases](https://github.com/Diego-VP20/Ashcord/releases) and unzip it anywhere.
+2. **Quit Discord completely**: right-click the tray icon → Quit Discord.
+3. **Run the installer** in PowerShell, from the unzipped folder:
 
-```powershell
-./scripts/install.ps1              # release channel, Start Menu shortcut included
-./scripts/install.ps1 -Channel ptb
-./scripts/install.ps1 -Uninstall
-```
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\install.ps1 -TakeOver
+   ```
 
-The installer copies `ashcord.exe` and `ashcord_loader.dll` to
-`%LOCALAPPDATA%\Ashcord\bin` and creates an **Ashcord** Start Menu shortcut.
-Discord's install folder is not touched, so Discord updates do not overwrite
-Ashcord. Quit Discord fully (tray icon too) first, then start it through the
-shortcut or:
+That's it: start Discord the way you always do. `-TakeOver` points Discord's own Start Menu, desktop and taskbar shortcuts, and its "start with Windows" entry, at Ashcord. Leave it out if you'd rather start Discord through the separate **Ashcord** shortcut it creates.
+
+<details>
+<summary><b>More install options</b></summary>
 
 ```powershell
-& "$env:LOCALAPPDATA\Ashcord\bin\ashcord.exe"
+.\install.ps1 -Channel ptb          # PTB, Canary or Development instead of the release channel
+.\install.ps1 -NoShortcut           # no Start Menu shortcuts
+.\install.ps1 -Uninstall            # remove Ashcord and put Discord's shortcuts back
 ```
 
-The launcher picks the newest build folder (`phoenix-*`, or older `app-*`)
-under `%LOCALAPPDATA%\Discord` (and the other channel folders with
-`--channel`). You can also point it at a specific executable or pass arguments
-through to Discord:
+Ashcord installs to `%LOCALAPPDATA%\Ashcord\bin`. Settings live in `%APPDATA%\Ashcord`, logs in `%LOCALAPPDATA%\Ashcord\logs`. Uninstalling leaves your settings, themes and logs in place.
+
+The launcher can also be run directly:
 
 ```powershell
-ashcord --client "<path to Discord.exe>"
+ashcord                              # newest Discord build on the release channel
 ashcord --channel canary -- --start-minimized
-ashcord --wait                     # stay attached until Discord exits
+ashcord --client "D:\Discord\phoenix-2.0.101989\Discord.exe"
+ashcord --settings                   # open Ashcord Settings
 ```
 
-If you used an older Ashcord version that copied `version.dll` into Discord's
-folder, delete that file. Starting Discord directly (or letting its updater
-restart it) bypasses Ashcord until you launch it through `ashcord.exe` again.
+If Discord is already running without Ashcord, the launcher offers to restart it with Ashcord.
+</details>
 
-## Configuration
+## ⚙️ Settings
 
-On first start Ashcord creates `%APPDATA%\Ashcord\settings.toml` with comments
-for every option, and `%APPDATA%\Ashcord\themes\example.toml`.
+Right-click Discord's tray icon → **Ashcord Settings**, or use the **Ashcord Settings** Start Menu shortcut. Flip switches, pick a theme and a colour, then hit **Save & restart Discord**.
 
-| Setting                    | Default      | Effect |
-|----------------------------|--------------|--------|
-| `unknown_build`            | `"unmodded"` | `"try"` applies build-independent mods on unknown builds |
-| `warn_unknown_build`       | `true`       | warn once per unknown build |
-| `disabled_patches`         | `[]`         | patch ids to switch off (`"theme"`, `"pause-updates"`) |
-| `updates.pause`            | `false`      | pause Discord's updater |
-| `updates.max_pause_days`   | `3`          | days until the pause lifts (1 to 7) |
-| `theme.file`               | `""`         | theme in the themes folder (or a full path) |
+Prefer text files? Everything lives in `%APPDATA%\Ashcord\settings.toml`, with a comment on every option. The settings window keeps your comments and formatting when it saves.
 
-Environment variables:
+<details>
+<summary><b>Environment variables (for troubleshooting)</b></summary>
 
-| Variable             | Effect |
-|----------------------|--------|
-| `ASHCORD_DISABLE`    | `1`: inject the DLL but don't activate (no patches) |
-| `ASHCORD_LOG`        | log level: `error`, `warn`, `info` (release default), `debug`, `trace` |
-| `ASHCORD_LOG_DIR`    | log folder (default `%LOCALAPPDATA%\Ashcord\logs`) |
+| Variable | Effect |
+|----------|--------|
+| `ASHCORD_DISABLE=1` | load Ashcord but don't change anything |
+| `ASHCORD_LOG` | log level: `error`, `warn`, `info` (default), `debug`, `trace` |
+| `ASHCORD_LOG_DIR` | log folder (default `%LOCALAPPDATA%\Ashcord\logs`) |
 | `ASHCORD_CONFIG_DIR` | settings and themes folder (default `%APPDATA%\Ashcord`) |
-| `ASHCORD_STATE_DIR`  | state folder (default `%LOCALAPPDATA%\Ashcord`) |
-| `ASHCORD_FORCE`      | `1`: activate in any host process (for testing) |
+| `ASHCORD_STATE_DIR` | state folder (default `%LOCALAPPDATA%\Ashcord`) |
+| `ASHCORD_FORCE=1` | activate in any process (for tests) |
 
-Logs are written to `ashcord.log`; the previous run's log is kept as
-`ashcord.prev.log`.
+</details>
 
-## Checking a new Discord build
+## 🔬 How it works
 
-```sh
-ashcord-check "<path>\Discord.exe"                   # every signature and verify step
-ashcord-check "<path>\Discord.exe" --theme my.toml   # also check a theme file
-ashcord-check "<path>\Discord.exe" --tokens          # list colour token names
+```mermaid
+flowchart LR
+    A["ashcord.exe"] -->|"starts suspended"| B["Discord.exe"]
+    A -->|"loads"| C["ashcord_loader.dll"]
+    C -->|"before Discord's first instruction"| D{"Known build?"}
+    D -->|yes| E["Apply enabled mods in memory"]
+    D -->|no| F["Run unmodded and say so"]
+    E --> G["Discord starts, modded"]
+    F --> G
 ```
 
-The checker reads the file only. It exits 0 when everything resolves, 1 when
-something broke, and tells you when a build is ready to add to `KNOWN_BUILDS`.
-See [docs/patches.md](docs/patches.md).
+1. **Launch.** `ashcord.exe` starts Discord **suspended** and loads `ashcord_loader.dll` into it, using only documented Windows APIs. Then it lets Discord run.
+2. **Check.** The loader reads Discord's build number. Every mod has *signatures*: byte patterns that must match exactly before anything is changed.
+3. **Mod.** Mods work in one of three ways, from safest to most powerful:
+   - **Data patches** rewrite strings and embedded files in memory, keeping each one the same length (themes, NoTrack, SilentTyping).
+   - **Import hooks** reroute the Windows functions Discord calls, such as opening a link or reading idle time. They find their targets by name, so they keep working across Discord updates.
+   - **Discord's own Rich Presence pipe**, the same documented protocol games use (CustomRPC).
+4. **Follow.** When Discord restarts itself, Ashcord loads into the new process before it runs too.
 
-## Layout
+Nothing is written to Discord's install folder, and the exe on disk stays exactly as Discord shipped it.
 
-- `crates/launcher`: the `ashcord.exe` launcher (crate `ashcord-launcher`)
-- `crates/loader`: the injected `ashcord_loader.dll` (crate `ashcord-loader`)
-- `crates/patch`: patch core: byte patterns, PE image view, signatures, memory
-  writes, inline hooks (`ashcord-patch`)
-- `crates/mods`: the patch catalogue, settings, state, update pause and theme
-  mod (`ashcord-mods`)
-- `crates/check`: the pattern checker (`ashcord-check`)
+## 🧪 Checking a new Discord build
 
-## Detection
+Discord ships often. `ashcord-check` reads a `Discord.exe` from disk, without running it, and tells you whether every mod still finds its targets:
 
-Discord can tell that a client is modded (the `uses_client_mods` analytics
-field, and crash reports that compare code in memory with the file on disk).
-Ashcord doesn't try to hide. Its current mods change data, not code, but
-using any client mod is at your own risk.
+```powershell
+ashcord-check "$env:LOCALAPPDATA\Discord\phoenix-2.0.101989\Discord.exe"
+ashcord-check <exe> --theme my.toml    # also validate a theme file
+ashcord-check <exe> --tokens           # list colour token names, for theme authors
+ashcord-check <exe> --imports          # list the Windows functions Discord imports, for hook authors
+```
+
+All green? Then the build can join `KNOWN_BUILDS`. [Here's how →](CONTRIBUTING.md#supporting-a-new-discord-build)
+
+## 🤝 Contributing
+
+Ashcord is young, and **this is the best time to get involved.** The new client is largely unexplored, and every map, signature and mod you contribute shapes what Ashcord becomes.
+
+- 🐛 **Found a bug?** [Open an issue](https://github.com/Diego-VP20/Ashcord/issues/new/choose) and attach `ashcord.log`.
+- 🆕 **Discord updated and Ashcord stepped aside?** File a [new build report](https://github.com/Diego-VP20/Ashcord/issues/new?template=new_build.yml), or run `ashcord-check` and send the PR yourself.
+- 🧪 **Try the 🧪 mods** and tell me how they behave.
+- 🧩 **Port a Vencord plugin.** Pick one, then open a mod request to talk through the approach.
+- 🔍 **Reverse-engineer Phoenix.** Write-ups count as much as code. Open leads:
+  - Phoenix carries an internal, JSON-described catalogue of its own UI actions (for example, opening a link through the "Leaving Discord" check). Mapping how those actions are dispatched would open the door to real in-app UI mods.
+  - Discord's own crates (`client`, `views`, `view-rules`, `ui-state-contract`, `mana_gpui`) and its layout engine (`taffy`) all leave strings in the binary. Mapping them is how in-app settings pages and new UI will become possible.
+  - Phoenix runs a local, token-protected interface for its own tools. Nobody has looked at it yet. It's a lead for research only: anything that touches it must never expose the token.
+
+Read the **[contributing guide](CONTRIBUTING.md)** for setup, the workspace tour and how to write your first mod. Please also follow the [code of conduct](CODE_OF_CONDUCT.md). Security issue? See [SECURITY.md](SECURITY.md).
+
+<details>
+<summary><b>Build from source</b></summary>
+
+You need Rust (stable, `x86_64-pc-windows-msvc`) and the Visual Studio C++ build tools.
+
+```powershell
+cargo build --release --workspace   # ashcord.exe, ashcord_loader.dll, ashcord-check.exe in target\release
+cargo test --workspace
+.\scripts\install.ps1                # installs your build
+```
+
+| Crate | What it is |
+|-------|------------|
+| `crates/launcher` | `ashcord.exe`: starts Discord with Ashcord, and the settings window |
+| `crates/loader` | `ashcord_loader.dll`: runs inside Discord and applies the mods |
+| `crates/inject` | loading a DLL into another process, shared by the launcher and the loader |
+| `crates/patch` | the patch core: byte patterns, PE parsing, signatures, import hooks, memory writes |
+| `crates/mods` | the mods, the settings file and the mod catalogue |
+| `crates/check` | `ashcord-check`, the signature checker |
+
+</details>
+
+## ⚠️ Disclaimer
+
+Ashcord is not affiliated with or endorsed by Discord. Client mods are against Discord's Terms of Service, and Discord can tell that a client is modded. Ashcord doesn't try to hide that it's there. Use it at your own risk. Ashcord will never ship mods that get around payments (Nitro) or that keep messages other people deleted.
+
+## License
+
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

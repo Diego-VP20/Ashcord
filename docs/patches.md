@@ -57,13 +57,39 @@ find a function.
 ## Changing memory
 
 - Data: `ashcord_patch::mem::with_writable(addr, len, |bytes| ...)` flips page
-  protection, runs the closure and restores it.
+  protection, runs the closure and restores it. For strings, use
+  `crate::data::plan_literal` and `crate::data::apply`: they keep every
+  rewrite the same length and check the bytes before writing.
+- Windows functions Discord calls: hook its import address table. Declare a
+  `hooks::Slot` and install it from `apply`:
+
+  ```rust
+  static LAST_INPUT: Slot = Slot::new("user32.dll", "GetLastInputInfo");
+
+  fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
+      LAST_INPUT.install(ctx.image, detour as *const () as usize)?;
+      Ok(Applied::Done("hooked".into()))
+  }
+
+  unsafe extern "system" fn detour(info: *mut LASTINPUTINFO) -> BOOL {
+      let real: GetLastInputInfo = unsafe { std::mem::transmute(LAST_INPUT.original()) };
+      unsafe { real(info) }
+  }
+  ```
+
+  The hook swaps one pointer in Discord's import table. No code is changed,
+  and the slot is found by name, so the hook works on every build that still
+  imports the function. Give the mod a `verify` that calls
+  `hooks::verify_imports`, so `ashcord-check` confirms the imports exist.
+  `ashcord-check <exe> --imports` lists all of them. Delay-loaded imports
+  can't be hooked this way. Wrap detour logic that could panic in
+  `hooks::guard`: a panic must never unwind into Discord.
 - Code: `ashcord_patch::hook::Hook::install(target, detour)` installs an inline
   hook and gives you a trampoline to call the original. Install hooks from
   `apply` (inside `DllMain`), when no other thread runs the client's code.
 
-Prefer data patches. Discord's crash reports compare code in memory with the
-file on disk, and data patches don't show up there.
+Prefer data patches and import hooks. Discord's crash reports compare code in
+memory with the file on disk, and neither of those changes code.
 
 ## Build support and a new Discord build
 
