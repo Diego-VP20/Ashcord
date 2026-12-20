@@ -10,7 +10,7 @@ use crate::{theme, updates};
 /// Client builds the whole catalogue has been verified against with
 /// `ashcord-check`. On any other build Ashcord runs unmodded unless the user
 /// opts in to `unknown_build = "try"`.
-pub const KNOWN_BUILDS: &[u32] = &[101652];
+pub const KNOWN_BUILDS: &[u32] = &[101652, 101989];
 
 pub fn is_known(build: Option<Build>) -> bool {
     build.is_some_and(|b| KNOWN_BUILDS.contains(&b.number))
