@@ -2,12 +2,16 @@
 //!
 //! The file is created with commented defaults on first run. A file that
 //! doesn't parse is left alone; Ashcord logs why and runs with defaults.
+//! Sections missing from an older file take their defaults, so every mod added
+//! later starts switched off.
 
 use std::path::Path;
 
 use serde::Deserialize;
 
-pub const DEFAULT_SETTINGS: &str = r#"# Ashcord settings. Changes apply the next time Discord starts.
+pub const DEFAULT_SETTINGS: &str = r##"# Ashcord settings. Changes apply the next time Discord starts.
+# Tip: right-click Discord's tray icon and pick "Ashcord Settings", or run
+# ashcord.exe --settings, to change these in a window instead.
 
 # What to do on a Discord build Ashcord hasn't been checked against:
 #   "unmodded"  run Discord without any mods and show a warning (default)
@@ -21,6 +25,13 @@ warn_unknown_build = true
 # Patch ids to switch off, e.g. ["theme"].
 disabled_patches = []
 
+[ashcord]
+# When Discord restarts itself (after an update, for example), load Ashcord
+# into the new process too.
+keep_on_restart = true
+# Add "Ashcord Settings" to the menu of Discord's tray icon.
+tray_menu = true
+
 [updates]
 # Pause Discord's updater, so a new build can't replace one that Ashcord
 # supports before Ashcord has caught up. Discord shows "Updates are turned off
@@ -33,7 +44,85 @@ max_pause_days = 3
 # A theme file in the themes folder next to this file, or a full path.
 # Empty means no theme. See themes/example.toml.
 file = ""
-"#;
+
+[client_theme]
+# Tint Discord's backgrounds with one colour. A theme file still wins for the
+# colours it sets.
+enabled = false
+color = "#5865f2"
+# How strongly to tint, in percent (1 to 60).
+strength = 12
+
+[no_track]
+# Stop crash reports and analytics from being sent: Sentry's addresses are
+# pointed at a domain that never resolves, and the analytics routes at paths
+# that don't exist.
+enabled = false
+
+[silent_typing]
+# Don't tell other people when you're typing.
+enabled = false
+
+[clear_urls]
+# Remove tracking parameters (utm_*, fbclid, si, ...) from links you open.
+enabled = false
+
+[search]
+# Send "Search with Google" to another search engine: "duckduckgo", "bing",
+# "brave", "startpage", "ecosia", "kagi", or any URL with %s for the query.
+enabled = false
+engine = "duckduckgo"
+
+[open_in_app]
+# Open links in their desktop apps instead of the browser, when the app is
+# installed.
+enabled = false
+spotify = true
+steam = true
+epic = true
+tidal = true
+deezer = true
+
+[idle]
+# Change when Discord sets you to Idle on its own.
+enabled = false
+# 0 means never go idle automatically; otherwise after this many minutes
+# without input.
+minutes = 0
+
+[badge]
+# Hide the unread badge Discord draws on its icons.
+enabled = false
+taskbar = true
+tray = true
+
+[no_f1]
+# Stop F1 from opening Discord's help centre.
+enabled = false
+
+[rich_presence]
+# Show your own Rich Presence ("Playing ...") on your profile.
+# Create an application at https://discord.com/developers/applications; its
+# name is what people see after "Playing". Paste its Application ID here.
+enabled = false
+application_id = ""
+# "playing", "listening", "watching" or "competing".
+type = "playing"
+details = ""
+state = ""
+# Image keys from the application's Rich Presence art assets, or https URLs.
+large_image = ""
+large_text = ""
+small_image = ""
+small_text = ""
+# Up to two buttons. Other people see them; you can't click your own.
+button1_label = ""
+button1_url = ""
+button2_label = ""
+button2_url = ""
+# Show how long you've been "playing" since Discord started.
+show_elapsed = true
+"##;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -49,8 +138,19 @@ pub struct Settings {
     pub unknown_build: UnknownBuild,
     pub warn_unknown_build: bool,
     pub disabled_patches: Vec<String>,
+    pub ashcord: CoreSettings,
     pub updates: UpdateSettings,
     pub theme: ThemeSettings,
+    pub client_theme: ClientThemeSettings,
+    pub no_track: Toggle,
+    pub silent_typing: Toggle,
+    pub clear_urls: Toggle,
+    pub search: SearchSettings,
+    pub open_in_app: OpenInAppSettings,
+    pub idle: IdleSettings,
+    pub badge: BadgeSettings,
+    pub no_f1: Toggle,
+    pub rich_presence: RichPresenceSettings,
 }
 
 impl Default for Settings {
@@ -59,8 +159,43 @@ impl Default for Settings {
             unknown_build: UnknownBuild::Unmodded,
             warn_unknown_build: true,
             disabled_patches: Vec::new(),
+            ashcord: CoreSettings::default(),
             updates: UpdateSettings::default(),
             theme: ThemeSettings::default(),
+            client_theme: ClientThemeSettings::default(),
+            no_track: Toggle::default(),
+            silent_typing: Toggle::default(),
+            clear_urls: Toggle::default(),
+            search: SearchSettings::default(),
+            open_in_app: OpenInAppSettings::default(),
+            idle: IdleSettings::default(),
+            badge: BadgeSettings::default(),
+            no_f1: Toggle::default(),
+            rich_presence: RichPresenceSettings::default(),
+        }
+    }
+}
+
+/// A mod with nothing to configure but its switch. Off by default.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct Toggle {
+    pub enabled: bool,
+}
+
+/// Ashcord's own features. On by default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct CoreSettings {
+    pub keep_on_restart: bool,
+    pub tray_menu: bool,
+}
+
+impl Default for CoreSettings {
+    fn default() -> Self {
+        CoreSettings {
+            keep_on_restart: true,
+            tray_menu: true,
         }
     }
 }
@@ -94,6 +229,140 @@ impl UpdateSettings {
 #[serde(default)]
 pub struct ThemeSettings {
     pub file: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct ClientThemeSettings {
+    pub enabled: bool,
+    pub color: String,
+    pub strength: u32,
+}
+
+impl Default for ClientThemeSettings {
+    fn default() -> Self {
+        ClientThemeSettings {
+            enabled: false,
+            color: "#5865f2".into(),
+            strength: 12,
+        }
+    }
+}
+
+impl ClientThemeSettings {
+    pub const MAX_STRENGTH: u32 = 60;
+
+    /// The tint strength as a fraction, clamped to 1..=60 percent.
+    pub fn amount(&self) -> f32 {
+        self.strength.clamp(1, Self::MAX_STRENGTH) as f32 / 100.0
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct SearchSettings {
+    pub enabled: bool,
+    pub engine: String,
+}
+
+impl Default for SearchSettings {
+    fn default() -> Self {
+        SearchSettings {
+            enabled: false,
+            engine: "duckduckgo".into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct OpenInAppSettings {
+    pub enabled: bool,
+    pub spotify: bool,
+    pub steam: bool,
+    pub epic: bool,
+    pub tidal: bool,
+    pub deezer: bool,
+}
+
+impl Default for OpenInAppSettings {
+    fn default() -> Self {
+        OpenInAppSettings {
+            enabled: false,
+            spotify: true,
+            steam: true,
+            epic: true,
+            tidal: true,
+            deezer: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct IdleSettings {
+    pub enabled: bool,
+    /// 0 = never go idle automatically.
+    pub minutes: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct BadgeSettings {
+    pub enabled: bool,
+    pub taskbar: bool,
+    pub tray: bool,
+}
+
+impl Default for BadgeSettings {
+    fn default() -> Self {
+        BadgeSettings {
+            enabled: false,
+            taskbar: true,
+            tray: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct RichPresenceSettings {
+    pub enabled: bool,
+    pub application_id: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub details: String,
+    pub state: String,
+    pub large_image: String,
+    pub large_text: String,
+    pub small_image: String,
+    pub small_text: String,
+    pub button1_label: String,
+    pub button1_url: String,
+    pub button2_label: String,
+    pub button2_url: String,
+    pub show_elapsed: bool,
+}
+
+impl Default for RichPresenceSettings {
+    fn default() -> Self {
+        RichPresenceSettings {
+            enabled: false,
+            application_id: String::new(),
+            kind: "playing".into(),
+            details: String::new(),
+            state: String::new(),
+            large_image: String::new(),
+            large_text: String::new(),
+            small_image: String::new(),
+            small_text: String::new(),
+            button1_label: String::new(),
+            button1_url: String::new(),
+            button2_label: String::new(),
+            button2_url: String::new(),
+            show_elapsed: true,
+        }
+    }
 }
 
 impl Settings {
@@ -172,5 +441,26 @@ mod tests {
         assert_eq!(s.updates.pause_days(), 7);
         assert_eq!(s.theme.file, "x.toml");
         assert!(Settings::parse("unknown_build = \"maybe\"").is_err());
+    }
+
+    #[test]
+    fn old_files_get_new_sections_with_defaults() {
+        // A settings file from before these mods existed.
+        let s = Settings::parse("unknown_build = \"unmodded\"\n[theme]\nfile = \"\"\n").unwrap();
+        assert!(s.ashcord.keep_on_restart && s.ashcord.tray_menu);
+        assert!(!s.no_track.enabled && !s.rich_presence.enabled);
+        assert_eq!(s.search.engine, "duckduckgo");
+        assert!(s.open_in_app.spotify);
+    }
+
+    #[test]
+    fn parses_mod_sections() {
+        let s = Settings::parse(
+            "[rich_presence]\nenabled = true\napplication_id = \"123\"\ntype = \"listening\"\n[idle]\nenabled = true\nminutes = 30\n[client_theme]\nenabled = true\nstrength = 500\n",
+        )
+        .unwrap();
+        assert_eq!(s.rich_presence.kind, "listening");
+        assert_eq!(s.idle.minutes, 30);
+        assert!((s.client_theme.amount() - 0.60).abs() < f32::EPSILON);
     }
 }
