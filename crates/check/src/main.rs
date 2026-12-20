@@ -6,7 +6,7 @@
 //! before adding the build to `KNOWN_BUILDS`.
 //!
 //! ```text
-//! ashcord-check <Discord.exe> [--theme <file.toml>] [--tokens] [--verbose]
+//! ashcord-check <Discord.exe> [--theme <file.toml>] [--tokens] [--imports] [--verbose]
 //! ```
 //!
 //! Exit status: 0 when everything resolves, 1 when something broke, 2 on bad
@@ -21,12 +21,13 @@ use ashcord_mods::theme::{self, builtin, file::ThemeFile};
 use ashcord_patch::{Image, Support, VersionInfo};
 
 const USAGE: &str =
-    "usage: ashcord-check <Discord.exe> [--theme <file.toml>] [--tokens] [--verbose]
+    "usage: ashcord-check <Discord.exe> [--theme <file.toml>] [--tokens] [--imports] [--verbose]
 
 Resolves every Ashcord signature against a Discord build and reports which broke.
 
   --theme <file>  also check a theme file against this build's colour tokens
   --tokens        list this build's colour token names (for theme authors)
+  --imports       list the Windows functions this build imports (for hook authors)
   --verbose       show every hit of every signature";
 
 struct Args {
@@ -34,6 +35,7 @@ struct Args {
     theme: Option<PathBuf>,
     tokens: bool,
     verbose: bool,
+    imports: bool,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -41,6 +43,7 @@ fn parse_args() -> Result<Args, String> {
     let mut theme = None;
     let mut tokens = false;
     let mut verbose = false;
+    let mut imports = false;
     let mut it = std::env::args_os().skip(1);
     while let Some(arg) = it.next() {
         match arg.to_str() {
@@ -49,6 +52,7 @@ fn parse_args() -> Result<Args, String> {
                 theme = Some(PathBuf::from(it.next().ok_or("--theme needs a file")?))
             }
             Some("--tokens") => tokens = true,
+            Some("--imports") => imports = true,
             Some("--verbose" | "-v") => verbose = true,
             Some(s) if s.starts_with('-') => return Err(format!("unknown option {s}")),
             _ if exe.is_none() => exe = Some(PathBuf::from(arg)),
@@ -60,6 +64,7 @@ fn parse_args() -> Result<Args, String> {
         theme,
         tokens,
         verbose,
+        imports,
     })
 }
 
@@ -117,6 +122,11 @@ fn main() -> ExitCode {
             .collect::<Vec<_>>()
             .join(", ")
     );
+
+    if args.imports {
+        print_imports(&image);
+        return ExitCode::SUCCESS;
+    }
 
     let mut broken = 0usize;
     let mut total = 0usize;
@@ -261,4 +271,29 @@ fn check_theme(b: &builtin::Builtin, path: &std::path::Path) -> bool {
     }
     println!();
     true
+}
+
+/// Lists every imported function by DLL. Functions imported here (not
+/// delay-loaded) can be hooked through the import address table, which keeps
+/// working across Discord builds because it doesn't depend on code layout.
+fn print_imports(image: &Image<'_>) {
+    let mut imports = image.imports();
+    imports.sort_by(|a, b| {
+        (a.dll.to_ascii_lowercase(), &a.name).cmp(&(b.dll.to_ascii_lowercase(), &b.name))
+    });
+    let mut current = String::new();
+    for i in &imports {
+        if !i.dll.eq_ignore_ascii_case(&current) {
+            current = i.dll.clone();
+            println!("\n{}", i.dll);
+        }
+        let name = match (&i.name, i.ordinal) {
+            (Some(n), _) => n.clone(),
+            (None, Some(o)) => format!("#{o}"),
+            (None, None) => "?".into(),
+        };
+        let delay = if i.delay { "  (delay-loaded)" } else { "" };
+        println!("  {name:<40} slot {:#010x}{delay}", i.slot);
+    }
+    println!("\n{} imports", imports.len());
 }
