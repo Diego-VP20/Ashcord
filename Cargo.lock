@@ -71,6 +71,7 @@ version = "0.1.0"
 dependencies = [
  "ashcord-mods",
  "ashcord-patch",
+ "iced-x86",
 ]
 
 [[package]]
@@ -86,7 +87,9 @@ version = "0.1.0"
 dependencies = [
  "ashcord-inject",
  "ashcord-mods",
+ "ashcord-ui",
  "eframe",
+ "log",
  "toml_edit",
  "windows-sys 0.101.0",
 ]
@@ -106,6 +109,7 @@ version = "0.1.0"
 dependencies = [
  "ashcord-inject",
  "ashcord-patch",
+ "ashcord-ui",
  "iced-x86",
  "log",
  "serde",
@@ -121,6 +125,17 @@ dependencies = [
  "iced-x86",
  "log",
  "memchr",
+]
+
+[[package]]
+name = "ashcord-ui"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "log",
+ "serde",
+ "serde_json",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

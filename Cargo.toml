@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/loader", "crates/launcher", "crates/inject", "crates/patch", "crates/mods", "crates/check"]
+members = ["crates/loader", "crates/launcher", "crates/inject", "crates/patch", "crates/mods", "crates/check", "crates/ui"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,6 +12,7 @@ repository = "https://github.com/Diego-VP20/Ashcord"
 ashcord-patch = { path = "crates/patch" }
 ashcord-mods = { path = "crates/mods" }
 ashcord-inject = { path = "crates/inject" }
+ashcord-ui = { path = "crates/ui" }
 log = { version = "0.4", features = ["std"] }
 memchr = "2.7"
 iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "encoder", "block_encoder", "instr_info"] }
