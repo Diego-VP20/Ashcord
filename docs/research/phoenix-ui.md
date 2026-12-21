@@ -455,6 +455,14 @@ Some plugins need one answer changed, not a screen drawn.
   error, asks `fn 0xaec5f00` whether it's a rejection worth a dialog. The
   rejection is made where the jump is requested; that's the next place to
   look.
+  The dialog's kind is a niche enum at the payload's start:
+  `0x8000000000000000 | k` with k = 0 (no dialog), 1 (blocked), 2 (ignored),
+  else 3 (likely spammer, with a moderator flag at `+0x18`); its jump table
+  is at `0x17f756fc`. The six handlers (for example `fn 0x63b9ad0`) run in
+  a window update (`fn 0x635ff72`, "window not found") and get the jump's
+  `Result` already made, so the producer is in an async task. Next: trace
+  `fn 0xa109e06` live (ASHCORD_TRACE) while clicking a reply to a blocked
+  user, and read the stack.
 
 ## Design for the sidebar entry
 
