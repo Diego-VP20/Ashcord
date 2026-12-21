@@ -395,6 +395,10 @@ Some plugins need one answer changed, not a screen drawn.
   swaps in a Delete-only bar (`fn 0x7dd69ab`, for unsent messages). The props
   come from `fn 0x801874c`, which only copies them from the message row's
   state (caller `fn 0x7f7c7cd`), so the Shift check is further up.
+  Live (21 December 2026): `ASHCORD_TRACE_OUT=0x801874c:18` logged the
+  props once while hovering one message, and they didn't change while Shift
+  was held. Either Phoenix's bar has no Shift variant, or Shift is read
+  where the bar is drawn rather than in its props.
 - **Image mosaic (NoMosaic, parked).** Two or more attachments go through
   `fn 0x7f1e5ac`, which calls `fn 0xe06e527(out, items, count, width)`: a
   switch on the count (0 to 4, then rows of three) that builds a `Vec` of
