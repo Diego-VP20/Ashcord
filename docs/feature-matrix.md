@@ -137,10 +137,19 @@ QuickReply, RadialStatus, ReplyTimestamp, RevealAllSpoilers,
 RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks, ShowMeYourName,
 ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
 StreamerModeOnStream, TypingIndicator, UserMessagesPronouns,
-VoiceChatDoubleClick, VoiceMessages, WhoReacted.
+VoiceChatDoubleClick, VoiceMessages.
 
 Each needs Discord's drawing code for that screen found by signature and
 tried in a running client, so they come a few at a time, most-wanted first.
+
+## Planned: from PhoeCord's list
+
+Not Vencord plugins, but PhoeCord has them: SendAndForget (stay in the
+channel after forwarding), InstantScreenshare, StreamCodecSelector,
+ShowVoiceInMutedServers, FixCodeblockGap, HideNitroClutter (quests, Nitro
+Home, Shop), BetterActivities, GifNames, the parts of ShowHiddenThings that
+show what Discord already sent, keeping Spotify playing while you talk, and
+ChannelTabs.
 
 ## Won't build
 
@@ -151,8 +160,9 @@ tried in a running client, so they come a few at a time, most-wanted first.
 | Experiments, localDevBadges | Pretend the account is staff. |
 | PermissionFreeWill, ShowHiddenChannels | Work around permissions. |
 | FakeDeafen, SilentDelete | Mislead other people. |
+| YoutubeAdblock | Against YouTube's terms. |
 | FollowUser, VoiceChatUtilities, rmcord, AutoDNDWhilePlaying | Automate the account. |
-| FriendInvites, GameActivityToggle, MessageLinkEmbeds, NewGuildSettings, PauseInvitesForever, ReadAllNotificationsButton, UnsuppressEmbeds, ValidReply, ValidUser | Send requests to Discord's API with your account. Ashcord only reacts to what Discord already does. |
+| FriendInvites, GameActivityToggle, MessageLinkEmbeds, NewGuildSettings, PauseInvitesForever, ReadAllNotificationsButton, UnsuppressEmbeds, ValidReply, ValidUser, WhoReacted (the reactor lists) | Send requests to Discord's API with your account. Ashcord only reacts to what Discord already does. |
 
 ## Already in Phoenix
 

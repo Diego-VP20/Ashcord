@@ -24,7 +24,11 @@ their own patches in their modules.
   `fn 0x7e62762` ("message-styled-name").
 - **BlurNSFW.** The message draw settings from `fn 0xdb6aff8` have a byte at
   `+0x57` that treats every attachment as a spoiler. Set it for NSFW
-  channels (the gateway's `nsfw` field) to get Discord's own spoiler cover.
+  channels to get Discord's own spoiler cover. Phoenix's READY leaves out
+  server channels, so the gateway can't say which are NSFW; Discord's own
+  channel has `nsfw` at `+0xBE` (its serializer `fn 0x11e35e80`), found
+  through the lookup `fn 0xcc552e0` that `fn 0xdb70c26` uses. Live: that
+  lookup's arguments, and threads (NSFW through their parent).
 - **HideMedia.** `fn 0xf3fc7f9` builds a message's media list; return it
   empty for hidden messages. Live: the message id at `+0x1E8`, and whether
   the row redraws at once.
