@@ -30,6 +30,7 @@ pub mod phoenix;
 pub mod relaunch;
 pub mod rpc;
 pub mod runtime;
+pub mod settings_doc;
 pub mod settings_entry;
 pub mod silent_typing;
 pub mod state;

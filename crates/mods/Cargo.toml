@@ -29,4 +29,5 @@ ashcord-patch.workspace = true
 log.workspace = true
 serde.workspace = true
 toml.workspace = true
+toml_edit = "0.25"
 iced-x86.workspace = true

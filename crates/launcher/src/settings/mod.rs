@@ -4,17 +4,15 @@
 //! Every card comes from the settings mods declare (`ModPatch::settings`), so
 //! a new mod's settings show up here without touching this file.
 
-mod doc;
-
 use std::path::PathBuf;
 
 use ashcord_mods::paths;
 use ashcord_ui::render::{self, EMBER, MUTED, SIDEBAR};
-use ashcord_ui::settings::{Section, Store};
+use ashcord_ui::settings::Section;
 use eframe::egui::{self, Color32, RichText};
 
 use crate::args::Channel;
-pub use doc::SettingsDoc;
+pub use ashcord_mods::settings_doc::SettingsDoc;
 
 pub fn run(page: Option<&str>) -> Result<(), String> {
     let path =
@@ -57,67 +55,6 @@ pub fn run(page: Option<&str>) -> Result<(), String> {
         }),
     )
     .map_err(|e| format!("couldn't open the settings window: {e}"))
-}
-
-impl Store for SettingsDoc {
-    fn get_bool(&self, table: &str, key: &str) -> bool {
-        self.bool(table, key)
-    }
-    fn get_int(&self, table: &str, key: &str) -> i64 {
-        self.int(table, key)
-    }
-    fn get_str(&self, table: &str, key: &str) -> String {
-        self.str(table, key)
-    }
-    fn set_bool(&mut self, table: &str, key: &str, value: bool) {
-        self.set(table, key, value);
-    }
-    fn set_int(&mut self, table: &str, key: &str, value: i64) {
-        self.set(table, key, value);
-    }
-    fn set_str(&mut self, table: &str, key: &str, value: &str) {
-        self.set(table, key, value);
-    }
-    fn files(&self, folder: &str, extension: &str) -> Vec<String> {
-        list_files(folder, extension)
-    }
-    fn open_folder(&self, folder: &str) {
-        if let Some(dir) = settings_subfolder(folder) {
-            let _ = std::fs::create_dir_all(&dir);
-            let _ = std::process::Command::new("explorer.exe").arg(dir).spawn();
-        }
-    }
-}
-
-/// A folder next to settings.toml. Only plain names: never `..` or a path.
-fn settings_subfolder(folder: &str) -> Option<PathBuf> {
-    let plain = !folder.is_empty()
-        && folder
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-    if !plain {
-        return None;
-    }
-    Some(paths::settings_file()?.parent()?.join(folder))
-}
-
-/// The `extension` files in `folder`, leaving out the shipped example.
-fn list_files(folder: &str, extension: &str) -> Vec<String> {
-    let suffix = format!(".{}", extension.to_ascii_lowercase());
-    let example = format!("example{suffix}");
-    let mut out: Vec<String> = settings_subfolder(folder)
-        .and_then(|d| std::fs::read_dir(d).ok())
-        .into_iter()
-        .flatten()
-        .filter_map(|e| e.ok())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|n| {
-            let lower = n.to_ascii_lowercase();
-            lower.ends_with(&suffix) && lower != example
-        })
-        .collect();
-    out.sort_by_key(|n| n.to_ascii_lowercase());
-    out
 }
 
 struct Status {
@@ -332,17 +269,4 @@ fn restart_running_discord() -> Result<usize, String> {
         restarted += 1;
     }
     Ok(restarted)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_plain_folders() {
-        assert!(settings_subfolder("..").is_none());
-        assert!(settings_subfolder("a/b").is_none());
-        assert!(settings_subfolder(r"C:\x").is_none());
-        assert!(settings_subfolder("").is_none());
-    }
 }

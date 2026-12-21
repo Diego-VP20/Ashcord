@@ -1,8 +1,13 @@
 //! `settings.toml` as an editable document: values change in place and the
 //! comments, order and spacing around them stay as the user left them.
 
-use ashcord_mods::config::{DEFAULT_SETTINGS, Settings};
+use std::path::PathBuf;
+
+use ashcord_ui::settings::Store;
 use toml_edit::{DocumentMut, Item, Table, Value};
+
+use crate::config::{DEFAULT_SETTINGS, Settings};
+use crate::paths;
 
 pub struct SettingsDoc {
     doc: DocumentMut,
@@ -91,6 +96,67 @@ impl SettingsDoc {
     }
 }
 
+impl Store for SettingsDoc {
+    fn get_bool(&self, table: &str, key: &str) -> bool {
+        self.bool(table, key)
+    }
+    fn get_int(&self, table: &str, key: &str) -> i64 {
+        self.int(table, key)
+    }
+    fn get_str(&self, table: &str, key: &str) -> String {
+        self.str(table, key)
+    }
+    fn set_bool(&mut self, table: &str, key: &str, value: bool) {
+        self.set(table, key, value);
+    }
+    fn set_int(&mut self, table: &str, key: &str, value: i64) {
+        self.set(table, key, value);
+    }
+    fn set_str(&mut self, table: &str, key: &str, value: &str) {
+        self.set(table, key, value);
+    }
+    fn files(&self, folder: &str, extension: &str) -> Vec<String> {
+        list_files(folder, extension)
+    }
+    fn open_folder(&self, folder: &str) {
+        if let Some(dir) = settings_subfolder(folder) {
+            let _ = std::fs::create_dir_all(&dir);
+            let _ = std::process::Command::new("explorer.exe").arg(dir).spawn();
+        }
+    }
+}
+
+/// A folder next to settings.toml. Only plain names: never `..` or a path.
+fn settings_subfolder(folder: &str) -> Option<PathBuf> {
+    let plain = !folder.is_empty()
+        && folder
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !plain {
+        return None;
+    }
+    Some(paths::settings_file()?.parent()?.join(folder))
+}
+
+/// The `extension` files in `folder`, leaving out the shipped example.
+fn list_files(folder: &str, extension: &str) -> Vec<String> {
+    let suffix = format!(".{}", extension.to_ascii_lowercase());
+    let example = format!("example{suffix}");
+    let mut out: Vec<String> = settings_subfolder(folder)
+        .and_then(|d| std::fs::read_dir(d).ok())
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| {
+            let lower = n.to_ascii_lowercase();
+            lower.ends_with(&suffix) && lower != example
+        })
+        .collect();
+    out.sort_by_key(|n| n.to_ascii_lowercase());
+    out
+}
+
 fn merge(into: &mut Table, defaults: &Table) {
     for (key, item) in defaults.iter() {
         match into.get_mut(key) {
@@ -152,6 +218,14 @@ mod tests {
                 .contains("# Don't tell other people when you're typing.")
         );
         assert!(d.validate().is_ok());
+    }
+
+    #[test]
+    fn only_plain_folders() {
+        assert!(settings_subfolder("..").is_none());
+        assert!(settings_subfolder("a/b").is_none());
+        assert!(settings_subfolder(r"C:\x").is_none());
+        assert!(settings_subfolder("").is_none());
     }
 
     #[test]
