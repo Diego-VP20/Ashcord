@@ -24,7 +24,6 @@ pub mod protocol;
 pub mod settings;
 pub mod view;
 
-#[cfg(windows)]
 mod client;
 #[cfg(windows)]
 pub mod pipe;
@@ -32,4 +31,5 @@ pub mod pipe;
 pub mod render;
 
 #[cfg(windows)]
-pub use client::{Ui, serve, ui};
+pub use client::serve;
+pub use client::{Ui, ui};

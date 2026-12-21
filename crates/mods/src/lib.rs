@@ -11,6 +11,9 @@
 //!
 //! The pattern checker uses the same catalogue to verify a new build offline.
 
+// The hooks run on Windows only for now; elsewhere their helpers go unused.
+#![cfg_attr(not(windows), allow(dead_code, unused_imports))]
+
 pub mod badge;
 pub mod catalogue;
 pub mod channel_menu;

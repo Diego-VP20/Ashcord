@@ -235,6 +235,7 @@ impl Ui {
 /// `target_pid` is the process whose window the overlay covers (Discord).
 /// `spawn` starts the host with the arguments it is given (`--overlay <pipe>
 /// <pid>`) and returns its process id; only that process may connect.
+#[cfg(windows)]
 pub fn serve(target_pid: u32, hotkey: &str, spawn: impl Fn(&str) -> Result<u32, String>) {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::Duration;

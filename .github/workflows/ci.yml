@@ -20,8 +20,8 @@ env:
 jobs:
   check:
     name: fmt, clippy, test, build
-    # Ashcord only builds for x86_64-pc-windows-msvc, and the launcher's
-    # tests spawn real processes, so everything runs on Windows.
+    # The launcher's tests spawn real processes and the hooks are Windows-only
+    # for now, so the full run is on Windows.
     runs-on: windows-latest
     steps:
       - name: Check out
@@ -59,3 +59,28 @@ jobs:
             target/release/ashcord-check.exe
           if-no-files-found: error
           retention-days: 14
+
+  portable:
+    name: core crates on ${{ matrix.os }}
+    # The hooks only run on Windows so far, but the patch catalogue, settings,
+    # mods' logic and the UI protocol build everywhere and stay that way, ready
+    # for the Linux and macOS clients.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Clippy
+        run: cargo clippy -p ashcord-patch -p ashcord-ui -p ashcord-mods --all-targets --locked -- -D warnings

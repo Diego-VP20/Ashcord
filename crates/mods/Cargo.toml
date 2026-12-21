@@ -7,8 +7,17 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-ashcord-inject.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }
+ashcord-ui.workspace = true
+ashcord-patch.workspace = true
+log.workspace = true
+serde.workspace = true
+toml.workspace = true
+toml_edit = "0.25"
+iced-x86.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+ashcord-inject.workspace = true
 windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Security",
@@ -27,10 +36,3 @@ windows-sys = { workspace = true, features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
-ashcord-ui.workspace = true
-ashcord-patch.workspace = true
-log.workspace = true
-serde.workspace = true
-toml.workspace = true
-toml_edit = "0.25"
-iced-x86.workspace = true

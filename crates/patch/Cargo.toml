@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-log.workspace = true
 memchr.workspace = true
+
+# The hooks, which only run on Windows for now.
+[target.'cfg(windows)'.dependencies]
+log.workspace = true
 iced-x86.workspace = true
