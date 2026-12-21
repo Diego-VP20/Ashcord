@@ -14,8 +14,10 @@
 // The hooks run on Windows only for now; elsewhere their helpers go unused.
 #![cfg_attr(not(windows), allow(dead_code, unused_imports))]
 
+pub mod anti_rickroll;
 pub mod api;
 pub mod badge;
+pub mod block_keywords;
 pub mod call_timer;
 pub mod catalogue;
 pub mod channel_menu;
@@ -35,6 +37,7 @@ pub mod keyword_notify;
 pub mod links;
 pub mod message_logger;
 pub mod message_menu;
+pub mod message_tags;
 pub mod native_page;
 pub mod no_blocked_messages;
 pub mod no_blocked_typing;
@@ -58,6 +61,7 @@ pub mod session_alert;
 pub mod settings_doc;
 pub mod settings_entry;
 pub mod silent_typing;
+pub mod spoiler_mode;
 pub mod state;
 pub mod theme;
 pub mod time;

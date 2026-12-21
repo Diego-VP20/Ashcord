@@ -72,7 +72,7 @@ fn start(ctx: &mut Context<'_>) {
     ctx.on(&["MESSAGE_CREATE"], handle);
 }
 
-fn words(list: &str) -> Vec<String> {
+pub(crate) fn words(list: &str) -> Vec<String> {
     list.split(',')
         .map(|w| w.trim().to_lowercase())
         .filter(|w| !w.is_empty())
@@ -111,7 +111,7 @@ fn handle(d: &Dispatch<'_>) -> Verdict {
 }
 
 /// The first of `words` that `text` says as a whole word.
-fn said<'a>(text: &str, words: &'a [String]) -> Option<&'a str> {
+pub(crate) fn said<'a>(text: &str, words: &'a [String]) -> Option<&'a str> {
     let lower = text.to_lowercase();
     words.iter().map(String::as_str).find(|w| {
         lower.match_indices(w).any(|(at, _)| {

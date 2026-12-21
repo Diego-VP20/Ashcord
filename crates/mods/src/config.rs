@@ -231,6 +231,33 @@ enabled = false
 # Files you upload get random names, keeping their extension.
 enabled = false
 
+[block_keywords]
+# Hide new messages that say one of these words (comma separated, whole
+# words, any case). Your own messages always show.
+enabled = false
+words = ""
+# Also look in link previews.
+embeds = false
+
+[spoiler_mode]
+# Everything you send goes behind a spoiler.
+enabled = false
+text = true
+files = true
+
+[message_tags]
+# Send a saved text by its name: a message that is only `prefix` and a tag's
+# name is sent as the tag. Tags are "name => text", separated by
+# semicolons; \n starts a new line.
+enabled = false
+tags = ""
+prefix = ";"
+
+[anti_rickroll]
+# Opening a known Rickroll link asks first: open it again within 30 seconds
+# to watch anyway.
+enabled = false
+
 [ilovespam]
 # Show messages and friend requests from accounts Discord thinks are spammers.
 enabled = false

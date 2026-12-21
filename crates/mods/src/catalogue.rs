@@ -8,11 +8,12 @@ use ashcord_ui::settings::Section;
 use crate::config::Settings;
 use crate::state::State;
 use crate::{
-    badge, call_timer, channel_menu, copy_user_urls, gateway, ghost_ping, idle, ignore_calls,
-    ilovespam, keyword_notify, links, message_logger, message_menu, no_blocked_messages,
-    no_blocked_typing, no_f1, notrack, online_notify, outgoing, overlay, reaction_notify,
-    relationship_notifier, relaunch, rpc, send_more, send_timestamps, send_tweaks, session_alert,
-    settings_entry, silent_typing, theme, tray_menu, updates, user_menu, voice_notify,
+    anti_rickroll, badge, block_keywords, call_timer, channel_menu, copy_user_urls, gateway,
+    ghost_ping, idle, ignore_calls, ilovespam, keyword_notify, links, message_logger, message_menu,
+    message_tags, no_blocked_messages, no_blocked_typing, no_f1, notrack, online_notify, outgoing,
+    overlay, reaction_notify, relationship_notifier, relaunch, rpc, send_more, send_timestamps,
+    send_tweaks, session_alert, settings_entry, silent_typing, spoiler_mode, theme, tray_menu,
+    updates, user_menu, voice_notify,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -122,17 +123,23 @@ pub static PATCHES: &[&ModPatch] = &[
     &online_notify::PATCH,
     &reaction_notify::PATCH,
     &ghost_ping::PATCH,
+    &block_keywords::PATCH,
     &no_blocked_typing::PATCH,
     &call_timer::PATCH,
     // On sent messages, in the order they run.
+    &message_tags::PATCH,
     &send_tweaks::UNINDENT_PATCH,
     &send_tweaks::TEXT_REPLACE_PATCH,
     &send_timestamps::PATCH,
     &send_more::FIX_EMBEDS_PATCH,
     &send_tweaks::CLEAR_SENT_URLS_PATCH,
     &send_tweaks::NO_REPLY_MENTION_PATCH,
+    &spoiler_mode::PATCH,
     &send_more::ALWAYS_SILENT_PATCH,
     &send_more::ANONYMISE_FILE_NAMES_PATCH,
+    // On opened links.
+    &anti_rickroll::PATCH,
+    &links::HOOK,
     &outgoing::PATCH,
     // Last: mods above register their handlers first.
     &gateway::PATCH,
