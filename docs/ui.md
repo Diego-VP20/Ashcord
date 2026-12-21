@@ -3,13 +3,14 @@
 Phoenix draws its whole interface itself, on the GPU. There's no JavaScript,
 no DOM and no React tree to inject into, so mods can't add UI the way Vencord
 plugins do. Ashcord brings its own UI layer instead, in the `ashcord-ui`
-crate. It has three parts:
+crate. It has four parts:
 
 | Part | What a mod gets |
 |------|-----------------|
 | **Settings schema** | Declare your settings once. They appear in Ashcord Settings with the right controls, and a test checks them against the settings file. |
 | **Overlay** | Toasts, floating panels and commands in a command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>), drawn over Discord's window. |
 | **Views** | A small declarative UI tree (cards, text, badges, buttons, toggles, sliders, inputs, pickers) that panels are made of. |
+| **Context menu items** | Items in Discord's own right-click menus (message, user, channel). The click gets what the menu was opened on. |
 
 ```mermaid
 flowchart LR
@@ -163,6 +164,40 @@ block briefly. A panic in one is caught and logged.
 
 Tones (`Normal`, `Muted`, `Accent`, `Success`, `Warning`, `Danger`) colour
 text, badges and toasts.
+
+## Context menu items
+
+Discord's own right-click menus can carry items from mods. Unlike the
+overlay, these are real Discord menu items: Ashcord builds them with
+Discord's own functions, so they look like every other item.
+
+```rust
+use ashcord_ui::menu::{self, Menu, MenuItem, Target};
+
+menu::add(
+    MenuItem { menu: Menu::Message, id: "my-mod-quote", label: "Quote" },
+    |target| {
+        if let Target::Message { channel_id, message_id } = target {
+            log::info!("quote {message_id} from {channel_id}");
+        }
+    },
+);
+```
+
+- Items appear at the end of the menu, after a separator, in the order they
+  were added. Adding an item with an id that's already there replaces it;
+  `menu::remove(id)` takes it out.
+- The click runs on a thread of its own, never on Discord's UI thread, so
+  it may block. A panic is caught and logged.
+- `label` is `'static` because Discord keeps a pointer to it.
+- IDs are Discord snowflakes. To show something, use the overlay (a panel,
+  a toast).
+
+Each menu is a hook in `ashcord-mods` that changes one instruction in
+Discord, so it's off by default, only runs on builds it was checked against
+(`HOOK_BUILDS`), and the user turns it on in Ashcord Settings. When it's off
+or the build is new, your items simply don't show. There are three:
+`[message_menu]`, `[user_menu]` and `[channel_menu]`.
 
 ## Trying it without Discord
 

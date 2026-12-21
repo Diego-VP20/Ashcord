@@ -8,6 +8,7 @@
 //!   so mods inside Discord never load a GUI toolkit.
 //! - [`settings`]: settings schemas. A mod declares its settings once and the
 //!   Ashcord Settings window draws them.
+//! - [`menu`]: items in Discord's own context menus (message, user, channel).
 //! - [`ui()`]: toasts, command-palette commands and floating panels over
 //!   Discord's window, drawn by the overlay host (`ashcord.exe --overlay`), a
 //!   separate process. A UI crash can never take Discord down.
@@ -17,6 +18,7 @@
 //! See `docs/ui.md` for the guide.
 
 pub mod hotkey;
+pub mod menu;
 pub mod palette;
 pub mod protocol;
 pub mod settings;
