@@ -43,6 +43,7 @@ Mapping Phoenix (addresses are RVAs in hex):
   --pattern <bytes>     code matching an IDA-style pattern, like 48 8D ?? E8
   --refs <rva>          what refers to an address
   --refs-in <rva> [len] code that loads any address in a range (256; hex ok)
+  --xrefs <rva> [len]   any instruction touching a range, SSE and cmp too (16)
   --disasm <rva> [n]    n instructions from rva (default 40), annotated
   --function <rva>      the whole function containing rva
   --qwords <rva> [n]    n 8-byte values (default 16), annotated";
@@ -62,6 +63,7 @@ enum Research {
     Refs(u32),
     /// Code that loads any address in `[rva, rva + len)`.
     RefsIn(u32, u32),
+    Xrefs(u32, u32),
     Disasm(u32, usize),
     Function(u32),
     Qwords(u32, usize),
@@ -103,7 +105,10 @@ fn parse_args() -> Result<Args, String> {
                 let text = it.next().ok_or("--find needs text")?;
                 research.push(Research::Find(text.to_string_lossy().into_owned()));
             }
-            Some(flag @ ("--refs" | "--refs-in" | "--disasm" | "--function" | "--qwords")) => {
+            Some(
+                flag
+                @ ("--refs" | "--refs-in" | "--xrefs" | "--disasm" | "--function" | "--qwords"),
+            ) => {
                 let flag = flag.to_owned();
                 let rva = it.next().ok_or(format!("{flag} needs an RVA"))?;
                 let rva = research::parse_rva(&rva.to_string_lossy())?;
@@ -125,6 +130,7 @@ fn parse_args() -> Result<Args, String> {
                 research.push(match flag.as_str() {
                     "--refs" => Research::Refs(rva),
                     "--refs-in" => Research::RefsIn(rva, count(256) as u32),
+                    "--xrefs" => Research::Xrefs(rva, count(16) as u32),
                     "--disasm" => Research::Disasm(rva, count(40)),
                     "--function" => Research::Function(rva),
                     _ => Research::Qwords(rva, count(16)),
@@ -192,6 +198,7 @@ fn main() -> ExitCode {
                     research::refs(&image, *rva)
                 }
                 Research::RefsIn(rva, len) => research::refs_in(&image, *rva, *len),
+                Research::Xrefs(rva, len) => research::xrefs(&image, *rva, *len),
                 Research::Disasm(rva, n) => research::disasm(&image, *rva, *n),
                 Research::Function(rva) => research::function(&image, *rva),
                 Research::Qwords(rva, n) => research::qwords(&image, *rva, *n),

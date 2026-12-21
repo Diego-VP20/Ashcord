@@ -140,6 +140,70 @@ pub fn refs_in(image: &Image<'_>, rva: u32, len: u32) {
     }
 }
 
+/// Every instruction with a RIP-relative operand in a range, whatever the
+/// instruction: SSE loads and compares (a `TypeId` checked with `pcmpeqb`),
+/// `cmp`, `call [..]`, which [`refs_in`]'s quick scan doesn't see.
+///
+/// A disp32 can only reach the range from a few places, so each 4-byte
+/// window that would land in it, with any immediate after it, is decoded
+/// from the few starts that could put it there.
+pub fn xrefs(image: &Image<'_>, rva: u32, len: u32) {
+    let end = rva.saturating_add(len.max(1));
+    let mut hits: Vec<(u32, u32)> = Vec::new();
+    for s in image.code_sections() {
+        let d = s.data;
+        for j in 0..d.len().saturating_sub(4) {
+            let disp = i32::from_le_bytes([d[j], d[j + 1], d[j + 2], d[j + 3]]) as i64;
+            let after_disp = s.rva as i64 + j as i64 + 4;
+            // An immediate of 0, 1, 2 or 4 bytes can follow the disp32.
+            let lands = [0, 1, 2, 4].iter().any(|imm| {
+                let t = after_disp + imm + disp;
+                t >= rva as i64 && t < end as i64
+            });
+            if !lands {
+                continue;
+            }
+            // ModRM sits right before the disp32; prefixes and opcode before it.
+            // Longest first, so a prefix (`66` of an SSE op) stays part of it.
+            for back in (2..=6).rev() {
+                let Some(start) = j.checked_sub(back) else {
+                    continue;
+                };
+                let at = s.rva + start as u32;
+                let Some(mut decoder) = decoder_at(image, at) else {
+                    continue;
+                };
+                let ins = decoder.decode();
+                if ins.is_invalid() || !ins.is_ip_rel_memory_operand() {
+                    continue;
+                }
+                // The disp32 must be the window found, and the target in range.
+                let target = ins.ip_rel_memory_address();
+                let offsets = decoder.get_constant_offsets(&ins);
+                if offsets.has_displacement()
+                    && offsets.displacement_offset() == back
+                    && (rva as u64..end as u64).contains(&target)
+                {
+                    hits.push((at, target as u32));
+                    break;
+                }
+            }
+        }
+    }
+    hits.sort_unstable();
+    hits.dedup();
+    println!("{rva:#x}..{end:#x}: {} instruction(s)", hits.len());
+    let mut formatter = IntelFormatter::new();
+    formatter.options_mut().set_rip_relative_addresses(false);
+    for (at, target) in hits.iter().take(MAX_REFS) {
+        let mut text = String::new();
+        if let Some(mut d) = decoder_at(image, *at) {
+            formatter.format(&d.decode(), &mut text);
+        }
+        println!("    {target:#x} from {} : {text}", describe(image, *at));
+    }
+}
+
 /// Code that matches an IDA-style byte pattern, for testing a signature.
 pub fn pattern(image: &Image<'_>, text: &str) {
     let p = match ashcord_patch::Pattern::parse(text) {
