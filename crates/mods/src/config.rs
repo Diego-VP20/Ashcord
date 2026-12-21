@@ -117,6 +117,10 @@ enabled = false
 # Images in a message are shown one under another, not cropped into a grid.
 enabled = false
 
+[always_animate]
+# Animated avatars, banners, server icons and emojis always play.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

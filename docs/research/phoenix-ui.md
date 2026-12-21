@@ -458,10 +458,12 @@ Some plugins need one answer changed, not a screen drawn.
   (`fn 0xc79c310`). Streamer mode's `auto_toggle` setting reacts to that scan.
   Treating "I'm live" as one more streaming app would do it, once the scan's
   result is found where streamer mode reads it.
-- **Animated images (AlwaysAnimate, parked).** Asset addresses come with a
-  still and an animated version (for example `fn 0xf3d81e9` adds
-  `&animated=true` when the hash starts with `a_`); the choice between them
-  on hover is made in the image element, not found yet.
+- **Animated images (AlwaysAnimate, built).** CDN addresses are built by
+  `fn 0xf3d7d7f(out, base, .., size, animated)`, which appends
+  `&animated=true` when its last argument (from each request's byte at
+  `+0x80`, set on hover) is set: `cmp byte [rbp+98h], 0; je` at `0xf3d7ec7`.
+  AlwaysAnimate drops the `je`. (`fn 0xf3d81e9` adds it for `a_` hashes on
+  another path.)
 - **Message length (CharacterCounter, parked).** The chat box has no counter
   to unhide: past the limit it shows a banner (`fn 0x617eb49`, which builds
   "composer-char-count-banner" in `fn 0x5e58e8a`) and announces "Character
