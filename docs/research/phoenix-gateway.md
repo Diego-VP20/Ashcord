@@ -96,9 +96,15 @@ yet; this is where the search stands.
   `-1`), then end of stream (`-3`). The chunks don't say which request
   they belong to.
 
+- **Who reads the body:** a trace of `poll_frame` (stack scan widened to 1024
+  slots) shows only layers: a timeout wrapper (`fn 0x10301750`, which also
+  finishes the capture handle), a byte counter (`fn 0x103436e0`) and tokio's
+  task polling (`fn 0xd4f7594`). None of them knows the request.
+
 So the request log is a clean place to see route, status and size, but not
-the body. Reading bodies means finding where the JSON client collects the
-stream and hands it to serde, upstream of the code that decodes each route.
+the body. Reading bodies means hooking the JSON decode for each response type
+(`serde_json::from_slice::<T>` is monomorphized per type), found from that
+type's field names; the transport has nothing shared to hook.
 The call site is a signature that's unique on Stable and Canary:
 `4C 8B B8 ?? ?? ?? ?? 4C 8B A0 ?? ?? ?? ?? 48 8D 8D ?? ?? ?? ?? 66 44 8B 69 68 E8`.
 

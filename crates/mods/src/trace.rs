@@ -32,10 +32,11 @@ pub static PATCH: ModPatch = ModPatch {
 
 /// Hits logged per target before going quiet (then every 100th).
 const LOGGED_HITS: u32 = 10;
-/// Stack slots scanned for return addresses.
-const SCAN: usize = 96;
+/// Stack slots scanned for return addresses: async code has big frames, so
+/// this reaches well past the first few callers.
+const SCAN: usize = 1024;
 /// Return addresses logged per hit.
-const FRAMES: usize = 14;
+const FRAMES: usize = 24;
 
 fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
     let list = std::env::var("ASHCORD_TRACE").ok();
