@@ -24,7 +24,7 @@ pub static PATCH: ModPatch = ModPatch {
         id: "settings-entry",
         name: "Settings entry",
         description: "Adds an Ashcord entry to Discord's settings sidebar.",
-        support: Support::Builds(&[101989]),
+        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
         signatures: &[
             Signature {
                 name: "logout-check",

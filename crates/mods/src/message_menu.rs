@@ -1,63 +1,75 @@
-//! MessageMenu: an "Ashcord" item in Discord's message context menu.
+//! MessageMenu: mod items in Discord's message context menu.
 //!
 //! Discord's message menu builds its items in groups (a separator between
 //! each), then hands the list of groups to one function that makes the menu.
-//! That call is redirected here. Ashcord builds one item with the same
-//! functions Discord uses for "Search with Google" (translation lookup, item
-//! constructor, `.id()`), gives it Ashcord's own click handler, adds it as a
-//! group of its own at the end, and lets the menu be made as usual. Clicking
-//! it opens Ashcord's command palette. See `docs/research/phoenix-ui.md`.
+//! That call is redirected here. Ashcord builds the items mods registered with
+//! [`ashcord_ui::menu`] for [`Menu::Message`] out of the same parts Discord
+//! uses for "Search with Google" (see [`crate::context_menu`]), adds them as a
+//! group of their own at the end, and lets the menu be made as usual. A click
+//! runs the mod's code with the message the menu was opened on.
+//!
+//! The redirect goes through a two-instruction thunk that records the menu
+//! function's frame pointer, because the message (the menu's "props") is only
+//! in that frame. See `docs/research/phoenix-ui.md`.
 //!
 //! Everything is found from the "Search with Google" item and checked before
 //! anything changes. This changes one call's target in Discord's code, so it
 //! only runs on builds it was checked against.
 
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
+use ashcord_ui::menu::{Menu, MenuItem};
+use ashcord_ui::settings::{Field, Kind, Section, page};
 use iced_x86::{Code, Decoder, DecoderOptions, Register};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
+use crate::context_menu::{CLOSURE_ALIGN, CLOSURE_SIZE, GROUP_SIZE, ITEM_HANDLER_VTABLE};
 use crate::phoenix::{call_target, check_vtable, loads_text, rbp_disp};
-use ashcord_ui::settings::{Section, page};
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
         id: "message-menu",
-        name: "Message menu entry",
-        description: "Adds an Ashcord item to Discord's message context menu.",
-        support: Support::Builds(&[101989]),
-        signatures: &[Signature {
-            name: "google-item",
-            // mov ecx,220h; mov edx,8; call alloc; test rax,rax; je ..;
-            // mov [rbp+..],rax; lea rax,["Search with Google"]; mov [rbp+..],rax;
-            // mov qword [rbp+..],18
-            find: Find::Code(
-                "B9 20 02 00 00 BA 08 00 00 00 E8 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? \
-                 48 89 85 ?? ?? ?? ?? 48 8D 05 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? \
-                 48 C7 85 ?? ?? ?? ?? 12 00 00 00",
-            ),
-            count: Count::Unique,
-            steps: &[],
-            runtime: true,
-        }],
+        name: "Message menu items",
+        description: "Lets mods add items to Discord's message context menu.",
+        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
+        signatures: &[GOOGLE_ITEM],
     },
     verify: Some(verify),
     settings: &[&SETTINGS],
     apply,
 };
 
-/// Size of a menu item element.
-const ITEM_SIZE: u32 = 0x220;
-/// Size of one group in the menu's list: a `Vec` of items.
-const GROUP_SIZE: u32 = 0x18;
-/// Where an action item keeps its click handler's vtable.
-const ITEM_HANDLER_VTABLE: i64 = 0x18;
-/// The "Search with Google" closure, which Ashcord's item stands in for.
-const CLOSURE_SIZE: u64 = 0x58;
-const CLOSURE_ALIGN: u64 = 8;
+/// The "Search with Google" item, where the analysis starts. The user and
+/// channel menus use it too, to find the functions that build items.
+pub const GOOGLE_ITEM: Signature = Signature {
+    name: "google-item",
+    // mov ecx,220h; mov edx,8; call alloc; test rax,rax; je ..;
+    // mov [rbp+..],rax; lea rax,["Search with Google"]; mov [rbp+..],rax;
+    // mov qword [rbp+..],18
+    find: Find::Code(
+        "B9 20 02 00 00 BA 08 00 00 00 E8 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? \
+         48 89 85 ?? ?? ?? ?? 48 8D 05 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? \
+         48 C7 85 ?? ?? ?? ?? 12 00 00 00",
+    ),
+    count: Count::Unique,
+    steps: &[],
+    runtime: true,
+};
 
-const ITEM_ID: &str = "ashcord-menu";
-const LABEL_KEY: &str = "ASHCORD_MESSAGE_MENU_ITEM";
-const LABEL: &str = "Ashcord";
+/// In the menu's props: the message, boxed.
+const PROPS_MESSAGE: i64 = 0x80;
+/// In the menu's props: the channel and message IDs, copied as plain words.
+/// Settled in a running client on 2.0.101989 with `ASHCORD_PROBE=menu`: the
+/// word at 0x98 encodes the time the message was sent, the one at 0x90 the
+/// channel's (older) creation.
+const PROPS_CHANNEL_ID: i64 = 0x90;
+const PROPS_MESSAGE_ID: i64 = 0x98;
+
+/// Ashcord's own item, which opens the command palette.
+const ASHCORD_ITEM: MenuItem = MenuItem {
+    menu: Menu::Message,
+    id: "ashcord-menu",
+    label: "Ashcord",
+};
 
 /// What the analysis found, as RVAs.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,6 +86,8 @@ pub struct Site {
     /// The call that makes the menu from the list of groups.
     pub menu_call: u32,
     pub make_menu: u32,
+    /// Where the menu function keeps its props pointer, from its `rbp`.
+    pub props_slot: i64,
 }
 
 fn verify(image: &Image<'_>) -> Result<String, String> {
@@ -83,9 +97,21 @@ fn verify(image: &Image<'_>) -> Result<String, String> {
         .rva;
     let s = analyse(image, hit)?;
     Ok(format!(
-        "menu made at {:#x} by {:#x}; item constructor {:#x}, id {:#x}, alloc {:#x}, grow {:#x}, label lookup {:#x}",
-        s.menu_call, s.make_menu, s.item_ctor, s.with_id, s.alloc, s.grow, s.i18n
+        "menu made at {:#x} by {:#x}; props at rbp{:+#x}; item constructor {:#x}, id {:#x}, alloc {:#x}, grow {:#x}, label lookup {:#x}",
+        s.menu_call, s.make_menu, s.props_slot, s.item_ctor, s.with_id, s.alloc, s.grow, s.i18n
     ))
+}
+
+/// [`analyse`], done once per process. Once the message menu's redirect is
+/// in, the code the analysis reads has changed, so the user and channel menus
+/// must reuse the first result rather than analyse again.
+pub fn site(image: &Image<'_>, hit: u32) -> Result<Site, String> {
+    static ANALYSED: std::sync::OnceLock<Site> = std::sync::OnceLock::new();
+    if let Some(s) = ANALYSED.get() {
+        return Ok(s.clone());
+    }
+    let s = analyse(image, hit)?;
+    Ok(ANALYSED.get_or_init(|| s).clone())
 }
 
 /// Finds and checks everything the redirect relies on, starting at the
@@ -165,6 +191,7 @@ pub fn analyse(image: &Image<'_>, hit: u32) -> Result<Site, String> {
         grow,
         menu_call,
         make_menu,
+        props_slot: find_props_slot(image, hit)?,
     })
 }
 
@@ -226,7 +253,7 @@ fn check_item_ctor(image: &Image<'_>, wrapper: u32) -> Result<u32, String> {
             }
             Code::Mov_rm64_r64
                 if ins.op1_register() == Register::RAX
-                    && ins.memory_displacement64() as i64 == ITEM_HANDLER_VTABLE =>
+                    && ins.memory_displacement64() as i64 == ITEM_HANDLER_VTABLE as i64 =>
             {
                 vtable = last_lea_rax
             }
@@ -240,7 +267,7 @@ fn check_item_ctor(image: &Image<'_>, wrapper: u32) -> Result<u32, String> {
         return Err(format!("the item constructor stores tag {tag:?}, not 2"));
     }
     let vtable = vtable.ok_or("no click handler vtable at +0x18")?;
-    check_vtable(image, vtable, CLOSURE_SIZE, CLOSURE_ALIGN)?;
+    check_vtable(image, vtable, CLOSURE_SIZE as u64, CLOSURE_ALIGN as u64)?;
     Ok(ctor)
 }
 
@@ -277,6 +304,62 @@ fn find_menu_call(image: &Image<'_>, hit: u32, groups: i64) -> Result<(u32, u32)
     }
 }
 
+/// The menu function's second argument is its props. The prologue saves it
+/// with `mov [rbp+slot],rdx`; later the function loads it back and reads the
+/// two IDs.
+fn find_props_slot(image: &Image<'_>, hit: u32) -> Result<i64, String> {
+    let (start, end) = image
+        .function_containing(hit)
+        .ok_or("the menu isn't a known function")?;
+    let code = image
+        .read(start, (end - start) as usize)
+        .ok_or("menu function runs off the image")?;
+    let mut d = Decoder::with_ip(64, code, start as u64, DecoderOptions::NONE);
+    let mut slot = None;
+    let mut n = 0usize;
+    while d.can_decode() && n < 48 && slot.is_none() {
+        let ins = d.decode();
+        n += 1;
+        if ins.code() == Code::Mov_rm64_r64 && ins.op1_register() == Register::RDX {
+            slot = rbp_disp(&ins, 0);
+        }
+    }
+    let slot = slot.ok_or("the menu function doesn't save its props")?;
+
+    // mov rX,[rbp+slot], then reads of [rX+channel] and [rX+message] soon after.
+    let mut loaded: Option<(Register, usize)> = None;
+    let (mut channel, mut message) = (false, false);
+    while d.can_decode() && !(channel && message) {
+        let ins = d.decode();
+        n += 1;
+        if ins.code() == Code::Mov_r64_rm64 && rbp_disp(&ins, 1) == Some(slot) {
+            loaded = Some((ins.op0_register(), n));
+            continue;
+        }
+        let Some((reg, at)) = loaded else { continue };
+        if n - at > 16 {
+            loaded = None;
+            continue;
+        }
+        if ins.code() == Code::Mov_r64_rm64
+            && ins.memory_base() == reg
+            && ins.memory_index() == Register::None
+        {
+            match ins.memory_displacement64() as i64 {
+                PROPS_CHANNEL_ID => channel = true,
+                PROPS_MESSAGE_ID => message = true,
+                _ => {}
+            }
+        }
+    }
+    if !(channel && message) {
+        return Err(format!(
+            "the menu doesn't read its props' IDs at {PROPS_CHANNEL_ID:#x} and {PROPS_MESSAGE_ID:#x}"
+        ));
+    }
+    Ok(slot)
+}
+
 fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
     if !ctx.settings.message_menu.enabled {
         return Ok(Applied::Skipped("off".into()));
@@ -284,12 +367,33 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
     if ctx.helper_process {
         return Ok(Applied::Skipped("helper process".into()));
     }
-    let site = analyse(ctx.image, ctx.addresses["google-item"].rva)?;
+    let site = site(ctx.image, ctx.addresses["google-item"].rva)?;
     install(ctx.image, &site)?;
+    crate::context_menu::add_probe_item(ashcord_ui::menu::Menu::Message);
+    if ctx.settings.message_menu.ashcord_item {
+        ashcord_ui::menu::add(ASHCORD_ITEM, |_| open_ashcord());
+    }
     Ok(Applied::Done(format!(
-        "Ashcord item in the message menu (call at {:#x})",
+        "mod items in the message menu (call at {:#x})",
         site.menu_call
     )))
+}
+
+/// The command palette if the overlay is up, else the settings window.
+fn open_ashcord() {
+    #[cfg(windows)]
+    {
+        let ui = ashcord_ui::ui();
+        if ui.is_connected() {
+            log::info!("message-menu: opening the command palette");
+            ui.open_palette();
+            return;
+        }
+    }
+    log::info!("message-menu: no overlay, opening Ashcord Settings");
+    if let Err(e) = crate::companion::spawn("--settings") {
+        log::warn!("message-menu: {e}");
+    }
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
@@ -305,31 +409,16 @@ fn install(_: &Image<'_>, _: &Site) -> Result<(), String> {
 #[cfg(all(windows, target_arch = "x86_64"))]
 mod win {
     use std::sync::OnceLock;
-    use std::sync::atomic::AtomicU64;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     use ashcord_patch::Image;
     use ashcord_patch::hook::CallRedirect;
+    use ashcord_ui::menu::{Menu, Target};
 
-    use super::{
-        CLOSURE_SIZE, GROUP_SIZE, ITEM_HANDLER_VTABLE, ITEM_ID, ITEM_SIZE, LABEL, LABEL_KEY, Site,
-    };
-    use crate::phoenix::{Buf, ClickVTable, Fallback, RawVec, Translate, debounce};
+    use super::{PROPS_CHANNEL_ID, PROPS_MESSAGE, PROPS_MESSAGE_ID, Site};
+    use crate::context_menu::{Grow, Kit, push_group};
+    use crate::phoenix::RawVec;
 
-    type Alloc = unsafe extern "system" fn(size: usize, align: usize) -> *mut u8;
-    type ItemCtor = unsafe extern "system" fn(
-        out: *mut u8,
-        label: *mut u8,
-        flag: usize,
-        unused: usize,
-        closure: *const u8,
-    ) -> *mut u8;
-    type WithId = unsafe extern "system" fn(
-        out: *mut u8,
-        item: *mut u8,
-        id: *const u8,
-        len: usize,
-    ) -> *mut u8;
-    type Grow = unsafe extern "system" fn(list: *mut RawVec);
     type MakeMenu = unsafe extern "system" fn(
         out: *mut u8,
         groups: *mut RawVec,
@@ -338,33 +427,37 @@ mod win {
     ) -> *mut u8;
 
     struct Live {
-        alloc: Alloc,
-        translate: Translate,
-        item_ctor: ItemCtor,
-        with_id: WithId,
+        kit: Kit,
         grow: Grow,
         make_menu: MakeMenu,
+        props_slot: isize,
+        probe: bool,
     }
 
     static LIVE: OnceLock<Live> = OnceLock::new();
     static REDIRECT: OnceLock<CallRedirect> = OnceLock::new();
-    static VTABLE: ClickVTable = ClickVTable::new(CLOSURE_SIZE as usize, on_click);
-    static LAST_CLICK: AtomicU64 = AtomicU64::new(0);
+    /// The menu function's `rbp`, recorded by [`thunk`] on Discord's UI thread
+    /// just before [`make_menu`] runs on the same thread.
+    static FRAME: AtomicUsize = AtomicUsize::new(0);
 
     pub fn install(image: &Image<'_>, site: &Site) -> Result<(), String> {
         if REDIRECT.get().is_some() {
             return Ok(());
         }
         let f = |rva: u32| image.va(rva);
-        let live = unsafe {
-            Live {
-                alloc: std::mem::transmute::<usize, Alloc>(f(site.alloc)),
-                translate: std::mem::transmute::<usize, Translate>(f(site.i18n)),
-                item_ctor: std::mem::transmute::<usize, ItemCtor>(f(site.item_ctor)),
-                with_id: std::mem::transmute::<usize, WithId>(f(site.with_id)),
-                grow: std::mem::transmute::<usize, Grow>(f(site.grow)),
-                make_menu: std::mem::transmute::<usize, MakeMenu>(f(site.make_menu)),
-            }
+        let live = Live {
+            kit: unsafe {
+                Kit::at(
+                    f(site.alloc),
+                    f(site.i18n),
+                    f(site.item_ctor),
+                    f(site.with_id),
+                )
+            },
+            grow: unsafe { std::mem::transmute::<usize, Grow>(f(site.grow)) },
+            make_menu: unsafe { std::mem::transmute::<usize, MakeMenu>(f(site.make_menu)) },
+            props_slot: site.props_slot as isize,
+            probe: std::env::var("ASHCORD_PROBE").is_ok_and(|v| v.contains("menu")),
         };
         if LIVE.set(live).is_err() {
             return Ok(());
@@ -372,7 +465,7 @@ mod win {
         let redirect = unsafe {
             CallRedirect::install(
                 f(site.menu_call) as *const u8,
-                make_menu as *const () as *const u8,
+                thunk as *const () as *const u8,
             )
         }
         .map_err(|e| e.to_string())?;
@@ -384,6 +477,18 @@ mod win {
         Ok(())
     }
 
+    /// Records the caller's frame, then continues into [`make_menu`] with the
+    /// arguments and stack untouched.
+    #[unsafe(naked)]
+    unsafe extern "system" fn thunk() {
+        core::arch::naked_asm!(
+            "mov qword ptr [rip + {frame}], rbp",
+            "jmp {detour}",
+            frame = sym FRAME,
+            detour = sym make_menu,
+        )
+    }
+
     /// Stands in for the function that makes the message menu from its groups.
     unsafe extern "system" fn make_menu(
         out: *mut u8,
@@ -392,84 +497,72 @@ mod win {
         r9: usize,
     ) -> *mut u8 {
         let live = LIVE.get().expect("installed before redirecting");
+        let frame = FRAME.swap(0, Ordering::Relaxed);
         let pushed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
-            push_ashcord_group(live, groups)
+            add_items(live, frame, groups)
         }));
         if pushed.is_err() {
-            log::error!("message-menu: building the Ashcord item panicked");
+            log::error!("message-menu: building the items panicked");
         }
         unsafe { (live.make_menu)(out, groups, r8, r9) }
     }
 
-    unsafe fn push_ashcord_group(live: &Live, groups: *mut RawVec) {
-        let fallback = Fallback::new(LABEL);
-        let mut label = Buf::<32>::new();
-        // Discord's constructor boxes a copy of these bytes. Ashcord's handler
-        // never reads them, and dropping them does nothing.
-        let closure = Buf::<{ CLOSURE_SIZE as usize }>::new();
-        let mut item = Buf::<{ ITEM_SIZE as usize }>::new();
-        let mut with_id = Buf::<{ ITEM_SIZE as usize }>::new();
-        unsafe {
-            (live.translate)(
-                label.ptr(),
-                LABEL_KEY.as_ptr(),
-                LABEL_KEY.len(),
-                0,
-                &fallback,
-            );
-            (live.item_ctor)(item.ptr(), label.ptr(), 0, 0, closure.0.as_ptr());
-            let slot = item.ptr().add(ITEM_HANDLER_VTABLE as usize) as *mut *const ClickVTable;
-            slot.write_unaligned(&VTABLE);
-            (live.with_id)(with_id.ptr(), item.ptr(), ITEM_ID.as_ptr(), ITEM_ID.len());
-
-            let boxed = (live.alloc)(ITEM_SIZE as usize, 8);
-            if boxed.is_null() {
-                // Out of memory: the item is lost, the menu still opens.
-                return;
-            }
-            std::ptr::copy_nonoverlapping(with_id.0.as_ptr(), boxed, ITEM_SIZE as usize);
-            let group = RawVec {
-                cap: 1,
-                ptr: boxed,
-                len: 1,
-            };
-            if (*groups).len == (*groups).cap {
-                (live.grow)(groups);
-            }
-            let at = (*groups).ptr.add((*groups).len * GROUP_SIZE as usize) as *mut RawVec;
-            at.write_unaligned(group);
-            (*groups).len += 1;
-        }
-    }
-
-    unsafe extern "system" fn on_click(_: *const u8, _: usize, _: usize, _: usize) {
-        if !debounce(&LAST_CLICK) {
+    unsafe fn add_items(live: &Live, frame: usize, groups: *mut RawVec) {
+        if frame == 0 {
             return;
         }
-        let _ = std::thread::Builder::new()
-            .name("ashcord-message-menu".into())
-            .spawn(|| {
-                let ui = ashcord_ui::ui();
-                if ui.is_connected() {
-                    ui.open_palette();
-                } else if let Err(e) = crate::companion::spawn("--settings") {
-                    log::warn!("message-menu: {e}");
-                }
-            });
+        let props = unsafe { *((frame as isize + live.props_slot) as *const *const u8) };
+        if props.is_null() {
+            return;
+        }
+        let word = |at: i64| unsafe { (props.offset(at as isize) as *const u64).read_unaligned() };
+        if live.probe {
+            unsafe { probe(props) };
+        }
+        let target = Target::Message {
+            channel_id: word(PROPS_CHANNEL_ID),
+            message_id: word(PROPS_MESSAGE_ID),
+        };
+        unsafe { push_group(&live.kit, live.grow, groups, Menu::Message, target) };
+    }
+
+    /// Logs the props' words that look like Discord IDs, with the time each
+    /// encodes, and the same for the boxed message. Only IDs: no text. For
+    /// settling the props layout on a new build (`ASHCORD_PROBE=menu`).
+    unsafe fn probe(props: *const u8) {
+        let ids = |base: *const u8, words: usize| -> String {
+            (0..words)
+                .filter_map(|i| {
+                    let v = unsafe { (base.add(i * 8) as *const u64).read_unaligned() };
+                    crate::phoenix::snowflake_time(v).map(|t| format!("+{:#x}={v} ({t})", i * 8))
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        log::info!("message-menu probe: props {}", ids(props, 0xd0 / 8));
+        let message = unsafe { *(props.offset(PROPS_MESSAGE as isize) as *const *const u8) };
+        if !message.is_null() {
+            log::info!("message-menu probe: message {}", ids(message, 0x2b0 / 8));
+        }
     }
 }
 
 pub static SETTINGS: Section = Section {
     table: "message_menu",
-    title: "Message menu entry",
-    about: "Adds an Ashcord item to the menu you get when you right-click a message. \
-            It opens Ashcord's command palette. Experimental: it changes one \
-            instruction in Discord, so it only runs on Discord builds it was \
-            checked against.",
+    title: "Message menu items",
+    about: "Lets mods add items to the menu you get when you right-click a \
+            message, and adds an \"Ashcord\" item that opens the command \
+            palette. Experimental: it changes one instruction in Discord, so it \
+            only runs on Discord builds it was checked against.",
     page: page::GENERAL,
     switch: Some("enabled"),
     link: None,
-    fields: &[],
+    fields: &[Field {
+        key: "ashcord_item",
+        label: "Show the Ashcord item",
+        help: "Opens the command palette.",
+        kind: Kind::Toggle,
+    }],
 };
 
 #[cfg(test)]
@@ -489,6 +582,9 @@ mod tests {
         };
         let image = Image::parse_file(&file).unwrap();
         let summary = verify(&image).unwrap();
-        assert!(summary.contains("menu made at 0x60f3885"), "{summary}");
+        assert!(
+            summary.contains("menu made at 0x60f3885 by 0x8c1a3e3; props at rbp+0x10f0;"),
+            "{summary}"
+        );
     }
 }

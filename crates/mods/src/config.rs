@@ -116,8 +116,20 @@ enabled = false
 enabled = false
 
 [message_menu]
-# Add an Ashcord item to the message context menu. It opens the command
-# palette. Experimental: it changes one instruction in Discord.
+# Let mods add items to the message context menu. Experimental: it changes
+# one instruction in Discord.
+enabled = false
+# Also add an "Ashcord" item that opens the command palette.
+ashcord_item = true
+
+[user_menu]
+# Let mods add items to the user context menu. Experimental: it changes two
+# instructions in Discord.
+enabled = false
+
+[channel_menu]
+# Let mods add items to the channel list's context menu. Experimental: it
+# changes one instruction in Discord.
 enabled = false
 
 [rich_presence]
@@ -172,7 +184,9 @@ pub struct Settings {
     pub badge: BadgeSettings,
     pub no_f1: Toggle,
     pub settings_entry: Toggle,
-    pub message_menu: Toggle,
+    pub message_menu: MessageMenuSettings,
+    pub user_menu: Toggle,
+    pub channel_menu: Toggle,
     pub rich_presence: RichPresenceSettings,
 }
 
@@ -196,7 +210,9 @@ impl Default for Settings {
             badge: BadgeSettings::default(),
             no_f1: Toggle::default(),
             settings_entry: Toggle::default(),
-            message_menu: Toggle::default(),
+            message_menu: MessageMenuSettings::default(),
+            user_menu: Toggle::default(),
+            channel_menu: Toggle::default(),
             rich_presence: RichPresenceSettings::default(),
         }
     }
@@ -207,6 +223,23 @@ impl Default for Settings {
 #[serde(default)]
 pub struct Toggle {
     pub enabled: bool,
+}
+
+/// The message menu hook, and whether it adds Ashcord's own item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct MessageMenuSettings {
+    pub enabled: bool,
+    pub ashcord_item: bool,
+}
+
+impl Default for MessageMenuSettings {
+    fn default() -> Self {
+        MessageMenuSettings {
+            enabled: false,
+            ashcord_item: true,
+        }
+    }
 }
 
 /// Ashcord's own features. On by default.

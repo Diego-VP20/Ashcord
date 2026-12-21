@@ -13,8 +13,10 @@
 
 pub mod badge;
 pub mod catalogue;
+pub mod channel_menu;
 pub mod companion;
 pub mod config;
+pub mod context_menu;
 pub mod data;
 pub mod hooks;
 pub mod idle;
@@ -35,5 +37,6 @@ pub mod theme;
 pub mod time;
 pub mod tray_menu;
 pub mod updates;
+pub mod user_menu;
 
 pub use catalogue::{Applied, ApplyCtx, KNOWN_BUILDS, ModPatch, PATCHES};

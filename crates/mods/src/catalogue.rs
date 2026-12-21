@@ -8,14 +8,25 @@ use ashcord_ui::settings::Section;
 use crate::config::Settings;
 use crate::state::State;
 use crate::{
-    badge, idle, links, message_menu, no_f1, notrack, overlay, relaunch, rpc, settings_entry,
-    silent_typing, theme, tray_menu, updates,
+    badge, channel_menu, idle, links, message_menu, no_f1, notrack, overlay, relaunch, rpc,
+    settings_entry, silent_typing, theme, tray_menu, updates, user_menu,
 };
 
 /// Client builds the whole catalogue has been verified against with
 /// `ashcord-check`. On any other build Ashcord runs unmodded unless the user
 /// opts in to `unknown_build = "try"`.
 pub const KNOWN_BUILDS: &[u32] = &[101652, 101989];
+
+/// Builds the code-hook mods (`settings-entry`, `message-menu`, ...) were
+/// checked against, with `ashcord-check` and in a running client. They change
+/// Discord's own code, so they never run anywhere else, even with
+/// `unknown_build = "try"`. See `docs/updating.md`.
+pub const HOOK_BUILDS: &[u32] = &[101989];
+
+/// `true` for the patches that change Discord's own code.
+pub fn is_hook(info: &PatchInfo) -> bool {
+    info.support == ashcord_patch::Support::Builds(HOOK_BUILDS)
+}
 
 pub fn is_known(build: Option<Build>) -> bool {
     build.is_some_and(|b| KNOWN_BUILDS.contains(&b.number))
@@ -79,6 +90,8 @@ pub static PATCHES: &[&ModPatch] = &[
     &overlay::PATCH,
     &settings_entry::PATCH,
     &message_menu::PATCH,
+    &user_menu::PATCH,
+    &channel_menu::PATCH,
     &updates::PATCH,
     // ClientTheme before the theme file, so the theme file wins.
     &theme::client::PATCH,
