@@ -432,12 +432,36 @@ Some plugins need one answer changed, not a screen drawn.
   3.0. So NoMosaic needs a replacement for `fn 0xe06e527` that calls it
   with a count of 1 per image and fixes each cell's index, in an outer `Vec`
   from Discord's allocator.
-- **Quick reactions (MoreQuickReactions, parked).** The hover bar's quick
+- **Quick reactions (MoreQuickReactions).** The hover bar's quick
   reactions reach the props filler (`fn 0x7ee2499`, from `fn 0x7f86b50`) as
   a stored slice at `+0x60` of a per-channel state struct, three items of
   0x50 bytes, so the "top three" is picked where that state is filled. The
   bar's type is `message_view::hover_bar::quick::HoverQuickReactions`
   (`TypeId` at `0x17144dd8`, used in four functions).
+
+  Built since. The list is chosen in `fn 0xe87f2bb`
+  (`composer_shortcodes.rs`):
+  - It takes your most used emojis (`fn 0xe87edf1`).
+  - Below 3 of them (`cmp rax, 3` at `0xe87f351`), it tops them up with
+    "100", "laughing" and "sparkling_heart".
+  - Then `take(3)` (`mov qword [rdx+20h], 3` at `0xe87f449`) collects in
+    place (`fn 0xfbafc34`).
+
+  The selector's chain is `fn 0x7eba410` → `fn 0x81a7be6` → `fn 0xe87f2bb`.
+  `fn 0x809146c` then maps the items into the 0x50-byte slice, and every
+  later step is sized by its length.
+
+  The function has one other caller, `fn 0x64e6487`, a per-message context
+  builder; I don't know what it shows.
+- **Super reactions (SuperReactionTweaks).** Before playing a super
+  reaction, `fn 0x305d8b9` (`chat\burst.rs`) counts the tracked effects for
+  the same message and kind (`fn 0x2fcfbc1`). It plays only while that
+  count is at most 4 (`cmp rax, 4; jbe` at `0x305d9c7`).
+
+  "Super react by default" isn't found yet. The picker's burst toggle props
+  are an `Option` at picker state `+0x260`, built by `fn 0xe8f2176`, with
+  the checked byte at `+0x70`. Next: trace where `+0x260` is first written
+  when the picker opens.
 - **Typing dots (NoTypingAnimation).** The chat's dots are
   "typing-dots" in TypingUsers (`fn 0x632b96a`); mana's painter is
   `fn 0xb39f920`, which the avatar status code calls (`fn 0xb2527f0`, twice;

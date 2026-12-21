@@ -144,6 +144,16 @@ enabled = false
 # The "is typing" dots stand still.
 enabled = false
 
+[more_quick_reactions]
+# More quick reactions in the message hover bar.
+enabled = false
+count = 5
+
+[super_reaction_tweaks]
+# How many super reactions play at once on a message (0 = no limit).
+enabled = false
+limit = 20
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false
