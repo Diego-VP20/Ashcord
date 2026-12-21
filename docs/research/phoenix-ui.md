@@ -388,6 +388,12 @@ Some plugins need one answer changed, not a screen drawn.
   set-volume functions (`fn 0xc5f6080` and its stream twin) clamp to `200.0`
   before the engine. VolumeBooster points those loads at bigger constants.
   The checker's `--refs` misses SSE loads like these: grep `--disasm` output.
+- **Loading tips.** The "Connecting" screen (`fn 0x8759902`, "connecting-tip")
+  asks `fn 0x8802e34(out, number)` for its tip on every frame: a jump table over
+  about 60 tips, most ending in the shared tail that translates the tip into
+  `out+8` and sets the tag at `out` to 0. Keybind tips take arguments and go
+  through `fn 0xb381d70` instead. LoadingQuotes hooks the function and answers
+  through the same translation lookup with an unknown key.
 - **Profile roles.** The popout (`fn 0x116bc43`) lays out roles with
   `fn 0x8f7e51d(out, roles, len, .., width, expanded)` and passes the section
   (`fn 0x116921c`, then `fn 0x916d4b6`, "pb-roles-list") a toggle mode: 2 (none)

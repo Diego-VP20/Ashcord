@@ -81,6 +81,13 @@ enabled = false
 # Masked links open without the "Leaving Discord" warning.
 enabled = false
 
+[loading_quotes]
+# Your own lines on the loading screen. quotes: separated by |, empty for
+# Ashcord's own; keep_tips: Discord's tips about half the time.
+enabled = false
+quotes = ""
+keep_tips = false
+
 [always_expand_roles]
 # Profile popouts list every role, with no "View N more".
 enabled = false

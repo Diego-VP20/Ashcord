@@ -100,6 +100,7 @@ working copy first. Then check:
 | `server-menu` | With `ASHCORD_PROBE=menu`, right-clicking a server in the server list shows "Ashcord probe" at the end, after a separator. Clicking it shows the server's ID; check it against Copy Server ID. Try a hub too if you're in one: the builder has two paths. |
 | `dont-round-timestamps` | A message with `<t:…:R>` for a time 1 year and 7 months ago reads "1 year ago" with the plugin on and "2 years ago" with it off. |
 | `always-expand-roles` | Click someone with more roles than fit in their popout: every role shows, with no "View N more" or "Collapse Roles". |
+| `loading-quotes` | Start Discord while offline, or with a slow connection, so the "Connecting" screen stays up: it shows one of your lines, and the same one until it connects. |
 
 The log (`ashcord.log`) has a line per hook, either what it did or why it
 didn't.

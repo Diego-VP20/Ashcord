@@ -43,6 +43,7 @@ pub mod ignore_calls;
 pub mod ilovespam;
 pub mod keyword_notify;
 pub mod links;
+pub mod loading_quotes;
 pub mod message_latency;
 pub mod message_logger;
 pub mod message_menu;
