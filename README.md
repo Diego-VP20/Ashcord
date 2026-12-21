@@ -45,8 +45,8 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 🎨 **Themes** | Recolour any of Discord's ~750 colour tokens with a small TOML file. [Theme guide →](docs/themes.md) | ✅ |
 | 🖌️ **ClientTheme** | Tint all of Discord's backgrounds with one colour of your choice. | 🧪 |
 | **Messages** | | |
-| 🗑️ **MessageLogger** | Deleted messages stay where they were, marked as deleted; edited ones keep what they said before. In memory only. | 🧪 |
-| 🚫 **NoBlockedMessages** | New messages from people you blocked (or ignored) don't show up at all. | 🧪 |
+| 🗑️ **MessageLogger** | Deleted messages stay where they were, marked as deleted; edited ones keep what they said before. Also messages loaded from history. In memory only. | 🧪 |
+| 🚫 **NoBlockedMessages** | Messages from people you blocked (or ignored) don't show up at all, not even as "N blocked messages". | 🧪 |
 | ⌨️ **NoBlockedTyping** | People you blocked (or ignored) never show as typing. | 🧪 |
 | 🙈 **BlockKeywords** | New messages that say one of your words don't show up. | 🧪 |
 | 🥫 **iLoveSpam** | Messages and friend requests Discord marks as likely spam show like any other. | 🧪 |
@@ -129,6 +129,9 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | ⭐ **BetterGifPicker** | The GIF picker opens on your favourites. | 🧪 |
 | 🖼️ **GifPaste** | Clicking a GIF puts its link in the message box. | 🧪 |
 | 🏷️ **StickerPaste** | Picking a sticker adds it to your message instead of sending it. | 🧪 |
+| 🗂️ **OverrideForumDefaults** | Forums open with the layout and sort you choose. | 🧪 |
+| ⌨️ **TypingTweaks** | "A, B and 3 others are typing" instead of "Several people". | 🧪 |
+| 🌈 **IrcColors** | Names get a colour made from the user's ID. | 🧪 |
 | 💬 **LoadingQuotes** | Your own lines on the "Connecting" screen instead of Discord's tips. | 🧪 |
 | 🖼️ **USRBG** | "Open USRBG Banner" in a user's menu, from the community banner list. | 🧪 |
 | 🎖️ **GlobalBadges** | "View Badges" in a user's menu: their badges from Vencord, BetterDiscord, Aliucord and other mods. | 🧪 |

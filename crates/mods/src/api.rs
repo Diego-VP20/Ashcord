@@ -122,6 +122,7 @@ pub struct Context<'a> {
     sends: usize,
     opens: usize,
     menus: usize,
+    loaded: usize,
     skipped: Option<String>,
 }
 
@@ -169,6 +170,16 @@ impl Context<'_> {
         crate::gateway::on(events, handler);
     }
 
+    /// Calls `handler` with each message Discord loads from history, as
+    /// JSON. It may return a new message for Discord to use instead.
+    pub fn on_loaded_message(
+        &mut self,
+        handler: impl Fn(&str) -> Option<String> + Send + Sync + 'static,
+    ) {
+        self.loaded += 1;
+        crate::history::on(handler);
+    }
+
     /// Calls `handler` with each message you send, as JSON, just before
     /// Discord sends it. It returns whether it changed anything.
     pub fn on_send(
@@ -207,6 +218,9 @@ impl Context<'_> {
         if self.sends > 0 {
             parts.push("sent messages".to_owned());
         }
+        if self.loaded > 0 {
+            parts.push("loaded messages".to_owned());
+        }
         if self.opens > 0 {
             parts.push("opened links".to_owned());
         }
@@ -243,6 +257,7 @@ pub fn run(plugin: &Plugin, ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
         sends: 0,
         opens: 0,
         menus: 0,
+        loaded: 0,
         skipped: None,
     };
     catch_unwind(AssertUnwindSafe(|| (plugin.start)(&mut c)))
@@ -281,6 +296,7 @@ mod tests {
             sends: 1,
             opens: 0,
             menus: 2,
+            loaded: 0,
             skipped: None,
         };
         assert_eq!(

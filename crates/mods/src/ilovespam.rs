@@ -1,7 +1,8 @@
 //! iLoveSpam: messages and friend requests from accounts Discord thinks are
 //! spammers show like any other.
 //!
-//! Built on [`gateway`](crate::gateway): Discord marks such accounts with a
+//! Built on [`gateway`](crate::gateway) and [`history`](crate::history):
+//! Discord marks such accounts with a
 //! flag in their public flags, and such friend requests with
 //! `is_spam_request`. Both are cleared before the client reads them.
 
@@ -50,6 +51,10 @@ fn start(ctx: &mut Context<'_>) {
         ],
         handle,
     );
+    // Messages loaded from history carry the same flag, and the chat folds
+    // them whatever their source said.
+    ctx.on_loaded_message(unmark_author);
+    crate::message_groups::unfold(crate::message_groups::SPAM);
 }
 
 fn handle(d: &Dispatch<'_>) -> Verdict {

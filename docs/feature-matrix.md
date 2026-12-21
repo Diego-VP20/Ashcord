@@ -37,12 +37,12 @@ network traffic, so how a plugin can be built depends on where its data is:
 | CustomRPC | |
 | FixEmbeds | X, TikTok, Reddit, Bluesky and your own sites. |
 | FriendsSince | From a friend's menu. |
-| iLoveSpam | Live messages and friend requests; history needs REST. |
+| iLoveSpam | Live and loaded messages, and friend requests. |
 | IgnoreCalls | |
 | KeywordNotify | |
 | MessageLatency | A notification when your own message was slow; markers on others' messages need UI. |
-| MessageLogger | Live messages, in memory. |
-| NoBlockedMessages | Live messages; history needs REST. |
+| MessageLogger | Live messages and, by default, ones loaded from history; in memory. A message edited before it was loaded keeps only its current text. |
+| NoBlockedMessages | Live and loaded messages, without the "N blocked messages" row. |
 | NoF1 | |
 | NoReplyMention | |
 | NoSystemBadge | |
@@ -88,6 +88,9 @@ network traffic, so how a plugin can be built depends on where its data is:
 | HideComposerButtons | Hide the gift, GIF, sticker or apps button from the message box: their registration is skipped. From PhoeCord's list. |
 | MutedServersActivityBadge | Muted servers still show their activity badge (a stream, an event): the badge builder's "muted, leave it empty" test is dropped. Unread dots stay muted. |
 | UnlockedAvatarZoom | The "Image scale" slider in the avatar and banner crop goes past 2x (a setting, up to 20x): the slider's range is one immediate. |
+| OverrideForumDefaults | Forums open with the layout and sort you choose; the forum view's two default getters return it. Your picks in a forum still win. |
+| TypingTweaks | With four or more typing, the line names two and counts the rest ("A, B and 3 others are typing"), through Discord's three-name template. |
+| IrcColors | Names in chat get a colour made from the user's ID; role colours stay unless overridden (a setting). Lightness is a setting. |
 | NoOnboardingDelay | Onboarding's welcome screen moves on without Discord's three-second wait (a setting, 0 to 3 s). |
 | ColorSighted | Statuses are plain coloured dots: idle, do not disturb, offline and streaming take online's shape in both the animated and the static indicator. The mobile phone stays. |
 | BetterGifPicker | The GIF picker opens on Favorites: its first page byte starts at 4 instead of 0. |
@@ -111,9 +114,8 @@ themes, the update pause, keep-on-restart and the unknown-build safety net.
 
 ## Planned: needs a REST hook
 
-FakeProfileThemes, GifProviderSwitcher, ImplicitRelationships,
-OverrideForumDefaults, ShowConnections, and the history half
-of iLoveSpam, NoBlockedMessages and MessageLogger.
+FakeProfileThemes, GifProviderSwitcher, ImplicitRelationships and
+ShowConnections.
 
 ## Planned: needs a third-party service
 
@@ -127,14 +129,13 @@ AccountPanelServerProfile, AddAttachments, BetterRoleContext, BetterSearch,
 BetterUploadButton, BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW,
 DirectFileDownload, ExpressionManager, FavoriteEmojiFirst, ForceOwnerCrown,
 FullSearchContext, GreetStickerPicker, HideMedia, ImageFilename, ImageLink,
-ImageZoom, IrcColors, JumpToTop, MemberCount, MentionAvatars,
-MessageClickActions, NoUnblockToJump, oneko, PermissionsViewer,
-PictureInPicture, PreviewMessage, QuickMention, QuickReply, RadialStatus,
-ReplyTimestamp, RevealAllSpoilers, RoleColorEverywhere,
-ServerListIndicators, ShikiCodeblocks, ShowMeYourName, ShowTimeoutDuration,
-SortFriendRequests, SpotifyControls, StreamerModeOnStream, TypingIndicator,
-TypingTweaks, UserMessagesPronouns, VoiceChatDoubleClick, VoiceMessages,
-WhoReacted.
+ImageZoom, JumpToTop, MemberCount, MentionAvatars, MessageClickActions,
+NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture,
+PreviewMessage, QuickMention, QuickReply, RadialStatus, ReplyTimestamp,
+RevealAllSpoilers, RoleColorEverywhere, ServerListIndicators,
+ShikiCodeblocks, ShowMeYourName, ShowTimeoutDuration, SortFriendRequests,
+SpotifyControls, StreamerModeOnStream, TypingIndicator,
+UserMessagesPronouns, VoiceChatDoubleClick, VoiceMessages, WhoReacted.
 
 Each needs Discord's drawing code for that screen found by signature and
 tried in a running client, so they come a few at a time, most-wanted first.

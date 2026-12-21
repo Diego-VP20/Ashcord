@@ -1,12 +1,13 @@
 //! MessageLogger: deleted messages stay, marked as deleted, and edited
 //! messages keep what they said before.
 //!
-//! Built on [`gateway`](crate::gateway). Messages are remembered as they
-//! arrive (`MESSAGE_CREATE`). When one is deleted, the delete becomes an
+//! Built on [`gateway`](crate::gateway) and [`history`](crate::history).
+//! Messages are remembered as they arrive (`MESSAGE_CREATE`) and, if chosen,
+//! as Discord loads them from history. When one is deleted, the delete becomes an
 //! update that leaves the message in place with a line under it saying it
 //! was deleted. When one is edited, the earlier text goes in a line under
-//! the new one. Only messages that arrived while Discord was running can be
-//! kept: one loaded from history is deleted as usual.
+//! the new one. A message edited before
+//! it was seen keeps only its current text.
 //!
 //! Everything stays on this PC, in memory, and is gone when Discord quits.
 
@@ -37,8 +38,8 @@ pub static SETTINGS: Section = Section {
     table: TABLE,
     title: "MessageLogger",
     about: "Deleted messages stay where they were, marked as deleted, and edited messages keep \
-            what they said before. Only messages that arrived while Discord was open; nothing \
-            leaves this PC or outlives Discord.",
+            what they said before. Only messages seen while Discord was open; nothing leaves \
+            this PC or outlives Discord.",
     page: page::MESSAGES,
     switch: Some("enabled"),
     link: None,
@@ -47,6 +48,12 @@ pub static SETTINGS: Section = Section {
             key: "log_edits",
             label: "Keep what edited messages said",
             help: "",
+            kind: Kind::Toggle,
+        },
+        Field {
+            key: "history",
+            label: "Also messages loaded from history",
+            help: "Messages you scroll back to, not only ones that arrive while Discord is open.",
             kind: Kind::Toggle,
         },
         Field {
@@ -88,6 +95,9 @@ fn start(ctx: &mut Context<'_>) {
         ],
         handle,
     );
+    if ctx.flag("history") {
+        ctx.on_loaded_message(loaded);
+    }
 }
 
 fn handle(d: &Dispatch<'_>) -> Verdict {
@@ -95,6 +105,16 @@ fn handle(d: &Dispatch<'_>) -> Verdict {
     let mut log = LOG.lock().unwrap_or_else(|e| e.into_inner());
     let is_me = |id: &str| crate::people::is_me(id);
     log.handle(d, options, &is_me)
+}
+
+/// A message loaded from history: remembered, never changed.
+fn loaded(text: &str) -> Option<String> {
+    let options = *OPTIONS.get().expect("registered with options");
+    if let Ok(Value::Object(m)) = serde_json::from_str::<Value>(text) {
+        let mut log = LOG.lock().unwrap_or_else(|e| e.into_inner());
+        log.keep(m, text.len(), options, &|id| crate::people::is_me(id));
+    }
+    None
 }
 
 static LOG: Mutex<Log> = Mutex::new(Log::new());
@@ -132,11 +152,7 @@ impl Log {
         match d.t {
             "MESSAGE_CREATE" => {
                 if let Ok(Value::Object(m)) = serde_json::from_str::<Value>(d.d) {
-                    let author = author_of(&m);
-                    let bot = m["author"]["bot"].as_bool().unwrap_or(false);
-                    if !(o.ignore_bots && bot) && !(o.ignore_self && is_me(&author)) {
-                        self.remember(m, d.d.len());
-                    }
+                    self.keep(m, d.d.len(), o, is_me);
                 }
                 Verdict::Keep
             }
@@ -164,18 +180,38 @@ impl Log {
         self.messages.get_or_insert_with(HashMap::new)
     }
 
+    /// Remembers `message` unless the options leave its author out.
+    fn keep(
+        &mut self,
+        message: Map<String, Value>,
+        bytes: usize,
+        o: Options,
+        is_me: &dyn Fn(&str) -> bool,
+    ) {
+        let author = author_of(&message);
+        let bot = message["author"]["bot"].as_bool().unwrap_or(false);
+        if !(o.ignore_bots && bot) && !(o.ignore_self && is_me(&author)) {
+            self.remember(message, bytes);
+        }
+    }
+
+    /// Remembers `message`. One seen before (history is fetched again and
+    /// again) keeps its earlier versions.
     fn remember(&mut self, message: Map<String, Value>, bytes: usize) {
         let Some(id) = message.get("id").and_then(Value::as_str).map(str::to_owned) else {
             return;
         };
-        let kept = Kept {
-            message,
-            history: Vec::new(),
-            bytes,
-        };
-        if let Some(old) = self.map().insert(id.clone(), kept) {
-            self.bytes -= old.bytes;
+        if let Some(kept) = self.map().get_mut(&id) {
+            let old = std::mem::replace(&mut kept.bytes, bytes);
+            kept.message = message;
+            self.bytes -= old;
         } else {
+            let kept = Kept {
+                message,
+                history: Vec::new(),
+                bytes,
+            };
+            self.map().insert(id.clone(), kept);
             self.order.push_back(id);
         }
         self.bytes += bytes;
@@ -357,6 +393,23 @@ mod tests {
         assert_eq!(content(&v), "hello there\n-# ✏️ was: hello");
         let v = log.handle(&dispatch("MESSAGE_DELETE", r#"{"id":"10"}"#), ON, &nobody);
         assert_eq!(content(&v), "hello there\n-# ✏️ was: hello\n-# 🗑️ deleted");
+    }
+
+    #[test]
+    fn a_message_seen_again_keeps_its_edits() {
+        let mut log = Log::new();
+        log.handle(&dispatch("MESSAGE_CREATE", CREATE), ON, &nobody);
+        let edit = r#"{"id":"10","channel_id":"5","content":"hello there","author":{"id":"2"}}"#;
+        log.handle(&dispatch("MESSAGE_UPDATE", edit), ON, &nobody);
+        // History brings the message back, as it is now.
+        let Ok(Value::Object(m)) = serde_json::from_str::<Value>(edit) else {
+            unreachable!()
+        };
+        log.keep(m, edit.len(), ON, &nobody);
+        let v = log.handle(&dispatch("MESSAGE_DELETE", r#"{"id":"10"}"#), ON, &nobody);
+        assert_eq!(content(&v), "hello there\n-# ✏️ was: hello\n-# 🗑️ deleted");
+        let kept = log.map()["10"].bytes;
+        assert_eq!(log.bytes, kept);
     }
 
     #[test]

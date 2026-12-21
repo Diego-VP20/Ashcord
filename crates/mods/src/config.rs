@@ -225,6 +225,22 @@ enabled = false
 # Picking a sticker adds it to your message instead of sending it.
 enabled = false
 
+[override_forum_defaults]
+# Forum layout and sort: server, list or gallery; server, activity or created.
+enabled = false
+layout = "server"
+sort = "server"
+
+[typing_tweaks]
+# Name two typers and count the rest, instead of "Several people".
+enabled = false
+
+[irc_colors]
+# Names coloured by user ID. Lightness in percent: about 70 on dark themes.
+enabled = false
+lightness = 70
+over_roles = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false
@@ -305,10 +321,11 @@ enabled = false
 
 [message_logger]
 # Keep deleted messages, marked as deleted, and what edited messages said
-# before. Only messages that arrived while Discord was open; nothing leaves
-# this PC.
+# before. Only messages seen while Discord was open (with history, also ones
+# loaded as you scroll back); nothing leaves this PC.
 enabled = false
 log_edits = true
+history = true
 ignore_self = true
 ignore_bots = false
 

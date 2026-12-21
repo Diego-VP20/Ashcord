@@ -2,8 +2,10 @@
 //! not even as "Blocked message".
 //!
 //! Built on [`gateway`](crate::gateway): a `MESSAGE_CREATE` whose author you
-//! blocked (or, if you like, ignored) never reaches the client. Messages
-//! loaded from history still show Discord's placeholder.
+//! blocked (or, if you like, ignored) never reaches the client, so it pings
+//! nobody and counts as unread nowhere. Messages loaded from history are
+//! hidden in the chat through [`message_groups`](crate::message_groups),
+//! which drops Discord's "N blocked messages" row.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -12,6 +14,7 @@ use serde::Deserialize;
 
 use crate::api::{Context, Plugin};
 use crate::gateway::{Dispatch, Verdict};
+use crate::message_groups;
 use crate::people::relation;
 
 pub const TABLE: &str = "no_blocked_messages";
@@ -20,7 +23,7 @@ crate::plugin! {
     pub static PATCH = Plugin {
         id: "no-blocked-messages",
         name: "NoBlockedMessages",
-        description: "Hides new messages from people you blocked entirely.",
+        description: "Hides messages from people you blocked entirely.",
         table: TABLE,
         switches: &["enabled"],
         settings: &[&SETTINGS],
@@ -31,8 +34,8 @@ crate::plugin! {
 pub static SETTINGS: Section = Section {
     table: TABLE,
     title: "NoBlockedMessages",
-    about: "New messages from people you blocked don't show up at all, not even as \
-            \"Blocked message\". Older messages keep Discord's placeholder.",
+    about: "Messages from people you blocked don't show up at all, not even as \
+            \"N blocked messages\". New ones don't count as unread either.",
     page: page::MESSAGES,
     switch: Some("enabled"),
     link: None,
@@ -47,7 +50,12 @@ pub static SETTINGS: Section = Section {
 static IGNORED_TOO: AtomicBool = AtomicBool::new(false);
 
 fn start(ctx: &mut Context<'_>) {
-    IGNORED_TOO.store(ctx.flag("ignored"), Ordering::Relaxed);
+    let ignored = ctx.flag("ignored");
+    IGNORED_TOO.store(ignored, Ordering::Relaxed);
+    message_groups::hide(message_groups::BLOCKED);
+    if ignored {
+        message_groups::hide(message_groups::IGNORED);
+    }
     ctx.on(&["MESSAGE_CREATE"], handle);
 }
 

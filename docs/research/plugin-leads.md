@@ -52,18 +52,10 @@ their own patches in their modules.
 - **Decor.** Hook `fn 0xcc77aa0` (a user's collectibles; tag 2 is "none") to
   add a `decor_` asset, and `fn 0xf3d6c5c` (the decoration URL builder) to
   point it at Decor. Unlike USRBG this tells Decor whose profiles you open.
-- **TypingTweaks.** The typing text is built by `fn 0xf484e30(out, names,
-  count, ..)`: one to three typers are named, four or more are "Several
-  people". A hook can pass the first two names and "N others" as a third,
-  so Discord's three-name template reads "A, B and N others".
 - **BetterUploadButton.** Every click on "+" goes to `fn 0x6174b20(pane,
   mode, ..)`: mode 2 opens the file picker, anything else the attach menu.
   `always_jump` at `0x6174b73` makes a click open the picker but loses the
   menu; a hook can keep the menu on Shift-click.
-- **OverrideForumDefaults.** A forum's default sort is `fn 0xcd919f0` (0
-  recent activity, 1 created) and layout `fn 0xcd90610` (1 list, 2
-  gallery); same-length edits can return chosen values. A forum you set
-  yourself keeps your choice.
 - **FakeProfileThemes.** The final profile struct (`fn 0x10f9a782`) has the
   bio at `+0x58` and theme colours at `+0xE0`. Live: whether Phoenix draws a
   theme on a profile without Nitro; if not, it stops there.
@@ -73,19 +65,11 @@ their own patches in their modules.
 - **GifProviderSwitcher.** Phoenix's GIF requests send no `provider`; a
   redirect in each of three request builders could add one. It changes a
   request Discord makes, so I've held it.
-- **Message history (MessageLogger, NoBlockedMessages, iLoveSpam).** Every
-  message parsed from JSON outside the gateway goes through
-  `fn 0xc043af0(out, text, len)`, which the REST page decoder `fn 0xd59868e`
-  calls once per message and then frees the text. Hooking it lets the
-  logger remember fetched history. Collapsed blocked, ignored and spam groups
-  come from `fn 0xf831060`, called by the chat list at `0x5fd69b3`; a
-  redirect there can drop a group (kind 1 blocked, 2 ignored, 3 spam).
 
 ## Needs a live trace
 
-- **IrcColors, ShowMeYourName.** See "Name colours" in `phoenix-ui.md`.
-  Live: the id at props `+0x200` and colour at `+0x240` in a server
-  channel. ShowMeYourName also needs the username, which the props lack.
+- **ShowMeYourName.** The name is at props `+0x1E0` (see "Name colours" in
+  `phoenix-ui.md` and IrcColors); the username isn't in the props.
 - **ForceOwnerCrown.** See "Owner crown" in `phoenix-ui.md`.
 - **VoiceChatDoubleClick.** Channel list clicks arrive as `ChannelListMsg`
   in `fn 0x3d063c0` without the mouse event; log `[rdx]` and `[rdx+8]` while
