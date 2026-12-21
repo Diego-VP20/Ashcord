@@ -23,6 +23,7 @@ pub mod no_f1;
 pub mod notrack;
 pub mod overlay;
 pub mod paths;
+pub mod phoenix;
 pub mod relaunch;
 pub mod rpc;
 pub mod runtime;

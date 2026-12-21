@@ -13,9 +13,10 @@
 //! code (one call's target), so it only runs on builds it was checked against.
 
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Step, Support};
-use iced_x86::{Code, Decoder, DecoderOptions, Instruction, OpKind, Register};
+use iced_x86::{Code, Decoder, DecoderOptions, Instruction, Register};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
+use crate::phoenix::{check_vtable, loads_text, rbp_disp};
 use ashcord_ui::settings::{Section, page};
 
 pub static PATCH: ModPatch = ModPatch {
@@ -116,21 +117,7 @@ pub fn analyse(image: &Image<'_>, hit: u32) -> Result<Site, String> {
         .read(hit, 0x300)
         .ok_or("logout check runs off the image")?;
     let mut d = Decoder::with_ip(64, code, hit as u64, DecoderOptions::NONE);
-    let string_at = |ins: &Instruction| -> Option<&[u8]> {
-        if ins.code() == Code::Lea_r64_m && ins.is_ip_rel_memory_operand() {
-            image.read(u32::try_from(ins.ip_rel_memory_address()).ok()?, 24)
-        } else {
-            None
-        }
-    };
-    let starts =
-        |ins: &Instruction, text: &[u8]| string_at(ins).is_some_and(|s| s.starts_with(text));
-    let rbp_disp = |ins: &Instruction, op: u32| -> Option<i64> {
-        (ins.op_kind(op) == OpKind::Memory
-            && ins.memory_base() == Register::RBP
-            && ins.memory_index() == Register::None)
-            .then(|| ins.memory_displacement64() as i64)
-    };
+    let starts = |ins: &Instruction, text: &[u8]| loads_text(image, ins, text);
 
     let first = d.decode();
     if !starts(&first, b"logout_sidebar_item") {
@@ -272,15 +259,7 @@ fn check_row_ctor(image: &Image<'_>, ctor: u32) -> Result<(), String> {
         ));
     }
     let vtable = vtable.ok_or("no click handler vtable at +0x58")?;
-    let field = |at: u32| {
-        image
-            .read(vtable + at, 8)
-            .map(|b| u64::from_le_bytes(b.try_into().unwrap()))
-    };
-    if field(8) != Some(CLOSURE_SIZE) || field(16) != Some(CLOSURE_ALIGN) {
-        return Err("the click handler vtable doesn't say 32 bytes, align 8".into());
-    }
-    Ok(())
+    check_vtable(image, vtable, CLOSURE_SIZE, CLOSURE_ALIGN)
 }
 
 fn read_icon(image: &Image<'_>, icons: u32) -> Result<u16, String> {
@@ -331,12 +310,13 @@ fn install(_: &Image<'_>, _: &Site, _: u16) -> Result<(), String> {
 #[cfg(all(windows, target_arch = "x86_64"))]
 mod win {
     use std::sync::OnceLock;
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::atomic::AtomicU64;
 
     use ashcord_patch::Image;
     use ashcord_patch::hook::CallRedirect;
 
-    use super::{LABEL, LABEL_KEY, ROW_HANDLER_VTABLE, ROW_ID, ROW_SIZE, Site};
+    use super::{CLOSURE_SIZE, LABEL, LABEL_KEY, ROW_HANDLER_VTABLE, ROW_ID, ROW_SIZE, Site};
+    use crate::phoenix::{Buf, ClickVTable, Fallback, RawVec, Translate, debounce};
 
     type RowCtor = unsafe extern "system" fn(
         out: *mut u8,
@@ -348,14 +328,7 @@ mod win {
         danger: u8,
         closure: *const u8,
     ) -> *mut u8;
-    type Translate = unsafe extern "system" fn(
-        out: *mut u8,
-        key: *const u8,
-        key_len: usize,
-        hash: u64,
-        fallback: *const Fallback,
-    ) -> *mut u8;
-    type Grow = unsafe extern "system" fn(list: *mut RowList);
+    type Grow = unsafe extern "system" fn(list: *mut RawVec);
 
     struct Live {
         row_ctor: RowCtor,
@@ -367,51 +340,10 @@ mod win {
 
     static LIVE: OnceLock<Live> = OnceLock::new();
     static REDIRECT: OnceLock<CallRedirect> = OnceLock::new();
-
-    /// The fallback text handed to the translation lookup, laid out the way
-    /// Discord passes "Log Out".
-    #[repr(C)]
-    struct Fallback {
-        text: *const u8,
-        len: usize,
-        one: u64,
-        zero: u64,
-    }
-
-    /// A Rust `Vec` of rows as Discord lays it out.
-    #[repr(C)]
-    struct RowList {
-        cap: usize,
-        ptr: *mut u8,
-        len: usize,
-    }
-
-    #[repr(C, align(16))]
-    struct Buf<const N: usize>([u8; N]);
-
-    /// `dyn Fn(&ClickEvent, &mut Window, &mut App)` for Ashcord's row: drop,
-    /// size, align, `call_once`, `call_mut`, `call`. Size and alignment match
-    /// the closure Discord's constructor boxed, so Discord frees it.
-    #[repr(C)]
-    struct VTable {
-        drop: unsafe extern "system" fn(*mut u8),
-        size: usize,
-        align: usize,
-        call_once: Click,
-        call_mut: Click,
-        call: Click,
-    }
-
-    type Click = unsafe extern "system" fn(*const u8, usize, usize, usize);
-
-    static VTABLE: VTable = VTable {
-        drop: drop_closure,
-        size: super::CLOSURE_SIZE as usize,
-        align: super::CLOSURE_ALIGN as usize,
-        call_once: on_click,
-        call_mut: on_click,
-        call: on_click,
-    };
+    /// Same size and alignment as the closure Discord's constructor boxed, so
+    /// Discord frees it.
+    static VTABLE: ClickVTable = ClickVTable::new(CLOSURE_SIZE as usize, on_click);
+    static LAST_CLICK: AtomicU64 = AtomicU64::new(0);
 
     pub fn install(image: &Image<'_>, site: &Site, icon: u16) -> Result<(), String> {
         if REDIRECT.get().is_some() {
@@ -464,41 +396,34 @@ mod win {
     }
 
     unsafe fn push_ashcord_row(live: &Live, out: *mut u8) {
-        let fallback = Fallback {
-            text: LABEL.as_ptr(),
-            len: LABEL.len(),
-            one: 1,
-            zero: 0,
-        };
-        let mut label = Buf([0u8; 32]);
+        let fallback = Fallback::new(LABEL);
+        let mut label = Buf::<32>::new();
+        // Discord's constructor boxes a copy of these bytes. Ashcord's handler
+        // never reads them, and dropping them does nothing.
+        let closure = Buf::<{ CLOSURE_SIZE as usize }>::new();
+        let mut row = Buf::<ROW_SIZE>::new();
         unsafe {
             (live.translate)(
-                label.0.as_mut_ptr(),
+                label.ptr(),
                 LABEL_KEY.as_ptr(),
                 LABEL_KEY.len(),
                 0,
                 &fallback,
-            )
-        };
-        // Discord's constructor boxes a copy of these 32 bytes. Ashcord's
-        // handler never reads them, and dropping them does nothing.
-        let closure = Buf([0u8; 32]);
-        let mut row = Buf([0u8; ROW_SIZE]);
-        unsafe {
+            );
             (live.row_ctor)(
-                row.0.as_mut_ptr(),
+                row.ptr(),
                 ROW_ID.as_ptr(),
                 ROW_ID.len(),
-                label.0.as_mut_ptr(),
+                label.ptr(),
                 live.icon,
                 0,
                 0,
                 closure.0.as_ptr(),
             );
-            let slot = row.0.as_mut_ptr().add(ROW_HANDLER_VTABLE as usize) as *mut *const VTable;
+            let slot = row.ptr().add(ROW_HANDLER_VTABLE as usize) as *mut *const ClickVTable;
             slot.write_unaligned(&VTABLE);
 
-            let list = out.offset(live.list_from_out) as *mut RowList;
+            let list = out.offset(live.list_from_out) as *mut RawVec;
             if (*list).len == (*list).cap {
                 (live.grow)(list);
             }
@@ -508,17 +433,8 @@ mod win {
         }
     }
 
-    unsafe extern "system" fn drop_closure(_: *mut u8) {}
-
-    /// When the row was last clicked, in Unix milliseconds, to ignore double clicks.
-    static LAST_CLICK: AtomicU64 = AtomicU64::new(0);
-
     unsafe extern "system" fn on_click(_: *const u8, _: usize, _: usize, _: usize) {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_millis() as u64);
-        let last = LAST_CLICK.swap(now, Ordering::Relaxed);
-        if now.saturating_sub(last) < 1500 {
+        if !debounce(&LAST_CLICK) {
             return;
         }
         // Off Discord's UI thread: starting a process takes a moment.
