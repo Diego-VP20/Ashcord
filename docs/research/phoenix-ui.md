@@ -4,8 +4,9 @@ Goal: real integration. An **Ashcord** entry in Discord's settings sidebar,
 and Ashcord items in Discord's context menus, instead of (or as well as) the
 [overlay](../ui.md).
 
-Status: **mapping, from the binary on disk.** Nothing here has been tried in a
-running client yet. Addresses are RVAs in Phoenix **2.0.101989** and move with
+Status: **the sidebar entry works** in 2.0.101989 (the `settings-entry` mod,
+`crates/mods/src/settings_entry.rs`): an "Ashcord" row above Log Out that
+opens the Ashcord Settings window. Context menus are mapped but not built. Addresses are RVAs in Phoenix **2.0.101989** and move with
 every build; the strings next to them are how to find them again.
 
 ## Verdict so far
@@ -189,6 +190,8 @@ interface, so I'm leaving it alone.
 
 ## Design for the sidebar entry
 
+Steps 1 to 3 are built and work; 4 and 5 are next.
+
 1. **Redirect one call.** At `0x1760d6`, `fn 0x17299a` calls the Log Out row
    constructor `fn 0x2095c9`, and that's its only caller. Pointing that
    `call rel32` at Ashcord's function changes one instruction.
@@ -202,8 +205,9 @@ interface, so I'm leaving it alone.
    - pushes the row onto the `Vec`, which sits at `out + 0x1110` in the
      caller's frame, growing it through `fn 0x25f600` when it's full;
    - builds Log Out into `out` as before, so it still comes last.
-3. **The click** runs Ashcord's handler, which tells the overlay to show the
-   Ashcord settings page over the content area.
+3. **The click** runs Ashcord's handler. For now it opens the Ashcord
+   Settings window; later it can show the settings page over the content
+   area instead.
 4. **Leaving the page.** A hook on the panel setter `fn 0x13cf41` tells
    Ashcord when another panel is picked, so the overlay page closes.
 5. **Later:** an "Ashcord" section header (a 64-byte section entry of
