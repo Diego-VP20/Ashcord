@@ -12,9 +12,9 @@ use crate::{
     ghost_ping, idle, ignore_calls, ilovespam, keyword_notify, links, message_latency,
     message_logger, message_menu, message_tags, no_blocked_messages, no_blocked_typing, no_f1,
     notrack, one_ping_per_dm, online_notify, outgoing, overlay, reaction_notify,
-    relationship_notifier, relaunch, rpc, send_more, send_timestamps, send_tweaks, session_alert,
-    settings_entry, silent_typing, spoiler_mode, theme, tray_menu, updates, user_menu,
-    voice_notify,
+    relationship_notifier, relaunch, reverse_image_search, rpc, send_more, send_timestamps,
+    send_tweaks, session_alert, settings_entry, silent_typing, spoiler_mode, theme, tray_menu,
+    updates, user_menu, view_icons, view_raw, voice_notify,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -140,6 +140,10 @@ pub static PATCHES: &[&ModPatch] = &[
     &spoiler_mode::PATCH,
     &send_more::ALWAYS_SILENT_PATCH,
     &send_more::ANONYMISE_FILE_NAMES_PATCH,
+    // In menus.
+    &view_icons::PATCH,
+    &view_raw::PATCH,
+    &reverse_image_search::PATCH,
     // On opened links.
     &anti_rickroll::PATCH,
     &links::HOOK,

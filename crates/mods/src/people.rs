@@ -26,6 +26,9 @@ pub struct People {
     pub me: HashSet<String>,
     /// Display names by user ID.
     pub names: HashMap<String, String>,
+    /// Avatar hashes by user ID, `None` for the default avatar. Only users
+    /// seen in an event are here.
+    pub avatars: HashMap<String, Option<String>>,
     /// Relationship type by user ID.
     pub relationships: HashMap<String, u8>,
     /// Users the account chose to ignore.
@@ -96,6 +99,8 @@ pub struct User {
     pub username: Option<String>,
     #[serde(default)]
     pub global_name: Option<String>,
+    #[serde(default)]
+    pub avatar: Option<String>,
     #[serde(default)]
     pub bot: bool,
 }
@@ -210,10 +215,8 @@ fn observe(d: &Dispatch<'_>) -> Verdict {
             }
         }
         "MESSAGE_CREATE" => {
-            if let Ok(m) = serde_json::from_str::<Author>(d.d)
-                && let Some(name) = m.author.display()
-            {
-                people.names.insert(m.author.id, name);
+            if let Ok(m) = serde_json::from_str::<Author>(d.d) {
+                add_user(people, &m.author);
             }
         }
         _ => {}
@@ -222,14 +225,10 @@ fn observe(d: &Dispatch<'_>) -> Verdict {
 }
 
 fn apply_ready(people: &mut People, ready: Ready) {
-    if let Some(name) = ready.user.display() {
-        people.names.insert(ready.user.id.clone(), name);
-    }
+    add_user(people, &ready.user);
     people.me.insert(ready.user.id);
-    for u in ready.users {
-        if let Some(name) = u.display() {
-            people.names.insert(u.id, name);
-        }
+    for u in &ready.users {
+        add_user(people, u);
     }
     for r in ready.relationships {
         add_relationship(people, r);
@@ -251,10 +250,18 @@ fn apply_ready(people: &mut People, ready: Ready) {
     );
 }
 
+/// Records what an event says about a user.
+fn add_user(people: &mut People, u: &User) {
+    if let Some(name) = u.display() {
+        people.names.insert(u.id.clone(), name);
+    }
+    people.avatars.insert(u.id.clone(), u.avatar.clone());
+}
+
 fn add_relationship(people: &mut People, r: Relationship) {
     let id = r.user_id.clone().unwrap_or_else(|| r.id.clone());
-    if let Some(name) = r.user.as_ref().and_then(User::display) {
-        people.names.insert(id.clone(), name);
+    if let Some(user) = r.user.as_ref().filter(|u| u.display().is_some()) {
+        add_user(people, user);
     } else if let Some(nick) = r.nickname.filter(|n| !n.is_empty()) {
         people.names.entry(id.clone()).or_insert(nick);
     }

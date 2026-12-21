@@ -270,6 +270,21 @@ enabled = false
 # Group DMs too.
 groups = false
 
+[view_icons]
+# "Open Avatar" in a user's menu opens their avatar full size: png, webp or
+# jpg (animated avatars always open as GIF).
+enabled = false
+format = "png"
+
+[view_raw]
+# "Copy Raw Message" in a message's menu copies it as Discord's JSON.
+enabled = false
+
+[reverse_image_search]
+# "Search Image" in a message's menu: google, bing, yandex or tineye.
+enabled = false
+engine = "google"
+
 [ilovespam]
 # Show messages and friend requests from accounts Discord thinks are spammers.
 enabled = false
