@@ -137,6 +137,7 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | ⏫ **JumpToTop** | "Jump To Top" in the message menu scrolls the channel to its first message. | 🧪 |
 | 🙈 **HideMedia** | "Hide or Show Media" in the message menu hides a message's images and videos. | 🧪 |
 | 🎵 **SpotifyKeepPlaying** | Talking in voice no longer pauses your Spotify. | 🧪 |
+| 🧹 **HideNitroClutter** | Hide the Nitro Home, Shop and Quests rows in the DM list. | ✅ |
 | 💬 **LoadingQuotes** | Your own lines on the "Connecting" screen instead of Discord's tips. | 🧪 |
 | 🖼️ **USRBG** | "Open USRBG Banner" in a user's menu, from the community banner list. | 🧪 |
 | 🎖️ **GlobalBadges** | "View Badges" in a user's menu: their badges from Vencord, BetterDiscord, Aliucord and other mods. | 🧪 |

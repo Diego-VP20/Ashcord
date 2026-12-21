@@ -54,6 +54,7 @@ pub mod global_badges;
 pub mod heap;
 pub mod hide_composer_buttons;
 pub mod hide_media;
+pub mod hide_nitro_clutter;
 pub mod history;
 pub mod hooks;
 pub mod http;

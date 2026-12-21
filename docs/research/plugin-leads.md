@@ -29,7 +29,6 @@ their own patches in their modules.
   channel has `nsfw` at `+0xBE` (its serializer `fn 0x11e35e80`), found
   through the lookup `fn 0xcc552e0` that `fn 0xdb70c26` uses. Live: that
   lookup's arguments, and threads (NSFW through their parent).
-
 - **ReplyTimestamp.** The reply line is `fn 0x7dc7053`, called twice from
   `fn 0x7dcd8eb`. Redirect both calls, then append a time built with the
   "(edited)" marker `fn 0x8174eea` through `.child` (`fn 0xa0055ad`). Live:

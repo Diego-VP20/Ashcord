@@ -261,6 +261,13 @@ enabled = false
 # Talking in voice no longer pauses your Spotify.
 enabled = false
 
+[hide_nitro_clutter]
+# Hide rows from the top of the DM list.
+enabled = false
+nitro = true
+shop = true
+quests = true
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

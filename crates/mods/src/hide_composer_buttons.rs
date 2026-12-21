@@ -90,7 +90,7 @@ const SEND: &str = "48 8D 15 ?? ?? ?? ?? 48 89 F1 41 B0 05 E8 ?? ?? ?? ?? 48 8B 
 const SEND_CALL: u32 = 13;
 
 /// A 5-byte `nop`, the length of a `call rel32`.
-const NOP5: [u8; 5] = [0x0F, 0x1F, 0x44, 0x00, 0x00];
+pub const NOP5: [u8; 5] = [0x0F, 0x1F, 0x44, 0x00, 0x00];
 
 /// Where each button that can be hidden is registered.
 #[derive(Clone, Copy)]
