@@ -194,6 +194,81 @@ impl Hook {
     }
 }
 
+/// A `call rel32` instruction pointed at a detour instead of its own target.
+///
+/// Where [`Hook`] catches every call of a function, this catches one call
+/// site. The 4-byte displacement is the only thing that changes: it points at
+/// a relay (`jmp [rip+0]; dq detour`) placed within ±2 GiB of the call, so the
+/// detour can live anywhere. The detour gets the same arguments and returns to
+/// the instruction after the call. [`CallRedirect::original`] is the address
+/// the call went to before.
+#[derive(Debug)]
+pub struct CallRedirect {
+    site: usize,
+    original_target: usize,
+    original_rel: [u8; 4],
+}
+
+impl CallRedirect {
+    /// Points the `call rel32` at `site` to `detour`.
+    ///
+    /// # Safety
+    /// `site` must be the first byte of a `call rel32` (`E8`) instruction,
+    /// `detour` must have the callee's signature and calling convention, and
+    /// no other thread may be executing that instruction while this runs.
+    pub unsafe fn install(site: *const u8, detour: *const u8) -> Result<CallRedirect, HookError> {
+        let site = site as usize;
+        if !mem::is_readable(site, JMP_REL32_LEN) {
+            return Err(HookError::BadTarget);
+        }
+        let code = unsafe { std::slice::from_raw_parts(site as *const u8, JMP_REL32_LEN) };
+        if code[0] != 0xE8 {
+            return Err(HookError::BadInstruction { offset: 0 });
+        }
+        let original_rel: [u8; 4] = code[1..5].try_into().unwrap();
+        let next = site + JMP_REL32_LEN;
+        let original_target = (next as i64 + i32::from_le_bytes(original_rel) as i64) as usize;
+
+        let slot = alloc_slot(site).ok_or(HookError::NoNearMemory)?;
+        let mut relay = vec![0xFF, 0x25, 0, 0, 0, 0];
+        relay.extend_from_slice(&(detour as u64).to_le_bytes());
+        unsafe { mem::write(slot as *mut u8, &relay) }
+            .map_err(|e| HookError::Protect(e.to_string()))?;
+
+        let rel = i32::try_from(slot as i64 - next as i64).map_err(|_| HookError::NoNearMemory)?;
+        unsafe { mem::write((site + 1) as *mut u8, &rel.to_le_bytes()) }
+            .map_err(|e| HookError::Protect(e.to_string()))?;
+        log::debug!(
+            "redirected call at {site:#x} from {original_target:#x} to {:#x}",
+            detour as usize
+        );
+        Ok(CallRedirect {
+            site,
+            original_target,
+            original_rel,
+        })
+    }
+
+    pub fn site(&self) -> usize {
+        self.site
+    }
+
+    /// Where the call went before.
+    pub fn original(&self) -> usize {
+        self.original_target
+    }
+
+    /// Points the call back at its original target. The relay is not reused,
+    /// so a thread still on its way through it finishes safely.
+    ///
+    /// # Safety
+    /// No other thread may be executing the call instruction.
+    pub unsafe fn uninstall(self) -> Result<(), HookError> {
+        unsafe { mem::write((self.site + 1) as *mut u8, &self.original_rel) }
+            .map_err(|e| HookError::Protect(e.to_string()))
+    }
+}
+
 /// Decodes whole instructions from the start of `code` until at least 5 bytes
 /// are covered.
 fn steal(code: &[u8], ip: u64) -> Result<Vec<Instruction>, HookError> {
@@ -356,6 +431,41 @@ mod tests {
         let original: extern "system" fn(u64, u64) -> u64 =
             unsafe { HOOK.lock().unwrap().as_ref().unwrap().original() };
         original(a, b) + 1
+    }
+
+    extern "system" fn returns_one() -> u64 {
+        std::hint::black_box(1)
+    }
+
+    extern "system" fn returns_two() -> u64 {
+        std::hint::black_box(2)
+    }
+
+    #[test]
+    fn redirects_one_call() {
+        // A tiny function in near memory: sub rsp,28h; call returns_one;
+        // add rsp,28h; ret.
+        let at = alloc_slot(returns_one as *const () as usize).unwrap();
+        let call_site = at + 4;
+        let rel = returns_one as *const () as i64 - (call_site as i64 + 5);
+        let mut code = vec![0x48, 0x83, 0xEC, 0x28, 0xE8];
+        code.extend_from_slice(&i32::try_from(rel).unwrap().to_le_bytes());
+        code.extend_from_slice(&[0x48, 0x83, 0xC4, 0x28, 0xC3]);
+        unsafe { mem::write(at as *mut u8, &code) }.unwrap();
+        let f: extern "system" fn() -> u64 = unsafe { std::mem::transmute(at) };
+
+        assert_eq!(f(), 1);
+        let r = unsafe {
+            CallRedirect::install(call_site as *const u8, returns_two as *const u8).unwrap()
+        };
+        assert_eq!(r.original(), returns_one as *const () as usize);
+        assert_eq!(f(), 2);
+        unsafe { r.uninstall() }.unwrap();
+        assert_eq!(f(), 1);
+
+        // Not a call.
+        let err = unsafe { CallRedirect::install(at as *const u8, returns_two as *const u8) };
+        assert_eq!(err.unwrap_err(), HookError::BadInstruction { offset: 0 });
     }
 
     #[test]
