@@ -68,6 +68,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | AlwaysExpandRoles | Profile popouts lay out every role and get no "View N more" button: two reads of the popout's `expanded` byte become constants. The full profile already shows them all. |
 | ShowAllMessageButtons | A message's hover bar always shows the Shift row (Copy ID, Copy Link, Mark Unread, Bookmark, Pin, Reply and, where allowed, Delete): the props builder builds its compact row as expanded too. Each button keeps its permission check. |
 | CtrlEnterSend | Enter starts a new line and Ctrl+Enter sends, in every message box. Phoenix already sends on Ctrl+Enter; the patch skips binding plain Enter to send, so the rich text editor's own Enter (a new line) takes it. Autocomplete keeps its Enter. |
+| NoMosaic | A message's images go one under another at their own shape instead of a cropped grid: a hook on the mosaic layout asks Discord's own one-image layout once per image and joins the rows, in memory from Discord's heap. Falls back to the grid if a one-image layout ever looks different. |
 | LoadingQuotes | Your own lines (or a few of Ashcord's) on the "Connecting" screen instead of Discord's tips, optionally mixed with them. |
 | USRBG | "Open USRBG Banner" in a user's menu, opened in your browser. Ashcord downloads the whole list (about 6 MB) on first use and hourly after, so USRBG never learns whose banner you open. Banners in profiles need UI. |
 | GlobalBadges | "View Badges" in a user's menu lists the badges 17 other client mods give them, from Equicord's GlobalBadges list (which includes Vencord's). The whole list (about 2 MB) is downloaded, so the service never learns whose badges you look at. Icons next to names need UI. |
@@ -108,7 +109,7 @@ FixImagesQuality, FixSpotifyEmbeds, ForceOwnerCrown, FullSearchContext, GifPaste
 GreetStickerPicker, HideMedia, ImageFilename, ImageLink, ImageZoom,
 IrcColors, JumpToTop, MemberCount, MentionAvatars,
 MessageClickActions,
-MoreQuickReactions, MutedServersActivityBadge, NoMaskedUrlPaste, NoMosaic,
+MoreQuickReactions, MutedServersActivityBadge, NoMaskedUrlPaste,
 NoOnboardingDelay, NoPendingCount, NoServerEmojis, NoTypingAnimation,
 NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture, PinDMs,
 PlainFolderIcon, PreviewMessage, QuickMention, QuickReply, RadialStatus, ReplyTimestamp,

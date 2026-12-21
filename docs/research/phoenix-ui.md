@@ -420,7 +420,7 @@ Some plugins need one answer changed, not a screen drawn.
   nothing (live: the compact row stayed empty). ShowAllMessageButtons makes
   both compact builds expanded: `xor r8d, r8d` at `0x7ee2625` and
   `and r8b, 1` at `0x7ee27d0` become `mov r8b, 1`.
-- **Image mosaic (NoMosaic, parked).** Two or more attachments go through
+- **Image mosaic (NoMosaic, built).** Two or more attachments go through
   `fn 0x7f1e5ac`, which calls `fn 0xe06e527(out, items, count, width)`: a
   switch on the count (0 to 4, then rows of three) that builds a `Vec` of
   32-byte rows `{cap, ptr, len, height: f32, flag: u8}` of cells from

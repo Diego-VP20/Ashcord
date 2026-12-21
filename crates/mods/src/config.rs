@@ -113,6 +113,10 @@ enabled = false
 # Enter starts a new line; Ctrl+Enter sends.
 enabled = false
 
+[no_mosaic]
+# Images in a message are shown one under another, not cropped into a grid.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

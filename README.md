@@ -104,6 +104,7 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 🏷️ **AlwaysExpandRoles** | Profile popouts list every role, with no "View N more". | 🧪 |
 | 🧰 **ShowAllMessageButtons** | The message hover bar always shows the buttons you'd see holding Shift. | 🧪 |
 | ⌨️ **CtrlEnterSend** | Enter starts a new line; Ctrl+Enter sends. | 🧪 |
+| 🖼️ **NoMosaic** | A message's images go one under another instead of a cropped grid. | 🧪 |
 | 💬 **LoadingQuotes** | Your own lines on the "Connecting" screen instead of Discord's tips. | 🧪 |
 | 🖼️ **USRBG** | "Open USRBG Banner" in a user's menu, from the community banner list. | 🧪 |
 | 🎖️ **GlobalBadges** | "View Badges" in a user's menu: their badges from Vencord, BetterDiscord, Aliucord and other mods. | 🧪 |
