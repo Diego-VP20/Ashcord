@@ -48,6 +48,7 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 🗑️ **MessageLogger** | Deleted messages stay where they were, marked as deleted; edited ones keep what they said before. In memory only. | 🧪 |
 | 🚫 **NoBlockedMessages** | New messages from people you blocked (or ignored) don't show up at all. | 🧪 |
 | ⌨️ **NoBlockedTyping** | People you blocked (or ignored) never show as typing. | 🧪 |
+| 🙈 **BlockKeywords** | New messages that say one of your words don't show up. | 🧪 |
 | 🥫 **iLoveSpam** | Messages and friend requests Discord marks as likely spam show like any other. | 🧪 |
 | 🔇 **NoReplyMention** | Replies don't ping the person you reply to. | 🧪 |
 | 🔁 **TextReplace** | Your own "from => to" rules for the messages you send. | 🧪 |
@@ -55,6 +56,9 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 🕒 **SendTimestamps** | Write `<t:18:30>` and everyone sees that time in their own time zone. | 🧪 |
 | 🖼️ **FixEmbeds** | Links you send to X, TikTok, Reddit or Bluesky go through services that embed them in full. | 🧪 |
 | 🤐 **AlwaysSilent** | Every message you send is silent, as if it started with @silent. | 🧪 |
+| 🫣 **SpoilerMode** | Everything you send goes behind a spoiler. | 🧪 |
+| 🏷️ **MessageTags** | Type `;name` to send a saved text. | 🧪 |
+| 🎵 **SpotifyShareCommands** | Send `;track`, `;album` or `;artist` to share what you're playing. | 🧪 |
 | **Notifications** | | |
 | 💔 **RelationshipNotifier** | Tells you when a friend, a friend request, a server or a group DM goes away. | 🧪 |
 | 🔐 **NewLoginAlert** | Tells you when your account signs in somewhere new. | 🧪 |
@@ -63,6 +67,8 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 🔑 **KeywordNotify** | Tells you when a message says one of your words. | 🧪 |
 | 🎧 **VoiceNotify** | Tells you who joins and leaves your voice channel or call. | 🧪 |
 | ⏱️ **CallTimer** | Tells you how long you were in a voice channel or call when you leave. | 🧪 |
+| 🐢 **MessageLatency** | Tells you when a message you sent took long to arrive. | 🧪 |
+| 🔔 **OnePingPerDM** | A DM pings you once until you read it. | 🧪 |
 | 🟢 **OnlineNotify** | Tells you when a friend comes online. | 🧪 |
 | 📵 **IgnoreCalls** | Incoming calls don't ring, from everyone or from people you pick. | 🧪 |
 | **Privacy** | | |
@@ -73,11 +79,18 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | **Links** | | |
 | 🔎 **ReplaceGoogleSearch** | "Search with Google" uses DuckDuckGo, Brave, Bing, Startpage, Ecosia, Kagi or any URL you like. | 🧪 |
 | 📲 **OpenInApp** | Opens Spotify, Steam, Epic Games, Tidal and Deezer links in their desktop apps. | 🧪 |
+| 🎵 **AntiRickroll** | Opening a known Rickroll link asks first. | 🧪 |
 | **Presence** | | |
 | 💤 **CustomIdle** | Choose when Discord sets you to Idle, or stop it from doing so at all. | 🧪 |
 | 🎮 **CustomRPC** | Show any Rich Presence you like ("Playing …", buttons, images, elapsed time). | 🧪 |
 | **Extras** | | |
 | 🔗 **CopyUserURLs** | "Copy User URL" and "Copy Mention" in a user's right-click menu. | ✅ |
+| 🖼️ **ViewIcons** | "Open Avatar" in a user's menu shows it full size. | 🧪 |
+| 🧾 **ViewRaw** | "Copy Raw Message" in a message's menu. | 🧪 |
+| 🔍 **ReverseImageSearch** | "Search Image" in a message's menu: Google Lens, Bing, Yandex or TinEye. | 🧪 |
+| 🌍 **Translate** | "Translate" in a message's menu, with Google Translate. | 🧪 |
+| 📄 **CopyFileContents** | "Copy File Contents" in a message's menu, for text files. | 🧪 |
+| 🎙️ **VoiceDownload** | "Download Voice Message" in a voice message's menu. | 🧪 |
 | 🔕 **NoSystemBadge** | Hides the unread badge on the taskbar button and tray icon. | 🧪 |
 | ⌨️ **NoF1** | F1 no longer opens Discord's help centre. | 🧪 |
 | ⏸️ **Update pause** | Holds Discord on a build Ashcord supports until Ashcord catches up (at most 7 days). | ✅ |
@@ -94,7 +107,7 @@ Plus Ashcord's own features:
 - 🛟 **Unknown-build safety net.** A new Discord build runs unmodded, with a one-time notice, until it has been checked.
 - 🔭 **Build watch.** Every hour, CI checks Discord's newest Stable, PTB and Canary builds and opens an issue when a mod needs work.
 
-Many of these are native takes on [Vencord plugins](https://vencord.dev/plugins/) of the same name. Ashcord isn't affiliated with Vencord; it's just inspired by it. Want another one? [Request a mod](https://github.com/Diego-VP20/Ashcord/issues/new?template=mod_request.yml).
+Many of these are native takes on [Vencord plugins](https://vencord.dev/plugins/) of the same name. The [feature matrix](docs/feature-matrix.md) shows where every Vencord plugin stands in Ashcord: built, planned, or left out on purpose. Ashcord isn't affiliated with Vencord; it's just inspired by it. Want another one? [Request a mod](https://github.com/Diego-VP20/Ashcord/issues/new?template=mod_request.yml).
 
 ## 🚀 Install
 

@@ -119,6 +119,7 @@ registers handlers; the work happens in the handlers.
 | `ctx.settings()` | All settings, to read another table. |
 | `ctx.on(events, handler)` | Call `handler` for each Gateway event named in `events`. |
 | `ctx.on_send(handler)` | Call `handler` with each message you send, as JSON, before it leaves. |
+| `ctx.on_open(handler)` | Call `handler` with each web link you open from Discord; return `Keep`, `Open(other)` or `Block`. |
 | `ctx.menu(menu, id, label, run)` | Add an item to a right-click menu (`Menu::Message`, `Menu::User`, `Menu::Channel`). |
 | `ctx.skip(reason)` | Stay off, for a reason shown in the log, like "no words set". |
 
@@ -167,6 +168,12 @@ rest (friends, ignored users, server and group names, sessions).
 - `show_toast(Toast::info(title, body))` shows a notification in Discord's
   window. It never blocks the thread it's called on.
 - `copy(what, text)` puts text on the clipboard and says so in a toast.
+- `crate::shell::open(url)` opens a web link in the browser.
+- `crate::http::get_async(url, done)` fetches a public HTTPS page (a
+  translator, Discord's file CDN) on a thread of its own, through Windows'
+  WinHTTP. Never point it at Discord's API.
+- `crate::messages::track()` then `messages::get(id)` give a message's JSON,
+  for messages that arrived while Discord was running.
 
 ## Rules
 

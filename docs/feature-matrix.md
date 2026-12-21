@@ -1,0 +1,125 @@
+# Feature matrix
+
+Every [Vencord plugin](https://vencord.dev/plugins/) and the extras other
+Phoenix mods ship, and where each stands in Ashcord. Checked against
+Vencord's list of 23 November 2026 and Discord Stable 2.0.101989.
+
+Ashcord changes Discord from inside its own process and never touches its
+network traffic, so how a plugin can be built depends on where its data is:
+
+- **Gateway, sent messages, opened links, menus**: Ashcord already hooks
+  these, and a plugin on them is one short file (see
+  [plugins.md](plugins.md)).
+- **REST**: data Discord fetches by request (profiles, message history).
+  Needs a hook on Discord's REST responses, which doesn't exist yet.
+- **UI**: anything that changes how Discord draws a screen needs a hook in
+  Discord's own drawing code, found and tested for each one.
+
+## In Ashcord
+
+| Plugin | Notes |
+|---|---|
+| AlwaysSilent | Every message is sent as `@silent`. Vencord's SilentMessageToggle as a setting; Phoenix has `@silent` built in for single messages. |
+| AnonymiseFileNames | |
+| AntiRickroll | |
+| BetterSessions | As **NewLoginAlert**: a notification when your account signs in somewhere new. |
+| BlockKeywords | |
+| CallTimer | A notification with the call's length when you leave; no live timer yet (UI). |
+| ClearURLs | Links you open and, optionally, links you send. |
+| ClientTheme | Plus full themes over ~750 colour tokens. |
+| CopyFileContents | Messages that arrived while Discord was running. |
+| CopyUserURLs | Plus "Copy Mention". |
+| CustomCommands | As **MessageTags**: saved texts sent by name. Slash commands need UI. |
+| CustomIdle | |
+| CustomRPC | |
+| FixEmbeds | X, TikTok, Reddit, Bluesky and your own sites. |
+| iLoveSpam | Live messages and friend requests; history needs REST. |
+| IgnoreCalls | |
+| KeywordNotify | |
+| MessageLatency | A notification when your own message was slow; markers on others' messages need UI. |
+| MessageLogger | Live messages, in memory. |
+| NoBlockedMessages | Live messages; history needs REST. |
+| NoF1 | |
+| NoReplyMention | |
+| NoSystemBadge | |
+| NoTrack | |
+| OnePingPerDM | |
+| OpenInApp | Spotify, Steam, Epic, Tidal, Deezer. |
+| RelationshipNotifier | |
+| ReplaceGoogleSearch | |
+| ReverseImageSearch | Google Lens, Bing, Yandex, TinEye. |
+| SendTimestamps | `<t:18:30>` syntax; a picker needs UI. |
+| SilentTyping | |
+| SpoilerMode | |
+| SpotifyShareCommands | `;track`, `;album`, `;artist`. |
+| TextReplace | |
+| Translate | Messages that arrived while Discord was running; result in a notification and on the clipboard. |
+| Unindent | |
+| VcNarrator | As **VoiceNotify**: notifications, not speech yet. |
+| ViewIcons | Avatars, from a user's menu. Banners need REST. |
+| ViewRaw | Messages that arrived while Discord was running. |
+| VoiceDownload | |
+
+Ashcord's own: GhostPing, ReactionNotify, OnlineNotify, NoBlockedTyping,
+themes, the update pause, keep-on-restart and the unknown-build safety net.
+
+## Planned: needs a REST hook
+
+FakeProfileThemes, GifProviderSwitcher, ImplicitRelationships, MutualGroupDMs,
+NoProfileThemes, OverrideForumDefaults, ShowConnections, and the history half
+of iLoveSpam, NoBlockedMessages and MessageLogger.
+
+## Planned: needs a third-party service
+
+Dearrow, Decor, GlobalBadges, MusicRichPresence (Last.fm), ReviewDB (read
+only), TimezoneDB, USRBG. Each sends data to a service outside Discord, so
+each says so in its settings and stays off by default.
+
+## Planned: needs a UI hook
+
+AccountPanelServerProfile, AddAttachments, AlwaysAnimate, AlwaysExpandRoles,
+AlwaysTrust, BetterFolders, BetterGifAltText, BetterGifPicker,
+BetterRoleContext, BetterRoleDot, BetterSearch, BetterSettings,
+BetterUploadButton, BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW,
+CharacterCounter, ColorSighted, CopyEmojiMarkdown, DirectFileDownload,
+DisableCallIdle, DontRoundMyTimestamps, ExpressionManager, FavoriteEmojiFirst,
+FixImagesQuality, FixSpotifyEmbeds, ForceOwnerCrown, FullSearchContext, GifPaste,
+GreetStickerPicker, HideMedia, ImageFilename, ImageLink, ImageZoom,
+IrcColors, JumpToTop, LoadingQuotes, MemberCount, MentionAvatars,
+MessageClickActions,
+MoreQuickReactions, MutedServersActivityBadge, NoMaskedUrlPaste, NoMosaic,
+NoOnboardingDelay, NoPendingCount, NoServerEmojis, NoTypingAnimation,
+NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture, PinDMs,
+PlainFolderIcon, PlatformIndicators, PreviewMessage, QuickMention, QuickReply, ReplyTimestamp,
+RevealAllSpoilers, RoleColorEverywhere, SecretRingToneEnabler,
+ServerInfo, ServerListIndicators, ShikiCodeblocks, ShowAllMessageButtons,
+ShowMeYourName, ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
+StickerPaste, StreamerModeOnStream, SuperReactionTweaks, TypingIndicator,
+TypingTweaks, UnlockedAvatarZoom, UserMessagesPronouns, UserVoiceShow,
+VoiceChatDoubleClick, VoiceMessages, VolumeBooster, WebScreenShare,
+WhoReacted.
+
+Each needs Discord's drawing code for that screen found by signature and
+tried in a running client, so they come a few at a time, most-wanted first.
+
+## Won't build
+
+| Plugin | Why |
+|---|---|
+| FakeNitro, SpotifyCrack, TrustMeBro | Unlock paid features or bypass checks. |
+| QuestMaster | Fakes quest progress. |
+| Experiments, localDevBadges | Pretend the account is staff. |
+| PermissionFreeWill, ShowHiddenChannels | Work around permissions. |
+| FakeDeafen, SilentDelete | Mislead other people. |
+| FollowUser, VoiceChatUtilities, rmcord, AutoDNDWhilePlaying | Automate the account. |
+| FriendInvites, GameActivityToggle, MessageLinkEmbeds, NewGuildSettings, PauseInvitesForever, ReadAllNotificationsButton, UnsuppressEmbeds, ValidReply, ValidUser | Send requests to Discord's API with your account. Ashcord only reacts to what Discord already does. |
+
+## Not applicable
+
+Web or Electron only, or Vencord's own internals, with nothing to port to a
+native client: ConsoleJanitor, ConsoleShortcuts, CrashHandler, DevCompanion,
+DisableDeepLinks, F8Break, KeepCurrentChannel, NoDevtoolsWarning,
+NoMiddleClickPaste, ReactErrorDecoder, Settings, StartupTimings,
+SupportHelper, ThemeAttributes, VencordToolbox (Ashcord has its command
+palette), VesktopPatches, WebContextMenus, WebKeybinds, WebPWA,
+WebRichPresence, WebScreenShareFixes, XSOverlay.
