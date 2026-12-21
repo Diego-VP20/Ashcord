@@ -119,26 +119,13 @@ fn first_image(raw: &str) -> Option<String> {
 }
 
 fn search_url(engine: &str, image: &str) -> String {
-    let q = encode(image);
+    let q = crate::http::encode(image);
     match engine {
         "bing" => format!("https://www.bing.com/images/search?view=detailv2&iss=sbi&q=imgurl:{q}"),
         "yandex" => format!("https://yandex.com/images/search?rpt=imageview&url={q}"),
         "tineye" => format!("https://tineye.com/search?url={q}"),
         _ => format!("https://lens.google.com/uploadbyurl?url={q}"),
     }
-}
-
-/// Percent-encodes everything but unreserved characters.
-fn encode(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() * 3);
-    for b in s.bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
-            out.push(b as char);
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-    out
 }
 
 #[cfg(test)]

@@ -285,6 +285,16 @@ enabled = false
 enabled = false
 engine = "google"
 
+[translate]
+# "Translate" in a message's menu: its text goes to Google Translate when
+# you click it. `language` is the code to translate to.
+enabled = false
+language = "en"
+
+[copy_file_contents]
+# "Copy File Contents" in a message's menu copies its first text file.
+enabled = false
+
 [ilovespam]
 # Show messages and friend requests from accounts Discord thinks are spammers.
 enabled = false
