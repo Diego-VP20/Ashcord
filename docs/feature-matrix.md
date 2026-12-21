@@ -49,6 +49,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | RelationshipNotifier | |
 | ReplaceGoogleSearch | |
 | ReverseImageSearch | Google Lens, Bing, Yandex, TinEye. |
+| SecretRingToneEnabler | A two-byte patch on the ringtone roll, so seasonal ringtones still play. |
 | SendTimestamps | `<t:18:30>` syntax; a picker needs UI. |
 | SilentTyping | |
 | SpoilerMode | |
@@ -91,8 +92,7 @@ MoreQuickReactions, MutedServersActivityBadge, NoMaskedUrlPaste, NoMosaic,
 NoOnboardingDelay, NoPendingCount, NoServerEmojis, NoTypingAnimation,
 NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture, PinDMs,
 PlainFolderIcon, PlatformIndicators, PreviewMessage, QuickMention, QuickReply, ReplyTimestamp,
-RevealAllSpoilers, RoleColorEverywhere, SecretRingToneEnabler,
-ServerInfo, ServerListIndicators, ShikiCodeblocks, ShowAllMessageButtons,
+RevealAllSpoilers, RoleColorEverywhere, ServerInfo, ServerListIndicators, ShikiCodeblocks, ShowAllMessageButtons,
 ShowMeYourName, ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
 StickerPaste, StreamerModeOnStream, SuperReactionTweaks, TypingIndicator,
 TypingTweaks, UnlockedAvatarZoom, UserMessagesPronouns, UserVoiceShow,

@@ -62,6 +62,7 @@ pub mod relaunch;
 pub mod reverse_image_search;
 pub mod rpc;
 pub mod runtime;
+pub mod secret_ringtone;
 pub mod send_more;
 pub mod send_timestamps;
 pub mod send_tweaks;

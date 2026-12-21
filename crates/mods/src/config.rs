@@ -73,6 +73,10 @@ enabled = false
 # Don't tell other people when you're typing.
 enabled = false
 
+[secret_ringtone]
+# Calls always ring with Discord's secret ringtone.
+enabled = false
+
 [clear_urls]
 # Remove tracking parameters (utm_*, fbclid, si, ...) from links you open.
 enabled = false
