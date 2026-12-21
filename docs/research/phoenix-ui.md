@@ -420,6 +420,12 @@ Some plugins need one answer changed, not a screen drawn.
   still and an animated version (for example `fn 0xf3d81e9` adds
   `&animated=true` when the hash starts with `a_`); the choice between them
   on hover is made in the image element, not found yet.
+- **Message length (CharacterCounter, parked).** The chat box has no counter
+  to unhide: past the limit it shows a banner (`fn 0x617eb49`, which builds
+  "composer-char-count-banner" in `fn 0x5e58e8a`) and announces "Character
+  limit reached" to screen readers (`fn 0x1708f62`, `LimitAnnouncer`). Only
+  the gift message box shows "Maximum {maxLength} characters". A counter
+  would be new UI.
 - **Loading tips.** The "Connecting" screen (`fn 0x8759902`, "connecting-tip")
   asks `fn 0x8802e34(out, number)` for its tip on every frame: a jump table over
   about 60 tips, most ending in the shared tail that translates the tip into
