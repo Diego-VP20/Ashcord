@@ -27,6 +27,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | CallTimer | A notification with the call's length when you leave; no live timer yet (UI). |
 | ClearURLs | Links you open and, optionally, links you send. |
 | ClientTheme | Plus full themes over ~750 colour tokens. |
+| CopyEmojiMarkdown | From a message's menu, for the custom emojis in it. |
 | CopyFileContents | Messages that arrived while Discord was running. |
 | CopyUserURLs | Plus "Copy Mention". |
 | CustomCommands | As **MessageTags**: saved texts sent by name. Slash commands need UI. |
@@ -49,6 +50,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | RelationshipNotifier | |
 | ReplaceGoogleSearch | |
 | ReverseImageSearch | Google Lens, Bing, Yandex, TinEye. |
+| ReviewDB | Read only, as "View Reviews" in a user's menu. Writing reviews needs a ReviewDB login. |
 | SecretRingToneEnabler | A two-byte patch on the ringtone roll, so seasonal ringtones still play. |
 | SendTimestamps | `<t:18:30>` syntax; a picker needs UI. |
 | SilentTyping | |
@@ -73,7 +75,8 @@ of iLoveSpam, NoBlockedMessages and MessageLogger.
 
 ## Planned: needs a third-party service
 
-Dearrow, Decor, GlobalBadges, ReviewDB (read only), TimezoneDB, USRBG. Each sends data to a service outside Discord, so
+Dearrow, Decor, GlobalBadges, TimezoneDB, USRBG: each shows its data inside
+Discord's screens, so each also needs a UI hook. Each sends data to a service outside Discord, so
 each says so in its settings and stays off by default.
 
 ## Planned: needs a UI hook

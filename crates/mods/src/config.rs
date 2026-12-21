@@ -289,6 +289,14 @@ enabled = false
 enabled = false
 engine = "google"
 
+[copy_emoji_markdown]
+# "Copy Emoji Markdown" in a message's menu copies its custom emojis.
+enabled = false
+
+[review_db]
+# "View Reviews" in a user's menu shows their ReviewDB reviews.
+enabled = false
+
 [translate]
 # "Translate" in a message's menu: its text goes to Google Translate when
 # you click it. `language` is the code to translate to.
