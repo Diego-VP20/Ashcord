@@ -446,7 +446,11 @@ Some plugins need one answer changed, not a screen drawn.
   `fn 0x632b96a`), rendered by `fn 0xb0a70e0`; the painter keys each dot as
   `typing-dots-leaf-{n}` and hands it to `fn 0xb181a10`, so the motion comes
   from gpui's animation state for those ids, not from a constant here.
-  Next: hook `fn 0xb39f920` live and see what changes between frames.
+  The painter boxes each dot as an element (`fn 0xb181a10`, vtable
+  `0x1758EBF8`, paint `fn 0xb41b160`); the paint picks colours from hover
+  state (`0xb41b317`, `0x17584C70`), not from time, so the motion is applied
+  outside it. Next: hook `fn 0xb39f920` live and see which of its float
+  arguments change between frames.
 - **Avatar crop (UnlockedAvatarZoom, parked).** The crop view is
   `fn 0x91442de` ("image-crop-picture", "image-crop-hint"); its buttons are in
   `fn 0x90ee010` and the position fields in `fn 0x9143d5b`. No zoom clamp
