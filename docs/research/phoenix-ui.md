@@ -388,6 +388,23 @@ Some plugins need one answer changed, not a screen drawn.
   set-volume functions (`fn 0xc5f6080` and its stream twin) clamp to `200.0`
   before the engine. VolumeBooster points those loads at bigger constants.
   The checker's `--refs` misses SSE loads like these: grep `--disasm` output.
+- **Message hover bar (ShowAllMessageButtons, parked).** `fn 0x7dd6d1f` adds
+  each button from a byte in its props: `+0x64` reactions, `+0x65` edit,
+  `+0x66` reply, `+0x69` forward, `+0x32` create thread, `+0x33` view thread,
+  `+0x81` official, `+0x89` publish, `+0x34` delete, `+0x35` more; `+0x6C`
+  swaps in a Delete-only bar (`fn 0x7dd69ab`, for unsent messages). The props
+  come from `fn 0x801874c`, which only copies them from the message row's
+  state (caller `fn 0x7f7c7cd`), so the Shift check is further up.
+- **Image mosaic (NoMosaic, parked).** Two or more attachments go through
+  `fn 0x7f1e5ac`, which calls `fn 0xe06e527(out, items, count, width)`: a
+  switch on the count (0 to 4, then rows of three) that builds a `Vec` of
+  32-byte rows `{cap, ptr, len, height: f32, flag: u8}` of cells from
+  `fn 0xe06125b(out, index, size)`, allocated with Discord's allocator
+  (`fn 0x69901c0`). NoMosaic means building one row per image there.
+- **Typing dots (NoTypingAnimation, parked).** The chat's dots are
+  "typing-dots" in TypingUsers (`fn 0x632b96a`); mana's painter is
+  `fn 0xb39f920`, which the avatar status code calls with a phase in `xmm3`.
+  The animation clock is further into gpui.
 - **Loading tips.** The "Connecting" screen (`fn 0x8759902`, "connecting-tip")
   asks `fn 0x8802e34(out, number)` for its tip on every frame: a jump table over
   about 60 tips, most ending in the shared tail that translates the tip into
