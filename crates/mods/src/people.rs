@@ -58,6 +58,13 @@ pub fn is_me(id: &str) -> bool {
     get().as_ref().is_some_and(|p| p.me.contains(id))
 }
 
+/// Whether the account blocked `id`.
+pub fn is_blocked(id: &str) -> bool {
+    get()
+        .as_ref()
+        .is_some_and(|p| p.relationships.get(id) == Some(&relation::BLOCKED))
+}
+
 /// Starts following the Gateway. Call before registering a handler that
 /// reads this state, so it's updated first.
 pub fn track() {

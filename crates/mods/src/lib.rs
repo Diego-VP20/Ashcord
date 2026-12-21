@@ -56,6 +56,7 @@ pub mod silent_typing;
 pub mod state;
 pub mod theme;
 pub mod time;
+pub mod toast;
 pub mod tray_menu;
 pub mod updates;
 pub mod user_menu;

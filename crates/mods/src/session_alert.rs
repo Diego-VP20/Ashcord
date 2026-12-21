@@ -81,7 +81,7 @@ fn handle(d: &Dispatch<'_>) -> Verdict {
     if settled {
         for s in new {
             let (client, os) = describe(&s);
-            ashcord_ui::ui().toast(
+            crate::toast::show(
                 Toast::info(
                     "New sign-in",
                     format!("Your account signed in on {client} ({os}). If it wasn't you, change your password."),

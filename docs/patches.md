@@ -126,7 +126,9 @@ fn register(settings: &Settings) {
 
 - `Verdict::Keep` leaves the event alone, `Data(json)` replaces its data,
   `Event { t, d }` turns it into another event, and `Drop` makes the client
-  ignore it. The first handler that doesn't keep an event wins.
+  ignore it. Every handler that asked for an event sees it: `Data` passes
+  the new data on to the next one, and the first `Event` or `Drop` decides
+  what the client gets.
 - `gateway::plugin` turns the mod on only when `[my_mod] enabled` is true and
   never in Discord's helper processes. Add the table to `GATEWAY_MODS` in the
   catalogue so the hook is installed, and list the patch before

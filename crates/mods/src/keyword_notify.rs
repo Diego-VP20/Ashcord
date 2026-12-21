@@ -97,12 +97,15 @@ fn handle(d: &Dispatch<'_>) -> Verdict {
     let Ok(m) = serde_json::from_str::<Message>(d.d) else {
         return Verdict::Keep;
     };
-    if (o.ignore_bots && m.author.bot) || crate::people::is_me(&m.author.id) {
+    if (o.ignore_bots && m.author.bot)
+        || crate::people::is_me(&m.author.id)
+        || crate::people::is_blocked(&m.author.id)
+    {
         return Verdict::Keep;
     }
     if let Some(word) = said(&m.content, &o.words) {
         let who = m.author.display().unwrap_or_else(|| "Someone".into());
-        ashcord_ui::ui().toast(
+        crate::toast::show(
             Toast::info(
                 format!("“{word}”"),
                 format!("{who}: {}", snippet(&m.content)),

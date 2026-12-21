@@ -60,12 +60,10 @@ pub fn set(_text: &str) -> Result<(), String> {
 pub fn copy(what: &str, text: &str) {
     use ashcord_ui::protocol::Toast;
     match set(text) {
-        Ok(()) => {
-            ashcord_ui::ui().toast(Toast::info(format!("{what} copied"), text).duration_ms(3000))
-        }
+        Ok(()) => crate::toast::show(Toast::info(format!("{what} copied"), text).duration_ms(3000)),
         Err(e) => {
             log::warn!("clipboard: {e}");
-            ashcord_ui::ui().toast(Toast::info(
+            crate::toast::show(Toast::info(
                 format!("Couldn't copy the {}", what.to_lowercase()),
                 e,
             ));

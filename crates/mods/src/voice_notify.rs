@@ -183,7 +183,7 @@ fn handle(d: &Dispatch<'_>) -> Verdict {
                 _ => return Verdict::Keep,
             };
             log::debug!("voice-notify: someone joined or left");
-            ashcord_ui::ui().toast(toast.duration_ms(4000));
+            crate::toast::show(toast.duration_ms(4000));
         }
     }
     Verdict::Keep

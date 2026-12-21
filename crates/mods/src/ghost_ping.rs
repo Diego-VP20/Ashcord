@@ -114,6 +114,7 @@ fn handle(d: &Dispatch<'_>) -> Verdict {
     if d.t == "MESSAGE_CREATE" {
         if let Ok(m) = serde_json::from_str::<Message>(d.d)
             && !crate::people::is_me(&m.author.id)
+            && !crate::people::is_blocked(&m.author.id)
             && (m.mention_everyone || m.mentions.iter().any(|u| crate::people::is_me(&u.id)))
         {
             let who = m.author.display().unwrap_or_else(|| "Someone".into());
@@ -124,7 +125,7 @@ fn handle(d: &Dispatch<'_>) -> Verdict {
     {
         drop(guard);
         log::debug!("ghost-ping: a mention was deleted");
-        ashcord_ui::ui().toast(
+        crate::toast::show(
             Toast::info(
                 "Ghost ping",
                 format!("{who} mentioned you and deleted the message."),

@@ -79,7 +79,7 @@ fn handle(d: &Dispatch<'_>) -> Verdict {
         && let Some((title, body)) = message(&r, &crate::people::is_me)
     {
         log::debug!("reaction-notify: someone reacted");
-        ashcord_ui::ui().toast(Toast::info(title, body).duration_ms(5000));
+        crate::toast::show(Toast::info(title, body).duration_ms(5000));
     }
     Verdict::Keep
 }

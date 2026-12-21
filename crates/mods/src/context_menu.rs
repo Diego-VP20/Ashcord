@@ -102,7 +102,7 @@ pub fn add_probe_item(menu: ashcord_ui::menu::Menu) {
         |target| {
             log::info!("context menu probe: clicked on {target:?}");
             #[cfg(windows)]
-            ashcord_ui::ui().toast(ashcord_ui::protocol::Toast::info(
+            crate::toast::show(ashcord_ui::protocol::Toast::info(
                 "Ashcord probe",
                 format!("{target:?}"),
             ));

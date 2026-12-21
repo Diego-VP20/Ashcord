@@ -126,7 +126,7 @@ struct RecipientGone {
 fn handle(d: &Dispatch<'_>) -> Verdict {
     let o = *OPTIONS.get().expect("registered with options");
     if let Some((title, body)) = message(d, o) {
-        ashcord_ui::ui().toast(Toast::info(title, body).duration_ms(10_000));
+        crate::toast::show(Toast::info(title, body).duration_ms(10_000));
     }
     Verdict::Keep
 }

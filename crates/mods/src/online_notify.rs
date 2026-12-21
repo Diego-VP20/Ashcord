@@ -173,7 +173,7 @@ fn handle(d: &Dispatch<'_>) -> Verdict {
         ("Offline", format!("{name} went offline."))
     };
     log::debug!("online-notify: a friend went {}", title.to_lowercase());
-    ashcord_ui::ui().toast(Toast::info(title, body).duration_ms(5000));
+    crate::toast::show(Toast::info(title, body).duration_ms(5000));
     Verdict::Keep
 }
 

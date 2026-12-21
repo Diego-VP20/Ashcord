@@ -53,6 +53,11 @@ const PROLOGUE: &[u8] = &[
 ];
 
 /// What a handler wants done with a frame.
+///
+/// Every handler that asked for an event sees it, in the order they were added.
+/// `Data` passes the new data on to the next handler; the first `Event` or
+/// `Drop` decides what the client gets, and the handlers after it only look
+/// (they see the data as it was when the frame was decided).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Verdict {
     /// Leave it as it is.
@@ -121,25 +126,37 @@ pub fn process(text: &str) -> Option<String> {
     let (0, Some(t), Some(d)) = (frame.op, frame.t, frame.d) else {
         return None;
     };
-    let dispatch = Dispatch { t, d: d.get() };
+    // The data so far, if a handler changed it.
+    let mut data: Option<String> = None;
+    // What the client gets, once a handler renamed or dropped the event.
+    let mut decided: Option<String> = None;
     for h in handlers.iter() {
         if !h.events.is_empty() && !h.events.contains(&t) {
             continue;
         }
-        let verdict = std::panic::catch_unwind(|| (h.handler)(&dispatch)).unwrap_or_else(|_| {
-            log::error!("gateway: a handler panicked on {t}");
-            Verdict::Keep
-        });
+        let verdict = {
+            let dispatch = Dispatch {
+                t,
+                d: data.as_deref().unwrap_or(d.get()),
+            };
+            std::panic::catch_unwind(|| (h.handler)(&dispatch)).unwrap_or_else(|_| {
+                log::error!("gateway: a handler panicked on {t}");
+                Verdict::Keep
+            })
+        };
+        if decided.is_some() {
+            continue;
+        }
         match verdict {
-            Verdict::Keep => continue,
-            Verdict::Data(d) => return Some(build(t, frame.s, &d)),
-            Verdict::Event { t, d } => return Some(build(&t, frame.s, &d)),
+            Verdict::Keep => {}
+            Verdict::Data(d) => data = Some(d),
+            Verdict::Event { t, d } => decided = Some(build(&t, frame.s, &d)),
             // The sequence number still counts, so the client can resume;
             // an event name it doesn't know is one it ignores.
-            Verdict::Drop => return Some(build("ASHCORD_DROPPED", frame.s, "{}")),
+            Verdict::Drop => decided = Some(build("ASHCORD_DROPPED", frame.s, "{}")),
         }
     }
-    None
+    decided.or_else(|| data.map(|d| build(t, frame.s, &d)))
 }
 
 fn build(t: &str, s: Option<u64>, d: &str) -> String {
@@ -315,6 +332,33 @@ mod tests {
         } else {
             Verdict::Keep
         }
+    }
+
+    #[test]
+    fn every_handler_sees_its_events() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static SEEN: AtomicUsize = AtomicUsize::new(0);
+        fn add_one(d: &Dispatch<'_>) -> Verdict {
+            Verdict::Data(d.d.replace("1", "2"))
+        }
+        fn rename(d: &Dispatch<'_>) -> Verdict {
+            assert_eq!(d.d, r#"{"n":2}"#);
+            Verdict::Event {
+                t: "TEST_RENAMED".into(),
+                d: d.d.to_owned(),
+            }
+        }
+        fn look(d: &Dispatch<'_>) -> Verdict {
+            assert_eq!(d.d, r#"{"n":2}"#);
+            SEEN.fetch_add(1, Ordering::Relaxed);
+            Verdict::Drop
+        }
+        on(&["TEST_CHAIN"], add_one);
+        on(&["TEST_CHAIN"], rename);
+        on(&["TEST_CHAIN"], look);
+        let out = process(r#"{"t":"TEST_CHAIN","s":3,"op":0,"d":{"n":1}}"#).unwrap();
+        assert_eq!(out, r#"{"t":"TEST_RENAMED","s":3,"op":0,"d":{"n":2}}"#);
+        assert_eq!(SEEN.load(Ordering::Relaxed), 1);
     }
 
     #[test]
