@@ -387,8 +387,8 @@ Some plugins need one answer changed, not a screen drawn.
   to slider position (`fn 0xa2d92a4`) ends in `minsd` against `200.0`, and the
   set-volume functions (`fn 0xc5f6080` and its stream twin) clamp to `200.0`
   before the engine. VolumeBooster points those loads at bigger constants.
-  The checker's `--refs` misses SSE loads like these: grep `--disasm` output.
-- **Message hover bar (ShowAllMessageButtons, parked).** `fn 0x7dd6d1f` adds
+  The checker's `--refs` misses SSE loads like these: use `--xrefs`.
+- **Message hover bar (ShowAllMessageButtons, built).** `fn 0x7dd6d1f` adds
   each button from a byte in its props: `+0x64` reactions, `+0x65` edit,
   `+0x66` reply, `+0x69` forward, `+0x32` create thread, `+0x33` view thread,
   `+0x81` official, `+0x89` publish, `+0x34` delete, `+0x35` more; `+0x6C`
@@ -404,8 +404,18 @@ Some plugins need one answer changed, not a screen drawn.
   (reactions, reply and forward on others' messages; reactions, edit and
   forward on my own; reactions only on some), and Delete (`+0x34`) was 0
   and More (`+0x35`) 1 throughout. Yet the bar does show more icons with
-  Shift held (checked by eye), so Shift is read where the bar is built
-  (`fn 0x7dd6d1f` or its wrapper), not in these props.
+  Shift held (checked by eye): `fn 0x801874c` is only the props' `Clone`.
+  Logging the bar builder's own argument (`arg:0x7dd6d1f:18:...+*0x20`)
+  showed it: with Shift, `+0x31` (quick reactions) goes 0, the extras list
+  at `+0x18` (cap, ptr, len) fills with button kinds, and on my own message
+  Delete turns on and More off. The props are filled by `fn 0x7ee2499`
+  (boxed as `dyn Any` with vtable `0x17149ce8`, `TypeId` at `0x17142a40`),
+  which builds two rows with `fn 0xeb0705e(out, perms, expanded, ..)`: the
+  compact row (`+0x18`, expanded 0) and the Shift row (`+0x38`, expanded 1).
+  Kinds: 0 Copy ID, 1 Copy Link, 2 Configure, 3 Mark Unread, 4 Bookmark,
+  5 Pin, 6 Thread, 7 Reply, each with a shown flag from the permissions.
+  ShowAllMessageButtons builds the compact row as expanded
+  (`xor r8d, r8d` to `mov r8b, 1` at `0x7ee2625`).
 - **Image mosaic (NoMosaic, parked).** Two or more attachments go through
   `fn 0x7f1e5ac`, which calls `fn 0xe06e527(out, items, count, width)`: a
   switch on the count (0 to 4, then rows of three) that builds a `Vec` of

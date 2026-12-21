@@ -84,6 +84,7 @@ pub mod session_alert;
 pub mod settings_doc;
 pub mod settings_entry;
 pub mod shell;
+pub mod show_all_message_buttons;
 pub mod silent_typing;
 pub mod spoiler_mode;
 pub mod spotify_share;

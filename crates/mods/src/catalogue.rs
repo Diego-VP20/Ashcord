@@ -16,9 +16,9 @@ use crate::{
     no_blocked_typing, no_f1, notrack, one_ping_per_dm, online_notify, outgoing, overlay,
     platform_indicators, reaction_notify, relationship_notifier, relaunch, reverse_image_search,
     review_db, rpc, secret_ringtone, send_more, send_timestamps, send_tweaks, server_info,
-    server_menu, session_alert, settings_entry, silent_typing, spoiler_mode, spotify_share, theme,
-    timezones, trace, translate, tray_menu, updates, user_menu, user_voice_show, usrbg, view_icons,
-    view_raw, voice_download, voice_notify, volume_booster,
+    server_menu, session_alert, settings_entry, show_all_message_buttons, silent_typing,
+    spoiler_mode, spotify_share, theme, timezones, trace, translate, tray_menu, updates, user_menu,
+    user_voice_show, usrbg, view_icons, view_raw, voice_download, voice_notify, volume_booster,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -162,6 +162,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &timezones::PATCH,
     &dont_round_timestamps::PATCH,
     &always_expand_roles::PATCH,
+    &show_all_message_buttons::PATCH,
     &loading_quotes::PATCH,
     &usrbg::PATCH,
     &global_badges::PATCH,

@@ -66,6 +66,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | Timezones | "Local Time" in a user's menu, from your own list or, opt-in, TimezoneDB, so it covers the TimezoneDB plugin too. A clock next to messages needs UI. |
 | DontRoundMyTimestamps | Relative timestamps (`<t:…:R>`) round down: the six `f64::round` calls in the formatter go to `floor`. |
 | AlwaysExpandRoles | Profile popouts lay out every role and get no "View N more" button: two reads of the popout's `expanded` byte become constants. The full profile already shows them all. |
+| ShowAllMessageButtons | A message's hover bar always shows the Shift row (Copy ID, Copy Link, Mark Unread, Bookmark, Pin, Reply and, where allowed, Delete): the props builder builds its compact row as expanded too. Each button keeps its permission check. |
 | LoadingQuotes | Your own lines (or a few of Ashcord's) on the "Connecting" screen instead of Discord's tips, optionally mixed with them. |
 | USRBG | "Open USRBG Banner" in a user's menu, opened in your browser. Ashcord downloads the whole list (about 6 MB) on first use and hourly after, so USRBG never learns whose banner you open. Banners in profiles need UI. |
 | GlobalBadges | "View Badges" in a user's menu lists the badges 17 other client mods give them, from Equicord's GlobalBadges list (which includes Vencord's). The whole list (about 2 MB) is downloaded, so the service never learns whose badges you look at. Icons next to names need UI. |
@@ -110,7 +111,7 @@ MoreQuickReactions, MutedServersActivityBadge, NoMaskedUrlPaste, NoMosaic,
 NoOnboardingDelay, NoPendingCount, NoServerEmojis, NoTypingAnimation,
 NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture, PinDMs,
 PlainFolderIcon, PreviewMessage, QuickMention, QuickReply, RadialStatus, ReplyTimestamp,
-RevealAllSpoilers, RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks, ShowAllMessageButtons,
+RevealAllSpoilers, RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks,
 ShowMeYourName, ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
 StickerPaste, StreamerModeOnStream, SuperReactionTweaks, TypingIndicator,
 TypingTweaks, UnlockedAvatarZoom, UserMessagesPronouns,

@@ -105,6 +105,10 @@ keep_tips = false
 # Profile popouts list every role, with no "View N more".
 enabled = false
 
+[show_all_message_buttons]
+# The message hover bar always shows the buttons Shift reveals.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false
