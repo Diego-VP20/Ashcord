@@ -241,6 +241,14 @@ enabled = false
 lightness = 70
 over_roles = false
 
+[image_zoom]
+# The scroll wheel zooms images; Ctrl+wheel scrolls a zoomed image.
+enabled = false
+
+[better_upload_button]
+# Clicking "+" opens the file picker; Shift-click opens the menu.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

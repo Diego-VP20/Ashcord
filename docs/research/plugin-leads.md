@@ -52,10 +52,6 @@ their own patches in their modules.
 - **Decor.** Hook `fn 0xcc77aa0` (a user's collectibles; tag 2 is "none") to
   add a `decor_` asset, and `fn 0xf3d6c5c` (the decoration URL builder) to
   point it at Decor. Unlike USRBG this tells Decor whose profiles you open.
-- **BetterUploadButton.** Every click on "+" goes to `fn 0x6174b20(pane,
-  mode, ..)`: mode 2 opens the file picker, anything else the attach menu.
-  `always_jump` at `0x6174b73` makes a click open the picker but loses the
-  menu; a hook can keep the menu on Shift-click.
 - **FakeProfileThemes.** The final profile struct (`fn 0x10f9a782`) has the
   bio at `+0x58` and theme colours at `+0xE0`. Live: whether Phoenix draws a
   theme on a profile without Nitro; if not, it stops there.
@@ -85,9 +81,8 @@ their own patches in their modules.
   `fn 0xb6d8f80`'s settings (local, `desktop.streamer_mode`); the function
   that changes them safely isn't found. Your own `self_stream` comes in
   `VOICE_STATE_UPDATE`.
-- **ImageZoom.** The viewer zooms on its own (click, Ctrl+wheel, 2.5x or
-  the image's size). Plain wheel to zoom: `74`→`75` at `0x5470a68`. A higher
-  most zoom: repoint two operands in `fn 0xf3eef9b` at another constant.
+- **ImageZoom, more zoom.** The viewer stops at 2.5x or the image's size;
+  repointing two operands in `fn 0xf3eef9b` at another constant raises it.
 - **MemberCount.** `GUILD_MEMBER_LIST_UPDATE` carries `member_count` and
   `online_count`; the native spot is the optional "member-list-heading" in
   `fn 0xddef36e`.

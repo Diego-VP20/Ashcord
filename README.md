@@ -132,6 +132,8 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 🗂️ **OverrideForumDefaults** | Forums open with the layout and sort you choose. | 🧪 |
 | ⌨️ **TypingTweaks** | "A, B and 3 others are typing" instead of "Several people". | 🧪 |
 | 🌈 **IrcColors** | Names get a colour made from the user's ID. | 🧪 |
+| 🔎 **ImageZoom** | The scroll wheel zooms images without Ctrl. | 🧪 |
+| 📎 **BetterUploadButton** | Clicking "+" opens the file picker; Shift-click opens the menu. | 🧪 |
 | 💬 **LoadingQuotes** | Your own lines on the "Connecting" screen instead of Discord's tips. | 🧪 |
 | 🖼️ **USRBG** | "Open USRBG Banner" in a user's menu, from the community banner list. | 🧪 |
 | 🎖️ **GlobalBadges** | "View Badges" in a user's menu: their badges from Vencord, BetterDiscord, Aliucord and other mods. | 🧪 |

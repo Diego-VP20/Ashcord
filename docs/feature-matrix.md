@@ -91,6 +91,8 @@ network traffic, so how a plugin can be built depends on where its data is:
 | OverrideForumDefaults | Forums open with the layout and sort you choose; the forum view's two default getters return it. Your picks in a forum still win. |
 | TypingTweaks | With four or more typing, the line names two and counts the rest ("A, B and 3 others are typing"), through Discord's three-name template. |
 | IrcColors | Names in chat get a colour made from the user's ID; role colours stay unless overridden (a setting). Lightness is a setting. |
+| ImageZoom | In the image viewer the plain wheel zooms and Ctrl+wheel scrolls: the handler's Ctrl test is turned round. Not yet: a higher most zoom, a lens. |
+| BetterUploadButton | Clicking "+" opens the file picker, Shift-click the menu; a second click within 0.7 s is ignored, so a double click opens one picker. Not yet: right-click for the menu. |
 | NoOnboardingDelay | Onboarding's welcome screen moves on without Discord's three-second wait (a setting, 0 to 3 s). |
 | ColorSighted | Statuses are plain coloured dots: idle, do not disturb, offline and streaming take online's shape in both the animated and the static indicator. The mobile phone stays. |
 | BetterGifPicker | The GIF picker opens on Favorites: its first page byte starts at 4 instead of 0. |
@@ -126,16 +128,16 @@ sends and stay off by default.
 ## Planned: needs a UI hook
 
 AccountPanelServerProfile, AddAttachments, BetterRoleContext, BetterSearch,
-BetterUploadButton, BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW,
-DirectFileDownload, ExpressionManager, FavoriteEmojiFirst, ForceOwnerCrown,
-FullSearchContext, GreetStickerPicker, HideMedia, ImageFilename, ImageLink,
-ImageZoom, JumpToTop, MemberCount, MentionAvatars, MessageClickActions,
-NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture,
-PreviewMessage, QuickMention, QuickReply, RadialStatus, ReplyTimestamp,
-RevealAllSpoilers, RoleColorEverywhere, ServerListIndicators,
-ShikiCodeblocks, ShowMeYourName, ShowTimeoutDuration, SortFriendRequests,
-SpotifyControls, StreamerModeOnStream, TypingIndicator,
-UserMessagesPronouns, VoiceChatDoubleClick, VoiceMessages, WhoReacted.
+BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW, DirectFileDownload,
+ExpressionManager, FavoriteEmojiFirst, ForceOwnerCrown, FullSearchContext,
+GreetStickerPicker, HideMedia, ImageFilename, ImageLink, JumpToTop,
+MemberCount, MentionAvatars, MessageClickActions, NoUnblockToJump, oneko,
+PermissionsViewer, PictureInPicture, PreviewMessage, QuickMention,
+QuickReply, RadialStatus, ReplyTimestamp, RevealAllSpoilers,
+RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks, ShowMeYourName,
+ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
+StreamerModeOnStream, TypingIndicator, UserMessagesPronouns,
+VoiceChatDoubleClick, VoiceMessages, WhoReacted.
 
 Each needs Discord's drawing code for that screen found by signature and
 tried in a running client, so they come a few at a time, most-wanted first.
