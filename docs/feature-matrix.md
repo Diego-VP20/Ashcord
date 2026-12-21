@@ -51,6 +51,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | MutualGroupDMs | From a user's menu, as a list; not in the profile yet (UI). |
 | OnePingPerDM | |
 | OpenInApp | Spotify, Steam, Epic, Tidal, Deezer. |
+| PlatformIndicators | As "Online On" in a user's menu; icons next to names need UI. |
 | RelationshipNotifier | |
 | ReplaceGoogleSearch | |
 | ReverseImageSearch | Google Lens, Bing, Yandex, TinEye. |
@@ -101,7 +102,7 @@ MessageClickActions,
 MoreQuickReactions, MutedServersActivityBadge, NoMaskedUrlPaste, NoMosaic,
 NoOnboardingDelay, NoPendingCount, NoServerEmojis, NoTypingAnimation,
 NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture, PinDMs,
-PlainFolderIcon, PlatformIndicators, PreviewMessage, QuickMention, QuickReply, ReplyTimestamp,
+PlainFolderIcon, PreviewMessage, QuickMention, QuickReply, ReplyTimestamp,
 RevealAllSpoilers, RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks, ShowAllMessageButtons,
 ShowMeYourName, ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
 StickerPaste, StreamerModeOnStream, SuperReactionTweaks, TypingIndicator,

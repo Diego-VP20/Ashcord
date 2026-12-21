@@ -314,6 +314,10 @@ enabled = false
 # "Friends Since" in a friend's menu says when you became friends.
 enabled = false
 
+[platform_indicators]
+# "Online On" in a user's menu: which devices they're online on.
+enabled = false
+
 [server_info]
 # "Server Info" in a server's menu: when it was made, when you joined,
 # members, boosts and who's in voice. Needs [server_menu].

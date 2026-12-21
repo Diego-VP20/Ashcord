@@ -60,6 +60,7 @@ pub mod overlay;
 pub mod paths;
 pub mod people;
 pub mod phoenix;
+pub mod platform_indicators;
 pub mod presence;
 pub mod reaction_notify;
 pub mod relationship_notifier;

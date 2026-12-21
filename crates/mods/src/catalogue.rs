@@ -13,10 +13,10 @@ use crate::{
     gateway, ghost_ping, idle, ignore_calls, ilovespam, keyword_notify, links, message_latency,
     message_logger, message_menu, message_tags, music_rpc, mutual_group_dms, no_blocked_messages,
     no_blocked_typing, no_f1, notrack, one_ping_per_dm, online_notify, outgoing, overlay,
-    reaction_notify, relationship_notifier, relaunch, reverse_image_search, review_db, rpc,
-    secret_ringtone, send_more, send_timestamps, send_tweaks, server_info, server_menu,
-    session_alert, settings_entry, silent_typing, spoiler_mode, spotify_share, theme, trace,
-    translate, tray_menu, updates, user_menu, user_voice_show, view_icons, view_raw,
+    platform_indicators, reaction_notify, relationship_notifier, relaunch, reverse_image_search,
+    review_db, rpc, secret_ringtone, send_more, send_timestamps, send_tweaks, server_info,
+    server_menu, session_alert, settings_entry, silent_typing, spoiler_mode, spotify_share, theme,
+    trace, translate, tray_menu, updates, user_menu, user_voice_show, view_icons, view_raw,
     voice_download, voice_notify, volume_booster,
 };
 
@@ -157,6 +157,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &review_db::PATCH,
     &friends_since::PATCH,
     &server_info::PATCH,
+    &platform_indicators::PATCH,
     &mutual_group_dms::PATCH,
     &user_voice_show::PATCH,
     &translate::PATCH,
