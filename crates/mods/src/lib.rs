@@ -81,6 +81,7 @@ pub mod state;
 pub mod theme;
 pub mod time;
 pub mod toast;
+pub mod trace;
 pub mod translate;
 pub mod tray_menu;
 pub mod updates;

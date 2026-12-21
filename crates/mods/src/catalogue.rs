@@ -15,7 +15,7 @@ use crate::{
     one_ping_per_dm, online_notify, outgoing, overlay, reaction_notify, relationship_notifier,
     relaunch, reverse_image_search, review_db, rpc, secret_ringtone, send_more, send_timestamps,
     send_tweaks, session_alert, settings_entry, silent_typing, spoiler_mode, spotify_share, theme,
-    translate, tray_menu, updates, user_menu, user_voice_show, view_icons, view_raw,
+    trace, translate, tray_menu, updates, user_menu, user_voice_show, view_icons, view_raw,
     voice_download, voice_notify,
 };
 
@@ -163,6 +163,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &outgoing::PATCH,
     // Last: mods above register their handlers first.
     &gateway::PATCH,
+    &trace::PATCH,
 ];
 
 pub fn find(id: &str) -> Option<&'static ModPatch> {

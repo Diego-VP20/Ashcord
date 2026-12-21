@@ -170,6 +170,7 @@ Prefer text files? Everything lives in `%APPDATA%\Ashcord\settings.toml`, with a
 | `ASHCORD_CONFIG_DIR` | settings and themes folder (default `%APPDATA%\Ashcord`) |
 | `ASHCORD_STATE_DIR` | state folder (default `%LOCALAPPDATA%\Ashcord`) |
 | `ASHCORD_FORCE=1` | activate in any process (for tests) |
+| `ASHCORD_TRACE` | developer probe: hook the functions at these RVAs (`0x1234,0x5678`) and log which code called them, never any data |
 
 </details>
 
