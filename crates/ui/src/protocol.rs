@@ -175,6 +175,11 @@ pub enum FromHost {
     PanelClosed {
         id: String,
     },
+    /// The overlay can't run on this PC (no OpenGL 2, say). It exits after
+    /// sending this, and starting it again won't help.
+    Unavailable {
+        reason: String,
+    },
 }
 
 pub fn write<T: Serialize>(w: &mut impl Write, message: &T) -> io::Result<()> {

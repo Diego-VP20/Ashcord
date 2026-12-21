@@ -83,6 +83,7 @@ impl Tracker {
             let ex = (ex | WS_EX_TOOLWINDOW as isize) & !(WS_EX_APPWINDOW as isize);
             SetWindowLongPtrW(found, GWL_EXSTYLE, ex);
         }
+        exact_client::install(found);
     }
 
     /// Discord's main window: its largest visible top-level window.
@@ -362,5 +363,63 @@ unsafe extern "system" fn on_event(
     }
     if let Some(s) = HOTKEY.get() {
         s.ctx.request_repaint();
+    }
+}
+
+/// Makes the overlay's client area exactly its window rect.
+///
+/// egui asks winit for a drop shadow on every frameless window, and winit's
+/// way of getting one moves the client area a row down inside the window.
+/// The overlay then draws everything a pixel lower than Discord, which shows
+/// where it lines up with Discord's own edges (the settings page).
+mod exact_client {
+    use std::sync::atomic::{AtomicIsize, Ordering};
+
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        CallWindowProcW, GWLP_WNDPROC, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, WM_NCCALCSIZE, WNDPROC,
+    };
+
+    /// winit's window procedure, which everything else still goes to.
+    static NEXT: AtomicIsize = AtomicIsize::new(0);
+
+    pub fn install(hwnd: HWND) {
+        if NEXT.load(Ordering::Relaxed) != 0 {
+            return;
+        }
+        let old = unsafe { SetWindowLongPtrW(hwnd, GWLP_WNDPROC, proc as *const () as isize) };
+        if old == 0 {
+            eprintln!("overlay: can't line the client area up with the window");
+            return;
+        }
+        NEXT.store(old, Ordering::Relaxed);
+        // Have Windows ask for the client area again, now through `proc`.
+        unsafe {
+            SetWindowPos(
+                hwnd,
+                std::ptr::null_mut(),
+                0,
+                0,
+                0,
+                0,
+                SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+            )
+        };
+    }
+
+    unsafe extern "system" fn proc(
+        hwnd: HWND,
+        msg: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+    ) -> LRESULT {
+        if msg == WM_NCCALCSIZE && wparam != 0 {
+            // The proposed window rect, unchanged, is the client area.
+            return 0;
+        }
+        // SAFETY: NEXT holds the procedure SetWindowLongPtrW replaced.
+        let next: WNDPROC = unsafe { std::mem::transmute(NEXT.load(Ordering::Relaxed)) };
+        unsafe { CallWindowProcW(next, hwnd, msg, wparam, lparam) }
     }
 }

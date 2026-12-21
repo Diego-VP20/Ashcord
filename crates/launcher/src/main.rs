@@ -58,8 +58,15 @@ fn run() -> Result<Option<u32>, String> {
             return Ok(None);
         }
         Parsed::Overlay { pipe, discord_pid } => {
-            overlay::run(&pipe, discord_pid)?;
-            return Ok(None);
+            // Started by Ashcord inside Discord, not by the user: an error goes
+            // to Ashcord's log (through the pipe), never to a message box.
+            return Ok(match overlay::run(&pipe, discord_pid) {
+                Ok(()) => None,
+                Err(e) => {
+                    eprintln!("{e}");
+                    Some(1)
+                }
+            });
         }
         Parsed::Run(args) => args,
     };

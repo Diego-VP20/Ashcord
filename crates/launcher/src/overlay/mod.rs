@@ -42,6 +42,8 @@ pub fn run(pipe: &str, discord_pid: u32) -> Result<(), String> {
     spawn_reader(reader, tx.clone(), ctx_slot.clone());
 
     let mut out = writer;
+    // To say why, if the window can't be made.
+    let spare = out.try_clone().ok();
     protocol::write(&mut out, &FromHost::Ready { version: VERSION })
         .map_err(|e| format!("overlay: {e}"))?;
 
@@ -51,7 +53,10 @@ pub fn run(pipe: &str, discord_pid: u32) -> Result<(), String> {
             .with_transparent(true)
             .with_decorations(false)
             .with_taskbar(false)
-            .with_mouse_passthrough(true)
+            // Click-through (WS_EX_LAYERED) from the start leaves the window
+            // blank on some machines until the style is cleared once, so it
+            // starts without and turns it on in the first frame, off-screen.
+            .with_mouse_passthrough(false)
             .with_active(false)
             .with_resizable(false)
             .with_position([-32000.0, -32000.0])
@@ -64,7 +69,7 @@ pub fn run(pipe: &str, discord_pid: u32) -> Result<(), String> {
         out: Mutex::new(out),
         discord_pid,
         win: win::Tracker::new(discord_pid),
-        passthrough: true,
+        passthrough: false,
         toasts: Vec::new(),
         next_toast: 0,
         commands: Vec::new(),
@@ -83,7 +88,18 @@ pub fn run(pipe: &str, discord_pid: u32) -> Result<(), String> {
             Ok(Box::new(app))
         }),
     )
-    .map_err(|e| format!("overlay: {e}"))
+    .map_err(|e| {
+        let reason = e.to_string();
+        if let Some(mut spare) = spare {
+            let _ = protocol::write(
+                &mut spare,
+                &FromHost::Unavailable {
+                    reason: reason.clone(),
+                },
+            );
+        }
+        format!("overlay: {reason}")
+    })
 }
 
 fn spawn_reader(mut reader: File, tx: Sender<Incoming>, ctx: Arc<OnceLock<egui::Context>>) {
@@ -496,6 +512,19 @@ impl Overlay {
             return;
         }
         self.dumped = Some(Instant::now());
+        let status = format!(
+            "palette={} toasts={} panels={} content={:?} ppp={} want={:?}\n",
+            self.palette.is_some(),
+            self.toasts.len(),
+            self.panels.len(),
+            ctx.content_rect(),
+            ctx.pixels_per_point(),
+            self.win.size_in_points(ctx),
+        );
+        let _ = std::fs::write(
+            std::path::PathBuf::from(&path).with_extension("txt"),
+            status,
+        );
         ctx.request_screenshot(move |image| {
             let [w, h] = image.resolution();
             let mut bytes = Vec::with_capacity(8 + w * h * 4);
@@ -538,6 +567,7 @@ impl eframe::App for Overlay {
         let want = self.win.size_in_points(&ctx);
         let have = ctx.content_rect().size();
         if (want - have).length() > 2.0 {
+            self.set_passthrough(&ctx, true);
             ctx.request_repaint_after(Duration::from_millis(16));
             return;
         }

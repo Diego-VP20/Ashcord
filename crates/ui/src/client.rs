@@ -222,6 +222,9 @@ impl Ui {
                     p.open = false;
                 }
             }
+            FromHost::Unavailable { reason } => {
+                log::warn!("ui: the overlay can't run here, so no toasts or palette: {reason}");
+            }
         }
     }
 }
@@ -294,7 +297,14 @@ pub fn serve(target_pid: u32, hotkey: &str, spawn: impl Fn(&str) -> Result<u32, 
         log::info!("ui: overlay {host} connected");
         loop {
             match protocol::read::<FromHost>(&mut inp) {
-                Ok(Ok(message)) => ui().dispatch(message),
+                Ok(Ok(message)) => {
+                    let unavailable = matches!(message, FromHost::Unavailable { .. });
+                    ui().dispatch(message);
+                    if unavailable {
+                        ui().detach();
+                        return;
+                    }
+                }
                 Ok(Err(e)) => log::debug!("ui: skipped a message: {e}"),
                 Err(e) => {
                     log::info!("ui: the overlay stopped: {e}");
