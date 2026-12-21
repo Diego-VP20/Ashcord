@@ -75,19 +75,29 @@ pub struct OutSpec {
     /// Log what the first argument points to as the call starts, not the
     /// result: for functions that take a big struct by reference.
     pub arg: bool,
+    /// Log only where Discord IDs (snowflakes) are in the first argument, as
+    /// offsets and IDs: for finding an ID in a big struct. Implies `arg`.
+    pub ids: bool,
 }
 
 /// Longest byte list logged.
 const LIST_MAX: usize = 32;
+/// Most qwords searched for IDs.
+const IDS_MAX: usize = 0x200;
 
 /// `0x1234:12`, or `0x1234:18:0x32+0x34` to log the bytes at `+0x32` and
 /// `+0x34` (within the 12 or 18 qwords), and `*0x20` to log the byte list
 /// whose pointer is at `+0x20` and length at `+0x28`. An `arg:` prefix
-/// logs the first argument as the call starts instead of the result.
+/// logs the first argument as the call starts instead of the result; an
+/// `ids:` prefix logs only where IDs are in it (up to [`IDS_MAX`] qwords).
 fn parse_out(s: &str) -> Result<OutSpec, String> {
-    let (arg, s) = match s.trim().strip_prefix("arg:") {
-        Some(rest) => (true, rest),
-        None => (false, s),
+    let s = s.trim();
+    let (arg, ids, s) = if let Some(rest) = s.strip_prefix("ids:") {
+        (true, true, rest)
+    } else if let Some(rest) = s.strip_prefix("arg:") {
+        (true, false, rest)
+    } else {
+        (false, false, s)
     };
     let mut parts = s.splitn(3, ':');
     let (Some(rva), Some(n)) = (parts.next(), parts.next()) else {
@@ -95,12 +105,15 @@ fn parse_out(s: &str) -> Result<OutSpec, String> {
     };
     let rva = u32::from_str_radix(rva.trim().trim_start_matches("0x"), 16)
         .map_err(|_| format!("ASHCORD_TRACE_OUT: {rva:?} isn't hex"))?;
-    let n: usize = n
-        .trim()
-        .parse()
-        .map_err(|_| format!("ASHCORD_TRACE_OUT: {n:?} isn't a count"))?;
-    if n == 0 || n > 32 {
-        return Err("ASHCORD_TRACE_OUT: 1 to 32 qwords".into());
+    let n = n.trim();
+    let n: usize = match n.strip_prefix("0x") {
+        Some(hex) => usize::from_str_radix(hex, 16).map_err(|_| ()),
+        None => n.parse().map_err(|_| ()),
+    }
+    .map_err(|_| format!("ASHCORD_TRACE_OUT: {n:?} isn't a count"))?;
+    let most = if ids { IDS_MAX } else { 32 };
+    if n == 0 || n > most {
+        return Err(format!("ASHCORD_TRACE_OUT: 1 to {most} qwords"));
     }
     let (mut flags, mut lists) = (Vec::new(), Vec::new());
     for o in parts.next().into_iter().flat_map(|l| l.split('+')) {
@@ -126,7 +139,16 @@ fn parse_out(s: &str) -> Result<OutSpec, String> {
         flags,
         lists,
         arg,
+        ids,
     })
+}
+
+/// Whether `v` reads as a Discord ID made after 2015's first day and within
+/// 21 years: its top 42 bits are milliseconds since 2015.
+fn is_snowflake(v: u64) -> bool {
+    const DAY_MS: u64 = 24 * 3600 * 1000;
+    let ms = v >> 22;
+    ms > DAY_MS && ms < 21 * 365 * DAY_MS
 }
 
 /// One traced function, and the offset of a `dyn` field of its first
@@ -365,6 +387,7 @@ mod win {
         flags: Vec<usize>,
         lists: Vec<usize>,
         arg: bool,
+        ids: bool,
         hits: AtomicU32,
         original: OutFn,
         base: usize,
@@ -393,6 +416,7 @@ mod win {
             flags,
             lists,
             arg,
+            ids,
         } = spec;
         let hook = unsafe { Hook::install(image.va(rva) as *const u8, out_detour as *const u8) }
             .map_err(|e| e.to_string())?;
@@ -403,6 +427,7 @@ mod win {
             flags,
             lists,
             arg,
+            ids,
             hits: AtomicU32::new(0),
             original,
             base: image.va(0),
@@ -429,10 +454,18 @@ mod win {
     /// shows each change, such as a key being held, and not every frame.
     fn log_out(o: &Out, ret: usize) {
         let n = o.hits.fetch_add(1, Ordering::Relaxed) + 1;
-        if !mem::is_readable(ret, o.qwords * 8) {
+        // IDs are looked for in as much of the struct as can be read.
+        let qwords = if o.ids {
+            readable_qwords(ret, o.qwords)
+        } else {
+            o.qwords
+        };
+        if qwords == 0 || !mem::is_readable(ret, qwords * 8) {
             return;
         }
-        let shape = if o.flags.is_empty() && o.lists.is_empty() {
+        let shape = if o.ids {
+            snowflakes(ret, qwords)
+        } else if o.flags.is_empty() && o.lists.is_empty() {
             shapes(o, ret)
         } else {
             let flags = o.flags.iter().map(|off| {
@@ -483,6 +516,25 @@ mod win {
     }
 
     /// Each qword's shape: packed small bytes, a number, an RVA or `ptr`.
+    /// How many of the `most` qwords at `at` can be read, to the nearest 32.
+    fn readable_qwords(at: usize, most: usize) -> usize {
+        let mut n = most;
+        while n > 0 && !mem::is_readable(at, n * 8) {
+            n = n.saturating_sub(32);
+        }
+        n
+    }
+
+    /// Where Discord IDs are among the qwords at `at`, as `+off=id`.
+    fn snowflakes(at: usize, qwords: usize) -> String {
+        let found: Vec<String> = (0..qwords)
+            .map(|i| (i * 8, unsafe { (at as *const u64).add(i).read() }))
+            .filter(|(_, v)| super::is_snowflake(*v))
+            .map(|(off, v)| format!("+{off:#x}={v}"))
+            .collect();
+        found.join(" ")
+    }
+
     fn shapes(o: &Out, ret: usize) -> String {
         let shape: Vec<String> = (0..o.qwords)
             .map(|i| unsafe { (ret as *const usize).add(i).read() })
@@ -572,6 +624,7 @@ mod tests {
                 flags: vec![],
                 lists: vec![],
                 arg: false,
+                ids: false,
             })
         );
         assert_eq!(
@@ -582,9 +635,17 @@ mod tests {
                 flags: vec![0x31],
                 lists: vec![0x20],
                 arg: true,
+                ids: false,
             })
         );
         assert!(parse_out("0x10:2:*0x8").is_err());
+        assert_eq!(
+            parse_out("ids:0x7dd4ebe:0x100").map(|s| (s.arg, s.ids, s.qwords)),
+            Ok((true, true, 0x100))
+        );
+        assert!(parse_out("arg:0x7dd4ebe:0x100").is_err());
+        assert!(is_snowflake(175928847299117063));
+        assert!(!is_snowflake(0x7ff6_1234_5678));
         assert_eq!(
             parse_out("0x801874c:18:0x34+35").map(|s| s.flags),
             Ok(vec![0x34, 0x35])
