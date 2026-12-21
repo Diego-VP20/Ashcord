@@ -414,8 +414,12 @@ Some plugins need one answer changed, not a screen drawn.
   compact row (`+0x18`, expanded 0) and the Shift row (`+0x38`, expanded 1).
   Kinds: 0 Copy ID, 1 Copy Link, 2 Configure, 3 Mark Unread, 4 Bookmark,
   5 Pin, 6 Thread, 7 Reply, each with a shown flag from the permissions.
-  ShowAllMessageButtons builds the compact row as expanded
-  (`xor r8d, r8d` to `mov r8b, 1` at `0x7ee2625`).
+  The message row then rebuilds both rows on every hover (`fn 0x7ee2797`,
+  called at `0x7f8060c` on the cloned props) with `and r8b, 1` on a packed
+  hover state whose bit 0 is Shift, so patching the first fill alone does
+  nothing (live: the compact row stayed empty). ShowAllMessageButtons makes
+  both compact builds expanded: `xor r8d, r8d` at `0x7ee2625` and
+  `and r8b, 1` at `0x7ee27d0` become `mov r8b, 1`.
 - **Image mosaic (NoMosaic, parked).** Two or more attachments go through
   `fn 0x7f1e5ac`, which calls `fn 0xe06e527(out, items, count, width)`: a
   switch on the count (0 to 4, then rows of three) that builds a `Vec` of
