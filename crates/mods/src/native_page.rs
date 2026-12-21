@@ -75,6 +75,11 @@ mod win {
     /// message, message_vtable, cx) -> element`.
     const SWITCH_ROW: u32 = 0xaee_cbc0;
     /// Text: `(size, variant, colour, text, cx) -> element`; the text moves in.
+    /// Options other than switches: their value, then where to change them.
+    const NOTE_SIZE: u16 = 0x10;
+    const HINT_SIZE: u16 = 0x0f;
+    const EDIT_HINT: &str = "Change these in Ashcord Settings: right-click Discord's tray icon.";
+
     /// Sizes Discord passes run from 0x0c to 0x17, with variants 0 to 2.
     const HEADING_SIZE: u16 = 0x17;
     const HEADING_VARIANT: u32 = 2;
@@ -324,6 +329,7 @@ mod win {
         let doc = load_doc();
         let mut keys = Vec::new();
         let mut out = Vec::new();
+        let mut edits = false;
         let sections = crate::catalogue::settings_sections();
         for page in ashcord_ui::settings::pages(sections.iter().copied()) {
             let heading = unsafe { heading(live, page, cx) };
@@ -337,23 +343,41 @@ mod win {
                     let on = doc.get_bool(s.table, key);
                     let index = keys.len();
                     keys.push((s.table, key));
-                    let row = unsafe { switch(live, index, label, help, on, cx) };
+                    unsafe { switch(live, index, label, help, on, cx) }
+                };
+                let mut push = |row: usize| {
                     if row != 0 {
                         out.push(row);
                     }
                 };
                 if let Some(key) = s.switch {
-                    add(key, s.title, s.about);
+                    push(add(key, s.title, s.about));
                 }
                 for f in s.fields.iter().filter(|_| open) {
                     if matches!(f.kind, Kind::Toggle) {
-                        add(f.key, f.label, f.help);
+                        push(add(f.key, f.label, f.help));
+                    } else {
+                        let line = format!("{}: {}", f.label, super::shown_value(&doc, s.table, f));
+                        push(unsafe { note(live, super::intern(line), NOTE_SIZE, cx) });
+                        edits = true;
                     }
+                }
+                if std::mem::take(&mut edits) {
+                    push(unsafe { note(live, EDIT_HINT, HINT_SIZE, cx) });
                 }
             }
         }
         *ROWS.lock().unwrap_or_else(|e| e.into_inner()) = keys;
         out
+    }
+
+    /// A line of text, for options the page shows but can't change.
+    unsafe fn note(live: &Live, text: &'static str, size: u16, cx: usize) -> usize {
+        let mut shown = Buf::<32>::new();
+        unsafe {
+            translate(live, shown.ptr(), text);
+            (live.text)(size, 2, 0, shown.ptr(), cx)
+        }
     }
 
     /// A page's name, in Discord's text style for headings.
@@ -530,5 +554,89 @@ mod win {
         // detour returns to.
         let n = unsafe { RtlCaptureStackBackTrace(1, 1, &mut frame, std::ptr::null_mut()) };
         if n == 1 { frame } else { 0 }
+    }
+}
+
+/// How the page shows a value it can't change.
+fn shown_value(
+    doc: &crate::settings_doc::SettingsDoc,
+    table: &str,
+    f: &ashcord_ui::settings::Field,
+) -> String {
+    use ashcord_ui::settings::Kind;
+    match f.kind {
+        Kind::Toggle => doc.bool(table, f.key).to_string(),
+        Kind::Int { suffix, zero, .. } => {
+            let n = doc.int(table, f.key);
+            match zero {
+                Some(z) if n == 0 => z.to_owned(),
+                _ => format!("{n}{suffix}"),
+            }
+        }
+        Kind::Choice { options, .. } => {
+            let v = doc.str(table, f.key);
+            options
+                .iter()
+                .find(|(value, _)| *value == v)
+                .map(|(_, label)| (*label).to_owned())
+                .unwrap_or(v)
+        }
+        Kind::File { none, .. } => {
+            let v = doc.str(table, f.key);
+            if v.is_empty() { none.to_owned() } else { v }
+        }
+        Kind::Text { .. } | Kind::Color => {
+            let v = doc.str(table, f.key);
+            if v.is_empty() {
+                "not set".to_owned()
+            } else {
+                v
+            }
+        }
+    }
+}
+
+/// `text`, kept for as long as Discord runs: Discord holds on to the text it
+/// shows. Each distinct text is kept once.
+fn intern(text: String) -> &'static str {
+    use std::collections::HashSet;
+    use std::sync::Mutex;
+    static KEPT: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
+    let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+    let set = kept.get_or_insert_with(HashSet::new);
+    if let Some(s) = set.get(text.as_str()) {
+        return s;
+    }
+    let s: &'static str = Box::leak(text.into_boxed_str());
+    set.insert(s);
+    s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shows_values() {
+        use ashcord_ui::settings::{Field, Kind};
+        let doc =
+            crate::settings_doc::SettingsDoc::load(Some("[keyword_notify]\nwords = \"a, b\"\n"))
+                .unwrap();
+        let f = |kind| Field {
+            key: "words",
+            label: "Words",
+            help: "",
+            kind,
+        };
+        assert_eq!(
+            shown_value(&doc, "keyword_notify", &f(Kind::Text { hint: "" })),
+            "a, b"
+        );
+        let g = Field {
+            key: "missing_key",
+            ..f(Kind::Text { hint: "" })
+        };
+        assert_eq!(shown_value(&doc, "keyword_notify", &g), "not set");
+        assert!(std::ptr::eq(intern("x".into()), intern("x".into())));
     }
 }
