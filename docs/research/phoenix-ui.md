@@ -535,6 +535,16 @@ Some plugins need one answer changed, not a screen drawn.
   points the plain-Enter branch at the loop's "next key" step. The
   `conjure_chat::SendMessage` binding (`fn 0x371ce55`, `ConjureComposer`)
   is a different composer.
+- **DM list counts (NoPendingCount, built).** The DM list's fixed entries
+  are made by small builders `(out, count, ..)` that keep the count with
+  `mov edi, edx` and store it at `+0xA0` for the badge: Friends
+  (`fn 0xe1ffe9c`, pending requests), Family Center (`fn 0xe1fff52`) and
+  Message Requests (`fn 0xe200008`). They differ only in the label's length
+  (`mov r14d, 7` and `10h`). NoPendingCount makes the `mov` an `xor`.
+- **Owner crown (ForceOwnerCrown, parked).** The crown's tooltip ("Server
+  Owner") is built by `fn 0xe015589` for each member badge of kind 2, from
+  `fn 0x93ff6cb`. I haven't found a rule that hides it in big servers, and
+  can't check one without such a server.
 
 ## Design for the sidebar entry
 

@@ -108,6 +108,7 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 🎞️ **AlwaysAnimate** | Animated avatars, banners, server icons and emojis always play, not only on hover. | 🧪 |
 | 🔍 **FixImagesQuality** | Images load at their original size instead of a resized copy. | 🧪 |
 | 📁 **PlainFolderIcon** | Closed server folders show the folder icon, not tiny server icons. | 🧪 |
+| 🔕 **NoPendingCount** | No counts on Friends and Message Requests in the DM list. | 🧪 |
 | 💬 **LoadingQuotes** | Your own lines on the "Connecting" screen instead of Discord's tips. | 🧪 |
 | 🖼️ **USRBG** | "Open USRBG Banner" in a user's menu, from the community banner list. | 🧪 |
 | 🎖️ **GlobalBadges** | "View Badges" in a user's menu: their badges from Vencord, BetterDiscord, Aliucord and other mods. | 🧪 |

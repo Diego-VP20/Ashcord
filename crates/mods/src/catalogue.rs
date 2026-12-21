@@ -14,12 +14,13 @@ use crate::{
     friends_since, gateway, ghost_ping, global_badges, idle, ignore_calls, ilovespam,
     keyword_notify, links, loading_quotes, message_latency, message_logger, message_menu,
     message_tags, music_rpc, mutual_group_dms, no_blocked_messages, no_blocked_typing, no_f1,
-    no_mosaic, notrack, one_ping_per_dm, online_notify, outgoing, overlay, plain_folder_icon,
-    platform_indicators, reaction_notify, relationship_notifier, relaunch, reverse_image_search,
-    review_db, rpc, secret_ringtone, send_more, send_timestamps, send_tweaks, server_info,
-    server_menu, session_alert, settings_entry, show_all_message_buttons, silent_typing,
-    spoiler_mode, spotify_share, theme, timezones, trace, translate, tray_menu, updates, user_menu,
-    user_voice_show, usrbg, view_icons, view_raw, voice_download, voice_notify, volume_booster,
+    no_mosaic, no_pending_count, notrack, one_ping_per_dm, online_notify, outgoing, overlay,
+    plain_folder_icon, platform_indicators, reaction_notify, relationship_notifier, relaunch,
+    reverse_image_search, review_db, rpc, secret_ringtone, send_more, send_timestamps, send_tweaks,
+    server_info, server_menu, session_alert, settings_entry, show_all_message_buttons,
+    silent_typing, spoiler_mode, spotify_share, theme, timezones, trace, translate, tray_menu,
+    updates, user_menu, user_voice_show, usrbg, view_icons, view_raw, voice_download, voice_notify,
+    volume_booster,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -169,6 +170,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &always_animate::PATCH,
     &fix_images_quality::PATCH,
     &plain_folder_icon::PATCH,
+    &no_pending_count::PATCH,
     &loading_quotes::PATCH,
     &usrbg::PATCH,
     &global_badges::PATCH,

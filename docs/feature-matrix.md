@@ -72,6 +72,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | AlwaysAnimate | Animated avatars, banners, server icons and emojis always play: the CDN address builder always takes its `&animated=true` branch. |
 | FixImagesQuality | Attachments and embedded images load at their original size: the media address builder never asks the proxy for a `width=&height=` copy. |
 | PlainFolderIcon | Closed server folders show the folder icon: the server list always takes its "fully open" icon branch. |
+| NoPendingCount | No counts on Friends and Message Requests in the DM list (each a setting): their entry builders keep a count of 0. |
 | LoadingQuotes | Your own lines (or a few of Ashcord's) on the "Connecting" screen instead of Discord's tips, optionally mixed with them. |
 | USRBG | "Open USRBG Banner" in a user's menu, opened in your browser. Ashcord downloads the whole list (about 6 MB) on first use and hourly after, so USRBG never learns whose banner you open. Banners in profiles need UI. |
 | GlobalBadges | "View Badges" in a user's menu lists the badges 17 other client mods give them, from Equicord's GlobalBadges list (which includes Vencord's). The whole list (about 2 MB) is downloaded, so the service never learns whose badges you look at. Icons next to names need UI. |
@@ -113,7 +114,7 @@ GreetStickerPicker, HideMedia, ImageFilename, ImageLink, ImageZoom,
 IrcColors, JumpToTop, MemberCount, MentionAvatars,
 MessageClickActions,
 MoreQuickReactions, MutedServersActivityBadge, NoMaskedUrlPaste,
-NoOnboardingDelay, NoPendingCount, NoServerEmojis, NoTypingAnimation,
+NoOnboardingDelay, NoServerEmojis, NoTypingAnimation,
 NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture, PinDMs,
 PreviewMessage, QuickMention, QuickReply, RadialStatus, ReplyTimestamp,
 RevealAllSpoilers, RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks,

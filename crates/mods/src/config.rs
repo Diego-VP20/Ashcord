@@ -129,6 +129,13 @@ enabled = false
 # Closed server folders show the folder icon, not tiny server icons.
 enabled = false
 
+[no_pending_count]
+# No counts on Friends and Message Requests in the DM list. Each can be
+# turned off on its own.
+enabled = false
+friend_requests = true
+message_requests = true
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false
