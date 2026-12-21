@@ -507,12 +507,14 @@ Some plugins need one answer changed, not a screen drawn.
   `+0x80`, set on hover) is set: `cmp byte [rbp+98h], 0; je` at `0xf3d7ec7`.
   AlwaysAnimate drops the `je`. (`fn 0xf3d81e9` adds it for `a_` hashes on
   another path.)
-- **Message length (CharacterCounter, parked).** The chat box has no counter
-  to unhide: past the limit it shows a banner (`fn 0x617eb49`, which builds
-  "composer-char-count-banner" in `fn 0x5e58e8a`) and announces "Character
-  limit reached" to screen readers (`fn 0x1708f62`, `LimitAnnouncer`). Only
-  the gift message box shows "Maximum {maxLength} characters". A counter
-  would be new UI.
+- **Message length (CharacterCounter).** I first missed it, but the chat box
+  has a counter: it is hidden until a tenth of the limit is left. The message
+  box's counter state (`fn 0x11f5ea03`) and the edit box's (`fn 0x11f5e8da`)
+  compare the characters left with `limit / 10` (`shr rdx, 3` after a multiply
+  by `0xCCCC…CCCD`); the limit is 2000, or 4000 with Nitro (`fn 0xccab2a0`).
+  Past the limit there is also a banner (`fn 0x617eb49`,
+  "composer-char-count-banner") and a screen reader announcement
+  (`fn 0x1708f62`, `LimitAnnouncer`).
 - **Loading tips.** The "Connecting" screen (`fn 0x8759902`, "connecting-tip")
   asks `fn 0x8802e34(out, number)` for its tip on every frame: a jump table over
   about 60 tips, most ending in the shared tail that translates the tip into
@@ -584,20 +586,25 @@ Some plugins need one answer changed, not a screen drawn.
   (`fn 0xe1ffe9c`, pending requests), Family Center (`fn 0xe1fff52`) and
   Message Requests (`fn 0xe200008`). They differ only in the label's length
   (`mov r14d, 7` and `10h`). NoPendingCount makes the `mov` an `xor`.
-- **Owner crown (ForceOwnerCrown, parked).** The crown's tooltip ("Server
-  Owner") is built by `fn 0xe015589` for each member badge of kind 2, from
-  `fn 0x93ff6cb`. I haven't found a rule that hides it in big servers, and
-  can't check one without such a server.
-- **Name colours (IrcColors, RoleColorEverywhere, parked).** The text row's
-  header (`fn 0x7dd4ebe`, "author", `text_row.rs`) colours the author with
-  `fn 0x7e6272b(el, row, theme)`: an optional colour at row `+0x618` (tag) and
-  `+0x61C` (four floats) goes to `fn 0xa0600fb`, else theme colour
-  `[theme+0xAEC]` through `fn 0xa17ca8c`. Live traces of these, of six other
-  message-view callers of `fn 0xa0600fb`, and of both colour functions
-  themselves logged no hits while chat and the friends list were on screen,
-  but neither did the connecting screen's tip function, which LoadingQuotes
-  hooks: Discord draws no frames while a full-screen game covers it, so
-  these traces need the window in front.
+- **Owner crown (ForceOwnerCrown, parked).** My first lead was wrong:
+  `fn 0xe015589` is the Mod View permissions panel, where badge kind 2 means
+  "from being Server Owner". The member list's crown tooltip is
+  `fn 0x124e41cc`, called from the member row (`fn 0xddd0640`). The row shows
+  the crown when the row item's byte `+3` (`is_owner`) is set and the row has
+  no "Cannot view this thread" label. There is no member-count rule at
+  render; whatever sets `+3` is upstream, where rows are built. Next: in a
+  large server, trace `fn 0xdddca59` and read `+3` on the owner's row.
+- **Name colours (IrcColors, RoleColorEverywhere, parked).** My first lead
+  (`fn 0x7dd4ebe`, `text_row.rs`) was the flagged-message evidence card,
+  which never has a colour; that is why live traces of it logged nothing.
+  The chat header is drawn from the message row (`fn 0x7f7c7cd`) through a
+  renderer table: cozy `fn 0x5f0bb40`, compact `fn 0x5f0dbe0`. Both build
+  the name with `fn 0x5f09d35(el, name, len, &Option<Hsla>)`, which prefers
+  the role colour. The row's props come from `fn 0x7f86b50`: display name
+  at `+0x1E0`, author id at `+0x200`, colour (tag, then Hsla) at `+0x240`.
+  IrcColors would fill an empty colour from a hash of the id after that
+  function returns. Discord draws no frames while a full-screen game
+  covers it, so draw-path traces need its window in front.
 
 ## Design for the sidebar entry
 
