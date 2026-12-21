@@ -171,7 +171,9 @@ rest (friends, ignored users, server and group names, sessions).
 - `crate::shell::open(url)` opens a web link in the browser.
 - `crate::http::get_async(url, done)` fetches a public HTTPS page (a
   translator, Discord's file CDN) on a thread of its own, through Windows'
-  WinHTTP. Never point it at Discord's API.
+  WinHTTP. Answers are capped at 1 MiB; `get_large_async(url, limit, done)`
+  takes a larger cap (up to 32 MiB) for a whole public list. Never point
+  either at Discord's API.
 - `crate::messages::track()` then `messages::get(id)` give a message's JSON,
   for messages that arrived while Discord was running.
 
