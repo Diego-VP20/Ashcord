@@ -272,6 +272,14 @@ quests = true
 # Show timeout icons to everyone, not only moderators.
 enabled = false
 
+[direct_file_download]
+# Saves go straight to a folder, without the Save dialog. Hold Shift to choose.
+enabled = false
+# Empty: your Downloads folder.
+folder = ""
+# A toast with the file's name and folder.
+toast = true
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

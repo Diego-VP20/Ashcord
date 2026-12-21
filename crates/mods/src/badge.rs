@@ -29,13 +29,14 @@ pub static PATCH: ModPatch = ModPatch {
     apply,
 };
 
-static CO_CREATE: Slot = Slot::new("ole32.dll", "CoCreateInstance");
 static NOTIFY_ICON: Slot = Slot::new("shell32.dll", "Shell_NotifyIconW");
 static TASKBAR: AtomicBool = AtomicBool::new(false);
 static TRAY: AtomicBool = AtomicBool::new(false);
 
 fn verify(image: &Image<'_>) -> Result<String, String> {
-    hooks::verify_imports(image, &[&CO_CREATE, &NOTIFY_ICON])
+    let com = crate::com::verify(image)?;
+    let tray = hooks::verify_imports(image, &[&NOTIFY_ICON])?;
+    Ok(format!("{com}, {}", tray.trim_start_matches("imports ")))
 }
 
 fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
@@ -62,7 +63,7 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
 
 #[cfg(all(windows, target_arch = "x86_64"))]
 fn install_taskbar(image: &Image<'_>) -> Result<(), String> {
-    CO_CREATE.install(image, win::co_create_instance as *const () as usize)
+    crate::com::watch(image, win::created)
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
@@ -94,7 +95,7 @@ mod win {
     use windows_sys::Win32::UI::WindowsAndMessaging::{CopyIcon, HICON};
     use windows_sys::core::{BOOL, GUID, HRESULT};
 
-    use super::{CO_CREATE, NOTIFY_ICON, TASKBAR, TRAY};
+    use super::{NOTIFY_ICON, TASKBAR, TRAY};
 
     const CLSID_TASKBAR_LIST: GUID = GUID::from_u128(0x56fdf344_fd6d_11d0_958a_006097c9a090);
     const IID_ITASKBAR_LIST3: GUID = GUID::from_u128(0xea1afb91_9e28_4b86_90e9_9e9f8a5eefaf);
@@ -102,13 +103,6 @@ mod win {
     /// ITaskbarList3 methods.
     const SET_OVERLAY_ICON: usize = 18;
 
-    type CoCreateInstance = unsafe extern "system" fn(
-        *const GUID,
-        *mut c_void,
-        u32,
-        *const GUID,
-        *mut *mut c_void,
-    ) -> HRESULT;
     type QueryInterface =
         unsafe extern "system" fn(*mut c_void, *const GUID, *mut *mut c_void) -> HRESULT;
     type Release = unsafe extern "system" fn(*mut c_void) -> u32;
@@ -119,26 +113,18 @@ mod win {
 
     static REAL_SET_OVERLAY: AtomicUsize = AtomicUsize::new(0);
 
-    fn same(a: *const GUID, b: &GUID) -> bool {
-        if a.is_null() {
-            return false;
-        }
-        let a = unsafe { *a };
-        (a.data1, a.data2, a.data3, a.data4) == (b.data1, b.data2, b.data3, b.data4)
-    }
-
     unsafe fn vtable(obj: *mut c_void) -> *mut usize {
         unsafe { *(obj as *mut *mut usize) }
     }
 
     /// Redirects `SetOverlayIcon` in the taskbar object's vtable, once.
-    unsafe fn patch_taskbar(obj: *mut c_void, iid: *const GUID) {
+    unsafe fn patch_taskbar(obj: *mut c_void, iid: &GUID) {
         if REAL_SET_OVERLAY.load(Ordering::Acquire) != 0 {
             return;
         }
         let mut list3 = obj;
         let mut owned = false;
-        if !same(iid, &IID_ITASKBAR_LIST3) {
+        if !crate::com::same(iid, &IID_ITASKBAR_LIST3) {
             let qi: QueryInterface = unsafe { std::mem::transmute(*vtable(obj)) };
             let mut out = std::ptr::null_mut();
             if unsafe { qi(obj, &IID_ITASKBAR_LIST3, &mut out) } < 0 || out.is_null() {
@@ -161,24 +147,11 @@ mod win {
         }
     }
 
-    pub unsafe extern "system" fn co_create_instance(
-        clsid: *const GUID,
-        outer: *mut c_void,
-        ctx: u32,
-        iid: *const GUID,
-        out: *mut *mut c_void,
-    ) -> HRESULT {
-        let real: CoCreateInstance = unsafe { std::mem::transmute(CO_CREATE.original()) };
-        let hr = unsafe { real(clsid, outer, ctx, iid, out) };
-        if hr >= 0
-            && TASKBAR.load(Ordering::Relaxed)
-            && same(clsid, &CLSID_TASKBAR_LIST)
-            && !out.is_null()
-            && !unsafe { *out }.is_null()
-        {
-            let _ = crate::hooks::guard(|| unsafe { patch_taskbar(*out, iid) });
+    /// Patches the taskbar object the first time Discord creates it.
+    pub unsafe fn created(clsid: &GUID, iid: &GUID, out: *mut *mut c_void) {
+        if TASKBAR.load(Ordering::Relaxed) && crate::com::same(clsid, &CLSID_TASKBAR_LIST) {
+            unsafe { patch_taskbar(*out, iid) };
         }
-        hr
     }
 
     unsafe extern "system" fn set_overlay_icon(

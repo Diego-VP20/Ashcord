@@ -33,10 +33,7 @@ their own patches in their modules.
   `fn 0x7dcd8eb`. Redirect both calls, then append a time built with the
   "(edited)" marker `fn 0x8174eea` through `.child` (`fn 0xa0055ad`). Live:
   the replied-to id at props `+0x18`.
-- **FixSpotifyEmbeds' neighbour, DirectFileDownload.** Saves go through the
-  Windows Save dialog (`IFileSaveDialog` from `ole32!CoCreateInstance`, in
-  `fn 0x961aa1e` and gpui's `fn 0xee50380`). An import hook can hand back a
-  dialog that saves to Downloads without asking. Hold Shift to choose.
+
 - **SpotifyControls.** Now playing comes from the gateway activity Ashcord
   already reads. Controls would need the Spotify token Phoenix fetches
   itself (poll function `0xd61cec0`) and calls to Spotify's API, with
