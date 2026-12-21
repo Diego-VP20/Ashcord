@@ -6,7 +6,7 @@ and Ashcord items in Discord's context menus, instead of (or as well as) the
 
 Status: **the sidebar entry works** in 2.0.101989 (the `settings-entry` mod,
 `crates/mods/src/settings_entry.rs`): an "Ashcord" row above Log Out that
-opens the Ashcord Settings window. Context menus are mapped but not built. Addresses are RVAs in Phoenix **2.0.101989** and move with
+opens the Ashcord Settings window. The message menu has a working "Ashcord" item too (`message-menu`). Addresses are RVAs in Phoenix **2.0.101989** and move with
 every build; the strings next to them are how to find them again.
 
 ## Verdict so far
@@ -19,7 +19,7 @@ can't add an entry that isn't one of Discord's own pages.
 |--------|----------------|-------------|
 | Settings sidebar | A static table of 6 sections, each a list of one-byte panel values; one render function turns them into 168-byte rows | **Feasible.** One redirected call adds a row with Ashcord's own click handler |
 | Settings page content | gpui views written in Rust, per panel | **Hard.** Drawing a native page means calling Discord's gpui internals |
-| Context menus | Each menu's builder calls a shared "new item" function, then pushes the item | **Feasible.** A shared function is a choke point |
+| Context menus | Each menu builds its items with its own helpers, then hands a list of groups to one call | **Feasible.** Redirect that call, add a group (built for the message menu) |
 | The `op`/`action` catalogue | Phoenix's local, token-protected test-control interface | **Not pursued.** See below |
 
 The realistic first milestone is a hybrid: a **real "Ashcord" entry in
@@ -163,21 +163,46 @@ mobile app. The sidebar doesn't use it.
 `0x18a305b0` is a route map from URL slugs to panels
 (`account/account-standing` → `account_standing_panel`), for deep links.
 
-### Context menus share an item constructor
+### Context menus: the message menu
 
-Menus are named types (`DMUserContextMenu`,
-`ChannelListTextChannelContextMenu`, `MembersTableSortContextMenu`, ...)
-hosted by `leyline::context_menu::ContextMenuView`. Their items have string
-ids (`close-dm`, `remove-friend`, `mark-channel-unread`, ...).
+Menus are named types (`DMUserContextMenu`, `MessageContextMenu`,
+`ChannelListTextChannelContextMenu`, ...) hosted by
+`leyline::context_menu::ContextMenuView`. Their items have string ids
+(`close-dm`, `search-google`, `mark-channel-unread`, ...).
 
-At `0x125def4` the DM user menu creates its `close-dm` item with
-`fn 0xa00fe22(out, cx, "close-dm", 8)` and pushes the result onto the menu's
-`Vec`. That constructor is called **67 times from 29 functions**, so many
-menus share it (generic copies may exist for others). Hooking it shows every
-item of those menus as it's made, with its id, which is enough to recognise
-a menu ("this is the message menu: it has `COPY_MESSAGE_LINK`") and add ours
-after a known item. What's still missing is how an item carries its click
-action, probably a boxed closure like the sidebar's.
+An earlier note here said `fn 0xa00fe22` was a shared menu item constructor.
+It isn't: it's gpui's generic `.id(name)` on a 0x220-byte element, which every
+kind of element uses. Menus build their items with their own helpers.
+
+The message menu is built by `fn 0x60f0a8a` (called from `0x600bb8a` and
+`0x60f04a5`). It collects the message's actions (16-byte values, each drawn
+by `fn 0x6241d72`), then adds inline items such as **Search with Google**:
+
+1. allocate a 0x220-byte box (`fn 0x69901c0`);
+2. translate `SEARCH_WITH_GOOGLE` (`fn 0xb37fcb0`, fallback "Search with
+   Google");
+3. build the item with `fn 0x5f03a68`, a thin wrapper that ends in the
+   generic action item constructor `fn 0x633fee3(out, &label, 0, _, &closure)`.
+   That one boxes an 0x58-byte click closure and writes tag 2 at `+0`, the
+   box at `+0x10` and its vtable (`0x14953890`: size 0x58, align 8) at
+   `+0x18`;
+4. `.id("search-google")` with `fn 0x8b5f315`, then an icon (`fn 0x8d054f2`);
+5. copy it into the box and push `{cap 1, ptr box, len 1}` (one group of one
+   item) onto the list of groups at `rbp+0x10A8`, grown by `fn 0x8b5160`.
+
+The list of groups is a `Vec<Vec<item>>`; the menu draws a separator between
+groups. When all groups are in, `0x60f3885` hands the list to
+`fn 0x8c1a3e3`, which makes the menu.
+
+**Built (the `message-menu` mod):** that call is redirected. Ashcord's
+function builds one item the same way (label "Ashcord", id `ashcord-menu`, no
+icon), swaps its vtable for Ashcord's own (same size and alignment, so Discord
+frees the closure), adds it as a last group of its own, then calls
+`fn 0x8c1a3e3`. A click opens Ashcord's command palette. Everything is found
+from the "Search with Google" allocation (`mov ecx,220h; mov edx,8; call;
+... lea rax,["Search with Google"]`), which is unique.
+
+Other menus are likely built the same way; each needs its own anchor.
 
 ### The `op`/`action` catalogue
 
@@ -211,7 +236,8 @@ Steps 1 to 3 are built and work; 4 and 5 are next.
 4. **Leaving the page.** A hook on the panel setter `fn 0x13cf41` tells
    Ashcord when another panel is picked, so the overlay page closes.
 5. **Later:** an "Ashcord" section header (a 64-byte section entry of
-   Ashcord's own, built by `fn 0x2931d6`), then context menus.
+   Ashcord's own, built by `fn 0x2931d6`). The message menu item is
+   built; see above.
 
 Anchors to re-find it all on a new build:
 
