@@ -34,6 +34,7 @@ Resolves every Ashcord signature against a Discord build and reports which broke
 
 Mapping Phoenix (addresses are RVAs in hex):
   --find <text>         where text is, and the code and tables that use it
+  --pattern <bytes>     code matching an IDA-style pattern, like 48 8D ?? E8
   --refs <rva>          what refers to an address
   --disasm <rva> [n]    n instructions from rva (default 40), annotated
   --function <rva>      the whole function containing rva
@@ -50,6 +51,7 @@ struct Args {
 
 enum Research {
     Find(String),
+    Pattern(String),
     Refs(u32),
     Disasm(u32, usize),
     Function(u32),
@@ -73,6 +75,10 @@ fn parse_args() -> Result<Args, String> {
             Some("--tokens") => tokens = true,
             Some("--imports") => imports = true,
             Some("--verbose" | "-v") => verbose = true,
+            Some("--pattern") => {
+                let p = it.next().ok_or("--pattern needs bytes")?;
+                research.push(Research::Pattern(p.to_string_lossy().into_owned()));
+            }
             Some("--find") => {
                 let text = it.next().ok_or("--find needs text")?;
                 research.push(Research::Find(text.to_string_lossy().into_owned()));
@@ -143,6 +149,7 @@ fn main() -> ExitCode {
         for r in &args.research {
             match r {
                 Research::Find(text) => research::find(&image, text),
+                Research::Pattern(p) => research::pattern(&image, p),
                 Research::Refs(rva) => {
                     println!("{rva:#x}");
                     research::refs(&image, *rva)

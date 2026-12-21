@@ -125,6 +125,34 @@ pub fn refs(image: &Image<'_>, rva: u32) {
     }
 }
 
+/// Code that matches an IDA-style byte pattern, for testing a signature.
+pub fn pattern(image: &Image<'_>, text: &str) {
+    let p = match ashcord_patch::Pattern::parse(text) {
+        Ok(p) => p,
+        Err(e) => return println!("bad pattern: {e}"),
+    };
+    let mut hits = Vec::new();
+    for s in image.code_sections() {
+        hits.extend(
+            p.find_all(s.data, MAX_HITS)
+                .into_iter()
+                .map(|at| s.rva + at as u32),
+        );
+    }
+    println!(
+        "{p}: {} hit(s){}",
+        hits.len(),
+        if hits.len() >= MAX_HITS {
+            " or more"
+        } else {
+            ""
+        }
+    );
+    for at in hits.iter().take(12) {
+        println!("  {}", describe(image, *at));
+    }
+}
+
 pub fn find(image: &Image<'_>, text: &str) {
     let hits = image.find_in(image.rodata_sections(), text.as_bytes(), MAX_HITS);
     println!(
