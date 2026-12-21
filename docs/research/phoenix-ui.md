@@ -513,6 +513,16 @@ Some plugins need one answer changed, not a screen drawn.
   `Result` already made, so the producer is in an async task. Next: trace
   `fn 0xa109e06` live (ASHCORD_TRACE) while clicking a reply to a blocked
   user, and read the stack.
+- **Media size (FixImagesQuality, built).** Attachment and embed addresses
+  come from `fn 0xf3fa03e`; `r14b` (set by `mov r14b, 1` at `0xf3fa26a`
+  unless the shown size is the image's own) adds `width=..&height=..` in two
+  places (`0xf3fa430`, `0xf3fa661`). FixImagesQuality makes it `xor r14d,
+  r14d`. Every address already asks for `quality=lossless`.
+- **Server folders (PlainFolderIcon, built).** The rail item for a folder
+  (`fn 0x26b9328`) branches on how far open it is (`xmm6`, 0 to 1) at
+  `0x26b9bb6`: at 1.0 the folder icon (`fn 0x2683c39`, "open-folder-icon"),
+  at 0 the server icons (`fn 0x2611c02`), between both. PlainFolderIcon makes
+  the 1.0 `jae` a `jmp`.
 
 ## Design for the sidebar entry
 
@@ -575,13 +585,3 @@ Anchors to re-find it all on a new build:
   points the plain-Enter branch at the loop's "next key" step. The
   `conjure_chat::SendMessage` binding (`fn 0x371ce55`, `ConjureComposer`)
   is a different composer.
-- **Media size (FixImagesQuality, built).** Attachment and embed addresses
-  come from `fn 0xf3fa03e`; `r14b` (set by `mov r14b, 1` at `0xf3fa26a`
-  unless the shown size is the image's own) adds `width=..&height=..` in two
-  places (`0xf3fa430`, `0xf3fa661`). FixImagesQuality makes it `xor r14d,
-  r14d`. Every address already asks for `quality=lossless`.
-- **Server folders (PlainFolderIcon, built).** The rail item for a folder
-  (`fn 0x26b9328`) branches on how far open it is (`xmm6`, 0 to 1) at
-  `0x26b9bb6`: at 1.0 the folder icon (`fn 0x2683c39`, "open-folder-icon"),
-  at 0 the server icons (`fn 0x2611c02`), between both. PlainFolderIcon makes
-  the 1.0 `jae` a `jmp`.
