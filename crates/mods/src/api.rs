@@ -43,6 +43,7 @@ use crate::config::Settings;
 
 pub use crate::clipboard::copy;
 pub use crate::gateway::{Dispatch, Verdict};
+pub use crate::links::LinkAction;
 pub use crate::outgoing::{content, outside_code};
 pub use crate::people::{self, User, relation};
 pub use crate::toast::show as show_toast;
@@ -119,6 +120,7 @@ pub struct Context<'a> {
     settings: &'a Settings,
     events: Vec<&'static str>,
     sends: usize,
+    opens: usize,
     menus: usize,
     skipped: Option<String>,
 }
@@ -177,6 +179,13 @@ impl Context<'_> {
         crate::outgoing::on(handler);
     }
 
+    /// Calls `handler` with each web link you open from Discord, before your
+    /// browser gets it. See [`LinkAction`] for what it can do with one.
+    pub fn on_open(&mut self, handler: impl Fn(&str) -> LinkAction + Send + Sync + 'static) {
+        self.opens += 1;
+        crate::links::on_open(handler);
+    }
+
     /// Adds an item to one of Discord's right-click menus. It shows while
     /// that menu's hook is on ("Message menu items" and the like).
     pub fn menu(
@@ -197,6 +206,9 @@ impl Context<'_> {
         }
         if self.sends > 0 {
             parts.push("sent messages".to_owned());
+        }
+        if self.opens > 0 {
+            parts.push("opened links".to_owned());
         }
         if self.menus > 0 {
             parts.push(format!("{} menu item(s)", self.menus));
@@ -229,6 +241,7 @@ pub fn run(plugin: &Plugin, ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
         settings: ctx.settings,
         events: Vec::new(),
         sends: 0,
+        opens: 0,
         menus: 0,
         skipped: None,
     };
@@ -266,6 +279,7 @@ mod tests {
             settings: &settings,
             events: vec!["READY"],
             sends: 1,
+            opens: 0,
             menus: 2,
             skipped: None,
         };
