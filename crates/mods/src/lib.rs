@@ -69,6 +69,7 @@ pub mod settings_entry;
 pub mod shell;
 pub mod silent_typing;
 pub mod spoiler_mode;
+pub mod spotify_share;
 pub mod state;
 pub mod theme;
 pub mod time;
@@ -79,6 +80,7 @@ pub mod updates;
 pub mod user_menu;
 pub mod view_icons;
 pub mod view_raw;
+pub mod voice_download;
 pub mod voice_notify;
 
 pub use catalogue::{Applied, ApplyCtx, KNOWN_BUILDS, ModPatch, PATCHES};

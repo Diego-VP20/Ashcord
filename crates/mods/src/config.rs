@@ -295,6 +295,16 @@ language = "en"
 # "Copy File Contents" in a message's menu copies its first text file.
 enabled = false
 
+[spotify_share]
+# Send a message that is only ;track, ;album or ;artist to share what you're
+# playing on Spotify.
+enabled = false
+prefix = ";"
+
+[voice_download]
+# "Download Voice Message" in a voice message's menu.
+enabled = false
+
 [ilovespam]
 # Show messages and friend requests from accounts Discord thinks are spammers.
 enabled = false

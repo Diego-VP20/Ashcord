@@ -14,7 +14,8 @@ use crate::{
     no_blocked_typing, no_f1, notrack, one_ping_per_dm, online_notify, outgoing, overlay,
     reaction_notify, relationship_notifier, relaunch, reverse_image_search, rpc, send_more,
     send_timestamps, send_tweaks, session_alert, settings_entry, silent_typing, spoiler_mode,
-    theme, translate, tray_menu, updates, user_menu, view_icons, view_raw, voice_notify,
+    spotify_share, theme, translate, tray_menu, updates, user_menu, view_icons, view_raw,
+    voice_download, voice_notify,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -131,6 +132,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &one_ping_per_dm::PATCH,
     // On sent messages, in the order they run.
     &message_tags::PATCH,
+    &spotify_share::PATCH,
     &send_tweaks::UNINDENT_PATCH,
     &send_tweaks::TEXT_REPLACE_PATCH,
     &send_timestamps::PATCH,
@@ -146,6 +148,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &reverse_image_search::PATCH,
     &translate::PATCH,
     &copy_file_contents::PATCH,
+    &voice_download::PATCH,
     // On opened links.
     &anti_rickroll::PATCH,
     &links::HOOK,
