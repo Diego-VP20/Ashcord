@@ -136,6 +136,15 @@ pub struct UiEvent {
     pub kind: EventKind,
 }
 
+/// The cursor pet: a cat that chases the mouse over Discord's window.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Pet {
+    /// Points it runs a step (ten steps a second).
+    pub speed: f32,
+    /// Its height in points.
+    pub size: f32,
+}
+
 /// Mods to the host.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
@@ -157,6 +166,10 @@ pub enum ToHost {
         id: String,
     },
     OpenPalette,
+    /// Shows the cursor pet, or hides it (`None`).
+    Pet {
+        pet: Option<Pet>,
+    },
 }
 
 /// The host to mods.

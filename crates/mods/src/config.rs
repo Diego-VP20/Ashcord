@@ -298,6 +298,14 @@ enabled = false
 # Keep the sender's alt text after the name.
 keep = true
 
+[oneko]
+# A cat chases the mouse over Discord's window (needs the overlay).
+enabled = false
+# Points it runs a step, ten steps a second.
+speed = 10
+# Its size in points.
+size = 32
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

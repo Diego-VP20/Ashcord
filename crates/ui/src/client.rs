@@ -27,7 +27,7 @@
 use std::fs::File;
 use std::sync::{Arc, Mutex};
 
-use crate::protocol::{self, CommandInfo, FromHost, Panel, ToHost, Toast, UiEvent, VERSION};
+use crate::protocol::{self, CommandInfo, FromHost, Panel, Pet, ToHost, Toast, UiEvent, VERSION};
 use crate::view::View;
 
 type CommandFn = Arc<dyn Fn(&Ui) + Send + Sync>;
@@ -47,6 +47,7 @@ struct State {
     pending: Vec<Toast>,
     commands: Vec<(CommandInfo, CommandFn)>,
     panels: Vec<PanelEntry>,
+    pet: Option<Pet>,
 }
 
 /// The UI of this process. Get it with [`ui()`].
@@ -60,6 +61,7 @@ static UI: Ui = Ui {
         pending: Vec::new(),
         commands: Vec::new(),
         panels: Vec::new(),
+        pet: None,
     }),
 };
 
@@ -154,6 +156,13 @@ impl Ui {
             .any(|p| p.panel.id == id && p.open)
     }
 
+    /// Shows the cursor pet, or hides it (`None`).
+    pub fn pet(&self, pet: Option<Pet>) {
+        let mut s = self.lock();
+        s.pet = pet;
+        Self::send_locked(&mut s, &ToHost::Pet { pet });
+    }
+
     pub fn open_palette(&self) {
         let mut s = self.lock();
         Self::send_locked(&mut s, &ToHost::OpenPalette);
@@ -173,6 +182,9 @@ impl Ui {
         protocol::write(&mut out, &ToHost::Commands { commands })?;
         for p in s.panels.iter().filter(|p| p.open) {
             protocol::write(&mut out, &ToHost::Panel(p.panel.clone()))?;
+        }
+        if s.pet.is_some() {
+            protocol::write(&mut out, &ToHost::Pet { pet: s.pet })?;
         }
         for t in std::mem::take(&mut s.pending) {
             protocol::write(&mut out, &ToHost::Toast(t))?;
@@ -338,6 +350,7 @@ mod tests {
                 pending: Vec::new(),
                 commands: Vec::new(),
                 panels: Vec::new(),
+                pet: None,
             }),
         }
     }

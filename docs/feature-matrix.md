@@ -102,6 +102,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | FixCodeblockGap | The markdown spacing table's 6 px before a code block becomes 0, found by walking its jump table. From PhoeCord's list. Not yet: the 8 px below in compact mode. |
 | RevealAllSpoilers | "Reveal All Spoilers" in the message menu: the media cells' "is it revealed?" check answers yes for that message's spoilers (not for sensitive-content covers). Not yet: Ctrl+click on a spoiler, text spoilers. |
 | ImageFilename | Image attachments get their file name as alt text, on messages as they arrive and as they load from history, so Phoenix's own ALT button shows it. Not yet: a hover tooltip, link-embed images. |
+| oneko | Oneko: the overlay draws an original ember cat from shapes (no sprite sheet) on its background layer, so it never takes the mouse. It runs ten steps a second while it chases and wakes the overlay twice a second once asleep. |
 | NoOnboardingDelay | Onboarding's welcome screen moves on without Discord's three-second wait (a setting, 0 to 3 s). |
 | ColorSighted | Statuses are plain coloured dots: idle, do not disturb, offline and streaming take online's shape in both the animated and the static indicator. The mobile phone stays. |
 | BetterGifPicker | The GIF picker opens on Favorites: its first page byte starts at 4 instead of 0. |
@@ -140,8 +141,8 @@ AccountPanelServerProfile, AddAttachments, BetterRoleContext, BetterSearch,
 BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW, ExpressionManager,
 FavoriteEmojiFirst, ForceOwnerCrown, FullSearchContext, GreetStickerPicker,
 ImageLink, MemberCount, MentionAvatars, MessageClickActions,
-NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture,
-PreviewMessage, QuickMention, QuickReply, RadialStatus, ReplyTimestamp,
+NoUnblockToJump, PermissionsViewer, PictureInPicture, PreviewMessage,
+QuickMention, QuickReply, RadialStatus, ReplyTimestamp,
 RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks, ShowMeYourName,
 ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
 StreamerModeOnStream, TypingIndicator, UserMessagesPronouns,

@@ -96,6 +96,7 @@ pub mod no_server_emojis;
 pub mod no_typing_animation;
 pub mod notrack;
 pub mod one_ping_per_dm;
+pub mod oneko;
 pub mod online_notify;
 pub mod outgoing;
 pub mod overlay;

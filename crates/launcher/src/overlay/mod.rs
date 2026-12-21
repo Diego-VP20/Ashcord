@@ -8,6 +8,7 @@
 //! Discord's window on purpose: that would tie the two processes' input
 //! queues together, and a stuck overlay could then freeze Discord.
 
+mod pet;
 mod win;
 
 use std::fs::File;
@@ -76,6 +77,7 @@ pub fn run(pipe: &str, discord_pid: u32) -> Result<(), String> {
         panels: Vec::new(),
         palette: None,
         hotkey: None,
+        pet: None,
         dumped: None,
     };
     eframe::run_native(
@@ -155,6 +157,7 @@ struct Overlay {
     palette: Option<Palette>,
     /// The palette shortcut, for the hint text.
     hotkey: Option<String>,
+    pet: Option<(ashcord_ui::protocol::Pet, Option<pet::Cat>)>,
     /// Debug builds: when the last frame dump was written.
     #[cfg_attr(not(debug_assertions), allow(dead_code))]
     dumped: Option<Instant>,
@@ -188,6 +191,15 @@ impl Overlay {
                     if self.palette.is_none() {
                         self.toggle_palette();
                     }
+                }
+                ToHost::Pet { pet } => {
+                    self.pet = pet.map(|p| match self.pet.take() {
+                        Some((_, Some(mut cat))) => {
+                            cat.update(&p);
+                            (p, Some(cat))
+                        }
+                        _ => (p, None),
+                    });
                 }
             },
         }
@@ -475,6 +487,15 @@ impl Overlay {
         }
     }
 
+    /// Steps and draws the cursor pet. Returns when it next needs a frame.
+    fn draw_pet(&mut self, ctx: &egui::Context) -> Option<Duration> {
+        let (settings, cat) = self.pet.as_mut()?;
+        let cursor = self.win.cursor_in_points(ctx);
+        let cat =
+            cat.get_or_insert_with(|| pet::Cat::new(settings, pet::start(ctx.content_rect())));
+        Some(cat.frame(ctx, cursor))
+    }
+
     /// Lets the mouse through everywhere nothing is drawn.
     fn update_passthrough(&mut self, ctx: &egui::Context) {
         let over = self.palette.is_some()
@@ -571,6 +592,7 @@ impl eframe::App for Overlay {
             ctx.request_repaint_after(Duration::from_millis(16));
             return;
         }
+        let pet_wait = self.draw_pet(&ctx);
         self.draw_panels(&ctx);
         self.draw_toasts(&ctx);
         self.draw_palette(&ctx);
@@ -579,6 +601,7 @@ impl eframe::App for Overlay {
         self.dump_frame(&ctx);
         // Follow the cursor (for click-through) while something is showing.
         let wait = if self.has_content() { 50 } else { 1000 };
-        ctx.request_repaint_after(Duration::from_millis(wait));
+        let wait = Duration::from_millis(wait).min(pet_wait.unwrap_or(Duration::MAX));
+        ctx.request_repaint_after(wait);
     }
 }
