@@ -121,6 +121,14 @@ enabled = false
 # Animated avatars, banners, server icons and emojis always play.
 enabled = false
 
+[fix_images_quality]
+# Images load at their original size instead of a resized copy.
+enabled = false
+
+[plain_folder_icon]
+# Closed server folders show the folder icon, not tiny server icons.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

@@ -70,6 +70,8 @@ network traffic, so how a plugin can be built depends on where its data is:
 | CtrlEnterSend | Enter starts a new line and Ctrl+Enter sends, in every message box. Phoenix already sends on Ctrl+Enter; the patch skips binding plain Enter to send, so the rich text editor's own Enter (a new line) takes it. Autocomplete keeps its Enter. |
 | NoMosaic | A message's images go one under another at their own shape instead of a cropped grid: a hook on the mosaic layout asks Discord's own one-image layout once per image and joins the rows, in memory from Discord's heap. Falls back to the grid if a one-image layout ever looks different. |
 | AlwaysAnimate | Animated avatars, banners, server icons and emojis always play: the CDN address builder always takes its `&animated=true` branch. |
+| FixImagesQuality | Attachments and embedded images load at their original size: the media address builder never asks the proxy for a `width=&height=` copy. |
+| PlainFolderIcon | Closed server folders show the folder icon: the server list always takes its "fully open" icon branch. |
 | LoadingQuotes | Your own lines (or a few of Ashcord's) on the "Connecting" screen instead of Discord's tips, optionally mixed with them. |
 | USRBG | "Open USRBG Banner" in a user's menu, opened in your browser. Ashcord downloads the whole list (about 6 MB) on first use and hourly after, so USRBG never learns whose banner you open. Banners in profiles need UI. |
 | GlobalBadges | "View Badges" in a user's menu lists the badges 17 other client mods give them, from Equicord's GlobalBadges list (which includes Vencord's). The whole list (about 2 MB) is downloaded, so the service never learns whose badges you look at. Icons next to names need UI. |
@@ -106,14 +108,14 @@ BetterRoleContext, BetterRoleDot, BetterSearch, BetterSettings,
 BetterUploadButton, BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW,
 CharacterCounter, ColorSighted, ComposerSelect, DirectFileDownload,
 ExpressionManager, FavoriteEmojiFirst,
-FixImagesQuality, FixSpotifyEmbeds, ForceOwnerCrown, FullSearchContext, GifPaste,
+FixSpotifyEmbeds, ForceOwnerCrown, FullSearchContext, GifPaste,
 GreetStickerPicker, HideMedia, ImageFilename, ImageLink, ImageZoom,
 IrcColors, JumpToTop, MemberCount, MentionAvatars,
 MessageClickActions,
 MoreQuickReactions, MutedServersActivityBadge, NoMaskedUrlPaste,
 NoOnboardingDelay, NoPendingCount, NoServerEmojis, NoTypingAnimation,
 NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture, PinDMs,
-PlainFolderIcon, PreviewMessage, QuickMention, QuickReply, RadialStatus, ReplyTimestamp,
+PreviewMessage, QuickMention, QuickReply, RadialStatus, ReplyTimestamp,
 RevealAllSpoilers, RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks,
 ShowMeYourName, ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
 StickerPaste, StreamerModeOnStream, SuperReactionTweaks, TypingIndicator,
