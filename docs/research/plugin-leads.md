@@ -92,6 +92,15 @@ their own patches in their modules.
 
 ## From PhoeCord's list
 
+- **SendAndForget.** Nothing in the forward flow (`fn 0x2c51679`, toast
+  `fn 0x125aa460`, modal close `fn 0x2c40e60`) navigates. Live: forward a
+  message and see whether the channel changes; if not, it's already Phoenix's
+  behaviour.
+- **InstantScreenshare.** The "Toggle Screen Share" keybind already streams
+  the running game without the modal (`fn 0x4b45b70`). Reusing the last
+  screen or window means recording the Go Live button's `start_stream_in`
+  arguments (`fn 0x4b43dd6`) and replaying them; live: their layout and
+  which fields own heap memory.
 - **StreamCodecSelector.** Voice & Video only offers OpenH264. Phoenix has
   codec and encoder deny lists (AV1/H265/H264; nvidia-dx11, amd-dx11,
   intel-dx11, wmf-*, libvpx) in a DevTools panel that refuses non-staff, a
