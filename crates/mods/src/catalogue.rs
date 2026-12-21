@@ -8,8 +8,8 @@ use ashcord_ui::settings::Section;
 use crate::config::Settings;
 use crate::state::State;
 use crate::{
-    badge, idle, links, no_f1, notrack, overlay, relaunch, rpc, silent_typing, theme, tray_menu,
-    updates,
+    badge, idle, links, no_f1, notrack, overlay, relaunch, rpc, settings_entry, silent_typing,
+    theme, tray_menu, updates,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -77,6 +77,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &relaunch::PATCH,
     &tray_menu::PATCH,
     &overlay::PATCH,
+    &settings_entry::PATCH,
     &updates::PATCH,
     // ClientTheme before the theme file, so the theme file wins.
     &theme::client::PATCH,

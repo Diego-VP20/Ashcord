@@ -110,6 +110,11 @@ tray = true
 # Stop F1 from opening Discord's help centre.
 enabled = false
 
+[settings_entry]
+# Add an Ashcord entry to Discord's own settings, above Log Out.
+# Experimental: it changes one instruction in Discord.
+enabled = false
+
 [rich_presence]
 # Show your own Rich Presence ("Playing ...") on your profile.
 # Create an application at https://discord.com/developers/applications; its
@@ -161,6 +166,7 @@ pub struct Settings {
     pub idle: IdleSettings,
     pub badge: BadgeSettings,
     pub no_f1: Toggle,
+    pub settings_entry: Toggle,
     pub rich_presence: RichPresenceSettings,
 }
 
@@ -183,6 +189,7 @@ impl Default for Settings {
             idle: IdleSettings::default(),
             badge: BadgeSettings::default(),
             no_f1: Toggle::default(),
+            settings_entry: Toggle::default(),
             rich_presence: RichPresenceSettings::default(),
         }
     }
