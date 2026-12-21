@@ -75,6 +75,9 @@ mod win {
     /// message, message_vtable, cx) -> element`.
     const SWITCH_ROW: u32 = 0xaee_cbc0;
     /// Text: `(size, variant, colour, text, cx) -> element`; the text moves in.
+    /// Sizes Discord passes run from 0x0c to 0x17, with variants 0 to 2.
+    const HEADING_SIZE: u16 = 0x17;
+    const HEADING_VARIANT: u32 = 2;
     const TEXT: u32 = 0xac9_3ef0;
     /// `ElementId` from a string: `(out, ptr, len)`.
     const ELEMENT_ID: u32 = 0xdce_5663;
@@ -323,7 +326,13 @@ mod win {
         let mut out = Vec::new();
         let sections = crate::catalogue::settings_sections();
         for page in ashcord_ui::settings::pages(sections.iter().copied()) {
+            let heading = unsafe { heading(live, page, cx) };
+            if heading != 0 {
+                out.push(heading);
+            }
             for s in sections.iter().filter(|s| s.page == page) {
+                // A mod's options only while it's on, as in the settings window.
+                let open = s.switch.is_none_or(|key| doc.get_bool(s.table, key));
                 let mut add = |key: &'static str, label: &'static str, help: &'static str| {
                     let on = doc.get_bool(s.table, key);
                     let index = keys.len();
@@ -336,7 +345,7 @@ mod win {
                 if let Some(key) = s.switch {
                     add(key, s.title, s.about);
                 }
-                for f in s.fields {
+                for f in s.fields.iter().filter(|_| open) {
                     if matches!(f.kind, Kind::Toggle) {
                         add(f.key, f.label, f.help);
                     }
@@ -345,6 +354,15 @@ mod win {
         }
         *ROWS.lock().unwrap_or_else(|e| e.into_inner()) = keys;
         out
+    }
+
+    /// A page's name, in Discord's text style for headings.
+    unsafe fn heading(live: &Live, text: &'static str, cx: usize) -> usize {
+        let mut shown = Buf::<32>::new();
+        unsafe {
+            translate(live, shown.ptr(), text);
+            (live.text)(HEADING_SIZE, HEADING_VARIANT, 0, shown.ptr(), cx)
+        }
     }
 
     unsafe fn switch(
