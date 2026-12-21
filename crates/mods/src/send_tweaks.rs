@@ -3,67 +3,27 @@
 
 use std::sync::OnceLock;
 
-use ashcord_patch::{PatchInfo, Support};
 use ashcord_ui::settings::{Field, Kind, Section, page};
 use serde_json::{Map, Value, json};
 
-use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
-use crate::outgoing::{self, content, outside_code};
-
-const fn patch(
-    id: &'static str,
-    name: &'static str,
-    description: &'static str,
-    settings: &'static [&'static Section],
-    apply: fn(&mut ApplyCtx<'_>) -> Result<Applied, String>,
-) -> ModPatch {
-    ModPatch {
-        info: PatchInfo {
-            id,
-            name,
-            description,
-            support: Support::Builds(crate::catalogue::HOOK_BUILDS),
-            signatures: &[],
-        },
-        verify: None,
-        settings,
-        apply,
-    }
-}
-
-/// Registers `handler` when `[table] enabled` (and `key`, if given) is on.
-fn register(
-    ctx: &ApplyCtx<'_>,
-    table: &str,
-    key: &str,
-    handler: outgoing::Handler,
-    setup: fn(&Settings),
-) -> Result<Applied, String> {
-    let on =
-        ctx.settings.flag(table, "enabled") && (key.is_empty() || ctx.settings.flag(table, key));
-    if !on {
-        return Ok(Applied::Skipped("off".into()));
-    }
-    if ctx.helper_process {
-        return Ok(Applied::Skipped("helper process".into()));
-    }
-    setup(ctx.settings);
-    outgoing::on(handler);
-    Ok(Applied::Done("on".into()))
-}
+use crate::api::Plugin;
+use crate::outgoing::{content, outside_code};
 
 // NoReplyMention
 
 pub const NO_REPLY_MENTION: &str = "no_reply_mention";
 
-pub static NO_REPLY_MENTION_PATCH: ModPatch = patch(
-    "no-reply-mention",
-    "NoReplyMention",
-    "Replies don't ping the person you reply to.",
-    &[&NO_REPLY_MENTION_SETTINGS],
-    |ctx| register(ctx, NO_REPLY_MENTION, "", no_reply_mention, |_| {}),
-);
+crate::plugin! {
+    pub static NO_REPLY_MENTION_PATCH = Plugin {
+        id: "no-reply-mention",
+        name: "NoReplyMention",
+        description: "Replies don't ping the person you reply to.",
+        table: NO_REPLY_MENTION,
+        switches: &["enabled"],
+        settings: &[&NO_REPLY_MENTION_SETTINGS],
+        start: |ctx| ctx.on_send(no_reply_mention),
+    };
+}
 
 pub static NO_REPLY_MENTION_SETTINGS: Section = Section {
     table: NO_REPLY_MENTION,
@@ -105,17 +65,20 @@ fn no_reply_mention(m: &mut Map<String, Value>) -> bool {
 
 pub const TEXT_REPLACE: &str = "text_replace";
 
-pub static TEXT_REPLACE_PATCH: ModPatch = patch(
-    "text-replace",
-    "TextReplace",
-    "Replaces text in the messages you send, by your rules.",
-    &[&TEXT_REPLACE_SETTINGS],
-    |ctx| {
-        register(ctx, TEXT_REPLACE, "", text_replace, |s| {
-            let _ = RULES.set(rules(&s.text(TEXT_REPLACE, "rules")));
-        })
-    },
-);
+crate::plugin! {
+    pub static TEXT_REPLACE_PATCH = Plugin {
+        id: "text-replace",
+        name: "TextReplace",
+        description: "Replaces text in the messages you send, by your rules.",
+        table: TEXT_REPLACE,
+        switches: &["enabled"],
+        settings: &[&TEXT_REPLACE_SETTINGS],
+        start: |ctx| {
+            let _ = RULES.set(rules(&ctx.text("rules")));
+            ctx.on_send(text_replace);
+        },
+    };
+}
 
 pub static TEXT_REPLACE_SETTINGS: Section = Section {
     table: TEXT_REPLACE,
@@ -204,13 +167,17 @@ fn replace_words(text: &str, from: &str, to: &str) -> String {
 
 pub const UNINDENT: &str = "unindent";
 
-pub static UNINDENT_PATCH: ModPatch = patch(
-    "unindent",
-    "Unindent",
-    "Removes the indentation code blocks share in the messages you send.",
-    &[&UNINDENT_SETTINGS],
-    |ctx| register(ctx, UNINDENT, "", unindent, |_| {}),
-);
+crate::plugin! {
+    pub static UNINDENT_PATCH = Plugin {
+        id: "unindent",
+        name: "Unindent",
+        description: "Removes the indentation code blocks share in the messages you send.",
+        table: UNINDENT,
+        switches: &["enabled"],
+        settings: &[&UNINDENT_SETTINGS],
+        start: |ctx| ctx.on_send(unindent),
+    };
+}
 
 pub static UNINDENT_SETTINGS: Section = Section {
     table: UNINDENT,
@@ -283,13 +250,17 @@ fn dedent(code: &str) -> String {
 
 // ClearURLs, for links you send
 
-pub static CLEAR_SENT_URLS_PATCH: ModPatch = patch(
-    "clear-sent-urls",
-    "ClearURLs (sent)",
-    "Removes tracking junk from links in the messages you send.",
-    &[],
-    |ctx| register(ctx, "clear_urls", "sent", clear_urls, |_| {}),
-);
+crate::plugin! {
+    pub static CLEAR_SENT_URLS_PATCH = Plugin {
+        id: "clear-sent-urls",
+        name: "ClearURLs (sent)",
+        description: "Removes tracking junk from links in the messages you send.",
+        table: "clear_urls",
+        switches: &["enabled", "sent"],
+        settings: &[],
+        start: |ctx| ctx.on_send(clear_urls),
+    };
+}
 
 fn clear_urls(m: &mut Map<String, Value>) -> bool {
     let Some(text) = content(m) else {

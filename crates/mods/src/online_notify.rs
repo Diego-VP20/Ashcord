@@ -9,30 +9,27 @@ use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use ashcord_patch::{PatchInfo, Support};
 use ashcord_ui::protocol::Toast;
 use ashcord_ui::settings::{Field, Kind, Section, page};
 use serde::Deserialize;
 
-use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
-use crate::gateway::{self, Dispatch, Verdict};
+use crate::api::{Context, Plugin};
+use crate::gateway::{Dispatch, Verdict};
 use crate::people::relation;
 
 pub const TABLE: &str = "online_notify";
 
-pub static PATCH: ModPatch = ModPatch {
-    info: PatchInfo {
+crate::plugin! {
+    pub static PATCH = Plugin {
         id: "online-notify",
         name: "OnlineNotify",
         description: "A notification when a friend comes online.",
-        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
-        signatures: &[],
-    },
-    verify: None,
-    settings: &[&SETTINGS],
-    apply,
-};
+        table: TABLE,
+        switches: &["enabled"],
+        settings: &[&SETTINGS],
+        start,
+    };
+}
 
 pub static SETTINGS: Section = Section {
     table: TABLE,
@@ -68,23 +65,19 @@ static OPTIONS: OnceLock<Options> = OnceLock::new();
 static STARTED: OnceLock<Instant> = OnceLock::new();
 const SETTLE: Duration = Duration::from_secs(60);
 
-fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
-    gateway::plugin(ctx, TABLE, register)
-}
-
-fn register(settings: &Settings) {
+fn start(ctx: &mut Context<'_>) {
     let _ = STARTED.set(Instant::now());
-    let users = settings
-        .text(TABLE, "users")
+    let users = ctx
+        .text("users")
         .split(|c: char| c == ',' || c.is_whitespace())
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
         .collect();
     let _ = OPTIONS.set(Options {
         users,
-        offline: settings.flag(TABLE, "offline"),
+        offline: ctx.flag("offline"),
     });
-    gateway::on(&["READY_SUPPLEMENTAL", "PRESENCE_UPDATE"], handle);
+    ctx.on(&["READY_SUPPLEMENTAL", "PRESENCE_UPDATE"], handle);
 }
 
 #[derive(Deserialize)]

@@ -9,29 +9,26 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use ashcord_patch::{PatchInfo, Support};
 use ashcord_ui::protocol::Toast;
 use ashcord_ui::settings::{Section, page};
 use serde::Deserialize;
 
-use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
-use crate::gateway::{self, Dispatch, Verdict};
+use crate::api::{Context, Plugin};
+use crate::gateway::{Dispatch, Verdict};
 
 pub const TABLE: &str = "ghost_ping";
 
-pub static PATCH: ModPatch = ModPatch {
-    info: PatchInfo {
+crate::plugin! {
+    pub static PATCH = Plugin {
         id: "ghost-ping",
         name: "GhostPing",
         description: "Tells you when a message that mentioned you is deleted.",
-        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
-        signatures: &[],
-    },
-    verify: None,
-    settings: &[&SETTINGS],
-    apply,
-};
+        table: TABLE,
+        switches: &["enabled"],
+        settings: &[&SETTINGS],
+        start,
+    };
+}
 
 pub static SETTINGS: Section = Section {
     table: TABLE,
@@ -48,12 +45,8 @@ pub static SETTINGS: Section = Section {
 const WINDOW: Duration = Duration::from_secs(600);
 const KEEP: usize = 500;
 
-fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
-    gateway::plugin(ctx, TABLE, register)
-}
-
-fn register(_: &Settings) {
-    gateway::on(&["MESSAGE_CREATE", "MESSAGE_DELETE"], handle);
+fn start(ctx: &mut Context<'_>) {
+    ctx.on(&["MESSAGE_CREATE", "MESSAGE_DELETE"], handle);
 }
 
 #[derive(Deserialize)]

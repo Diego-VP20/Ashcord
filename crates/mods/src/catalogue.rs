@@ -109,7 +109,8 @@ pub static PATCHES: &[&ModPatch] = &[
     &badge::PATCH,
     &no_f1::PATCH,
     &rpc::PATCH,
-    // On the Gateway. Before it, so their handlers are in when it's hooked.
+    // Plugins on the Gateway and sent messages ([`api`](crate::api)). Before
+    // the hooks, which install only if a plugin registered a handler.
     &message_logger::PATCH,
     &no_blocked_messages::PATCH,
     &relationship_notifier::PATCH,
@@ -129,35 +130,6 @@ pub static PATCHES: &[&ModPatch] = &[
     &outgoing::PATCH,
     // Last: mods above register their handlers first.
     &gateway::PATCH,
-];
-
-/// Whether any mod that's on needs [`gateway`](crate::gateway).
-pub fn wants_gateway(settings: &Settings) -> bool {
-    GATEWAY_MODS.iter().any(|t| settings.flag(t, "enabled"))
-}
-
-/// The mods built on [`outgoing`]: their table, and a key that must be on as
-/// well as `enabled` (or "").
-pub const OUTGOING_MODS: &[(&str, &str)] = &[
-    (send_tweaks::NO_REPLY_MENTION, ""),
-    (send_tweaks::TEXT_REPLACE, ""),
-    (send_tweaks::UNINDENT, ""),
-    ("clear_urls", "sent"),
-];
-
-/// The settings tables of the mods built on the Gateway.
-const GATEWAY_MODS: &[&str] = &[
-    message_logger::TABLE,
-    no_blocked_messages::TABLE,
-    relationship_notifier::TABLE,
-    session_alert::TABLE,
-    keyword_notify::TABLE,
-    ilovespam::TABLE,
-    ignore_calls::TABLE,
-    voice_notify::TABLE,
-    online_notify::TABLE,
-    reaction_notify::TABLE,
-    ghost_ping::TABLE,
 ];
 
 pub fn find(id: &str) -> Option<&'static ModPatch> {

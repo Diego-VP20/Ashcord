@@ -5,28 +5,25 @@
 //! flag in their public flags, and such friend requests with
 //! `is_spam_request`. Both are cleared before the client reads them.
 
-use ashcord_patch::{PatchInfo, Support};
 use ashcord_ui::settings::{Section, page};
 use serde_json::Value;
 
-use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
-use crate::gateway::{self, Dispatch, Verdict};
+use crate::api::{Context, Plugin};
+use crate::gateway::{Dispatch, Verdict};
 
 pub const TABLE: &str = "ilovespam";
 
-pub static PATCH: ModPatch = ModPatch {
-    info: PatchInfo {
+crate::plugin! {
+    pub static PATCH = Plugin {
         id: "ilovespam",
         name: "iLoveSpam",
         description: "Shows messages and friend requests from accounts Discord thinks are spammers.",
-        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
-        signatures: &[],
-    },
-    verify: None,
-    settings: &[&SETTINGS],
-    apply,
-};
+        table: TABLE,
+        switches: &["enabled"],
+        settings: &[&SETTINGS],
+        start,
+    };
+}
 
 pub static SETTINGS: Section = Section {
     table: TABLE,
@@ -42,12 +39,8 @@ pub static SETTINGS: Section = Section {
 /// The public flag Discord sets on likely spammers.
 const SPAMMER: u64 = 1 << 20;
 
-fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
-    gateway::plugin(ctx, TABLE, register)
-}
-
-fn register(_: &Settings) {
-    gateway::on(
+fn start(ctx: &mut Context<'_>) {
+    ctx.on(
         &[
             "READY",
             "RELATIONSHIP_ADD",

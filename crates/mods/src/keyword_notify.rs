@@ -6,29 +6,26 @@
 
 use std::sync::OnceLock;
 
-use ashcord_patch::{PatchInfo, Support};
 use ashcord_ui::protocol::Toast;
 use ashcord_ui::settings::{Field, Kind, Section, page};
 use serde::Deserialize;
 
-use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
-use crate::gateway::{self, Dispatch, Verdict};
+use crate::api::{Context, Plugin};
+use crate::gateway::{Dispatch, Verdict};
 
 pub const TABLE: &str = "keyword_notify";
 
-pub static PATCH: ModPatch = ModPatch {
-    info: PatchInfo {
+crate::plugin! {
+    pub static PATCH = Plugin {
         id: "keyword-notify",
         name: "KeywordNotify",
         description: "A notification when a message says one of your words.",
-        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
-        signatures: &[],
-    },
-    verify: None,
-    settings: &[&SETTINGS],
-    apply,
-};
+        table: TABLE,
+        switches: &["enabled"],
+        settings: &[&SETTINGS],
+        start,
+    };
+}
 
 pub static SETTINGS: Section = Section {
     table: TABLE,
@@ -63,19 +60,16 @@ struct Options {
 
 static OPTIONS: OnceLock<Options> = OnceLock::new();
 
-fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
-    if words(&ctx.settings.text(TABLE, "words")).is_empty() && ctx.settings.flag(TABLE, "enabled") {
-        return Ok(Applied::Skipped("no words set".into()));
+fn start(ctx: &mut Context<'_>) {
+    let words = words(&ctx.text("words"));
+    if words.is_empty() {
+        return ctx.skip("no words set");
     }
-    gateway::plugin(ctx, TABLE, register)
-}
-
-fn register(settings: &Settings) {
     let _ = OPTIONS.set(Options {
-        words: words(&settings.text(TABLE, "words")),
-        ignore_bots: settings.flag(TABLE, "ignore_bots"),
+        words,
+        ignore_bots: ctx.flag("ignore_bots"),
     });
-    gateway::on(&["MESSAGE_CREATE"], handle);
+    ctx.on(&["MESSAGE_CREATE"], handle);
 }
 
 fn words(list: &str) -> Vec<String> {

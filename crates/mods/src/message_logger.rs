@@ -13,28 +13,25 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Mutex, OnceLock};
 
-use ashcord_patch::{PatchInfo, Support};
 use ashcord_ui::settings::{Field, Kind, Section, page};
 use serde_json::{Map, Value};
 
-use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
-use crate::gateway::{self, Dispatch, Verdict};
+use crate::api::{Context, Plugin};
+use crate::gateway::{Dispatch, Verdict};
 
 pub const TABLE: &str = "message_logger";
 
-pub static PATCH: ModPatch = ModPatch {
-    info: PatchInfo {
+crate::plugin! {
+    pub static PATCH = Plugin {
         id: "message-logger",
         name: "MessageLogger",
         description: "Keeps deleted messages, marked as deleted, and what edited messages said before.",
-        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
-        signatures: &[],
-    },
-    verify: None,
-    settings: &[&SETTINGS],
-    apply,
-};
+        table: TABLE,
+        switches: &["enabled"],
+        settings: &[&SETTINGS],
+        start,
+    };
+}
 
 pub static SETTINGS: Section = Section {
     table: TABLE,
@@ -76,17 +73,13 @@ struct Options {
 
 static OPTIONS: OnceLock<Options> = OnceLock::new();
 
-fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
-    gateway::plugin(ctx, TABLE, register)
-}
-
-fn register(settings: &Settings) {
+fn start(ctx: &mut Context<'_>) {
     let _ = OPTIONS.set(Options {
-        log_edits: settings.flag(TABLE, "log_edits"),
-        ignore_self: settings.flag(TABLE, "ignore_self"),
-        ignore_bots: settings.flag(TABLE, "ignore_bots"),
+        log_edits: ctx.flag("log_edits"),
+        ignore_self: ctx.flag("ignore_self"),
+        ignore_bots: ctx.flag("ignore_bots"),
     });
-    gateway::on(
+    ctx.on(
         &[
             "MESSAGE_CREATE",
             "MESSAGE_UPDATE",

@@ -17,7 +17,6 @@ use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Step, Support};
 use serde_json::{Map, Value};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
@@ -71,23 +70,24 @@ const PROLOGUE: &[u8] = &[
 const WRITE_START: &[u8] = &[0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x20, 0x4c, 0x89, 0xc6];
 
 /// Changes a message about to be sent. Returns whether it changed anything.
-pub type Handler = fn(&mut Map<String, Value>) -> bool;
+pub type Handler = std::sync::Arc<dyn Fn(&mut Map<String, Value>) -> bool + Send + Sync>;
 
 static HANDLERS: Mutex<Vec<Handler>> = Mutex::new(Vec::new());
 
 /// Adds a handler. Handlers run in the order they were added.
-pub fn on(handler: Handler) {
+pub fn on(handler: impl Fn(&mut Map<String, Value>) -> bool + Send + Sync + 'static) {
     HANDLERS
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .push(handler);
+        .push(std::sync::Arc::new(handler));
 }
 
-/// Whether any mod that's on needs this.
-pub fn wanted(settings: &Settings) -> bool {
-    crate::catalogue::OUTGOING_MODS.iter().any(|(table, key)| {
-        settings.flag(table, "enabled") && (key.is_empty() || settings.flag(table, key))
-    })
+/// Whether any handler was added, so the hook is needed.
+pub fn has_handlers() -> bool {
+    !HANDLERS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_empty()
 }
 
 /// The body after every handler, or `None` if none changed it.
@@ -101,7 +101,12 @@ pub fn process(body: &str) -> Option<String> {
     };
     let mut changed = false;
     for h in handlers {
-        changed |= h(&mut map);
+        // A handler that panics changes nothing more; Discord must never see it.
+        changed |= std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| h(&mut map)))
+            .unwrap_or_else(|_| {
+                log::error!("outgoing: a handler panicked");
+                false
+            });
     }
     changed.then(|| Value::Object(map).to_string())
 }
@@ -183,7 +188,7 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
     if ctx.helper_process {
         return Ok(Applied::Skipped("helper process".into()));
     }
-    if !wanted(ctx.settings) {
+    if !has_handlers() {
         return Ok(Applied::Skipped("no mod needs it".into()));
     }
     let body = ctx.addresses["message-body"].rva;

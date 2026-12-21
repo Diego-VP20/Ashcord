@@ -8,29 +8,26 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-use ashcord_patch::{PatchInfo, Support};
 use ashcord_ui::protocol::Toast;
 use ashcord_ui::settings::{Field, Kind, Section, page};
 use serde::Deserialize;
 
-use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
-use crate::gateway::{self, Dispatch, Verdict};
+use crate::api::{Context, Plugin};
+use crate::gateway::{Dispatch, Verdict};
 
 pub const TABLE: &str = "voice_notify";
 
-pub static PATCH: ModPatch = ModPatch {
-    info: PatchInfo {
+crate::plugin! {
+    pub static PATCH = Plugin {
         id: "voice-notify",
         name: "VoiceNotify",
         description: "A notification when someone joins or leaves your voice channel.",
-        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
-        signatures: &[],
-    },
-    verify: None,
-    settings: &[&SETTINGS],
-    apply,
-};
+        table: TABLE,
+        switches: &["enabled"],
+        settings: &[&SETTINGS],
+        start,
+    };
+}
 
 pub static SETTINGS: Section = Section {
     table: TABLE,
@@ -63,16 +60,12 @@ struct Options {
 
 static OPTIONS: OnceLock<Options> = OnceLock::new();
 
-fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
-    gateway::plugin(ctx, TABLE, register)
-}
-
-fn register(settings: &Settings) {
+fn start(ctx: &mut Context<'_>) {
     let _ = OPTIONS.set(Options {
-        joins: settings.flag(TABLE, "joins"),
-        leaves: settings.flag(TABLE, "leaves"),
+        joins: ctx.flag("joins"),
+        leaves: ctx.flag("leaves"),
     });
-    gateway::on(&["VOICE_STATE_UPDATE", "GUILD_CREATE"], handle);
+    ctx.on(&["VOICE_STATE_UPDATE", "GUILD_CREATE"], handle);
 }
 
 #[derive(Deserialize)]

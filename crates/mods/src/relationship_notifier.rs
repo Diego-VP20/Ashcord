@@ -8,30 +8,27 @@
 
 use std::sync::OnceLock;
 
-use ashcord_patch::{PatchInfo, Support};
 use ashcord_ui::protocol::Toast;
 use ashcord_ui::settings::{Field, Kind, Section, page};
 use serde::Deserialize;
 
-use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
-use crate::gateway::{self, Dispatch, Verdict};
+use crate::api::{Context, Plugin};
+use crate::gateway::{Dispatch, Verdict};
 use crate::people::{self, relation};
 
 pub const TABLE: &str = "relationship_notifier";
 
-pub static PATCH: ModPatch = ModPatch {
-    info: PatchInfo {
+crate::plugin! {
+    pub static PATCH = Plugin {
         id: "relationship-notifier",
         name: "RelationshipNotifier",
         description: "Tells you when a friend, a friend request, a server or a group DM goes away.",
-        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
-        signatures: &[],
-    },
-    verify: None,
-    settings: &[&SETTINGS],
-    apply,
-};
+        table: TABLE,
+        switches: &["enabled"],
+        settings: &[&SETTINGS],
+        start,
+    };
+}
 
 pub static SETTINGS: Section = Section {
     table: TABLE,
@@ -79,18 +76,14 @@ struct Options {
 
 static OPTIONS: OnceLock<Options> = OnceLock::new();
 
-fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
-    gateway::plugin(ctx, TABLE, register)
-}
-
-fn register(settings: &Settings) {
+fn start(ctx: &mut Context<'_>) {
     let _ = OPTIONS.set(Options {
-        friends: settings.flag(TABLE, "friends"),
-        requests: settings.flag(TABLE, "requests"),
-        servers: settings.flag(TABLE, "servers"),
-        groups: settings.flag(TABLE, "groups"),
+        friends: ctx.flag("friends"),
+        requests: ctx.flag("requests"),
+        servers: ctx.flag("servers"),
+        groups: ctx.flag("groups"),
     });
-    gateway::on(
+    ctx.on(
         &[
             "RELATIONSHIP_REMOVE",
             "GUILD_DELETE",

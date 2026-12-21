@@ -78,7 +78,7 @@ pub struct Dispatch<'a> {
     pub d: &'a str,
 }
 
-type Handler = fn(&Dispatch<'_>) -> Verdict;
+type Handler = std::sync::Arc<dyn Fn(&Dispatch<'_>) -> Verdict + Send + Sync>;
 
 struct Entry {
     /// Event names this handler wants; empty for all.
@@ -89,13 +89,26 @@ struct Entry {
 static HANDLERS: RwLock<Vec<Entry>> = RwLock::new(Vec::new());
 
 /// Calls `handler` for each dispatch named in `events` (or every dispatch, if
-/// empty). Handlers run in the order they were added; the first one that
-/// doesn't keep a frame decides what happens to it.
-pub fn on(events: &'static [&'static str], handler: Handler) {
+/// empty), in the order handlers were added; see [`Verdict`].
+pub fn on(
+    events: &'static [&'static str],
+    handler: impl Fn(&Dispatch<'_>) -> Verdict + Send + Sync + 'static,
+) {
     HANDLERS
         .write()
         .unwrap_or_else(|e| e.into_inner())
-        .push(Entry { events, handler });
+        .push(Entry {
+            events,
+            handler: std::sync::Arc::new(handler),
+        });
+}
+
+/// Whether any handler was added, so the hook is needed.
+pub fn has_handlers() -> bool {
+    !HANDLERS
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_empty()
 }
 
 #[derive(Deserialize)]
@@ -139,10 +152,11 @@ pub fn process(text: &str) -> Option<String> {
                 t,
                 d: data.as_deref().unwrap_or(d.get()),
             };
-            std::panic::catch_unwind(|| (h.handler)(&dispatch)).unwrap_or_else(|_| {
-                log::error!("gateway: a handler panicked on {t}");
-                Verdict::Keep
-            })
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (h.handler)(&dispatch)))
+                .unwrap_or_else(|_| {
+                    log::error!("gateway: a handler panicked on {t}");
+                    Verdict::Keep
+                })
         };
         if decided.is_some() {
             continue;
@@ -186,32 +200,12 @@ fn apply(ctx: &mut crate::catalogue::ApplyCtx<'_>) -> Result<crate::catalogue::A
     if probe {
         probe::start();
     }
-    if !probe && !crate::catalogue::wants_gateway(ctx.settings) {
+    if !has_handlers() {
         return Ok(Applied::Skipped("no mod needs it".into()));
     }
     let rva = ctx.addresses["gateway-frame"].rva;
     install(ctx.image, rva)?;
     Ok(Applied::Done(format!("frame parser hooked at {rva:#x}")))
-}
-
-/// Applies a mod built on the Gateway: off unless `[table] enabled`, never in
-/// helper processes. `register` adds its handlers, after [`people`](crate::people)
-/// starts following, so the people a handler reads about are up to date.
-pub fn plugin(
-    ctx: &crate::catalogue::ApplyCtx<'_>,
-    table: &str,
-    register: fn(&crate::config::Settings),
-) -> Result<crate::catalogue::Applied, String> {
-    use crate::catalogue::Applied;
-    if !ctx.settings.flag(table, "enabled") {
-        return Ok(Applied::Skipped("off".into()));
-    }
-    if ctx.helper_process {
-        return Ok(Applied::Skipped("helper process".into()));
-    }
-    crate::people::track();
-    register(ctx.settings);
-    Ok(Applied::Done("on".into()))
 }
 
 /// Checks the parser before it's hooked.

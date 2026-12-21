@@ -9,30 +9,27 @@
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use ashcord_patch::{PatchInfo, Support};
 use ashcord_ui::protocol::Toast;
 use ashcord_ui::settings::{Section, page};
 use ashcord_ui::view::Tone;
 use serde::Deserialize;
 
-use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
-use crate::gateway::{self, Dispatch, Verdict};
+use crate::api::{Context, Plugin};
+use crate::gateway::{Dispatch, Verdict};
 
 pub const TABLE: &str = "session_alert";
 
-pub static PATCH: ModPatch = ModPatch {
-    info: PatchInfo {
+crate::plugin! {
+    pub static PATCH = Plugin {
         id: "session-alert",
         name: "NewLoginAlert",
         description: "Tells you when your account signs in somewhere new.",
-        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
-        signatures: &[],
-    },
-    verify: None,
-    settings: &[&SETTINGS],
-    apply,
-};
+        table: TABLE,
+        switches: &["enabled"],
+        settings: &[&SETTINGS],
+        start,
+    };
+}
 
 pub static SETTINGS: Section = Section {
     table: TABLE,
@@ -48,13 +45,9 @@ pub static SETTINGS: Section = Section {
 const SETTLE: Duration = Duration::from_secs(60);
 static STARTED: OnceLock<Instant> = OnceLock::new();
 
-fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
-    gateway::plugin(ctx, TABLE, register)
-}
-
-fn register(_: &Settings) {
+fn start(ctx: &mut Context<'_>) {
     let _ = STARTED.set(Instant::now());
-    gateway::on(&["SESSIONS_REPLACE"], handle);
+    ctx.on(&["SESSIONS_REPLACE"], handle);
 }
 
 #[derive(Deserialize)]

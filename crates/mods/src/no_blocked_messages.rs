@@ -7,29 +7,26 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use ashcord_patch::{PatchInfo, Support};
 use ashcord_ui::settings::{Field, Kind, Section, page};
 use serde::Deserialize;
 
-use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
-use crate::gateway::{self, Dispatch, Verdict};
+use crate::api::{Context, Plugin};
+use crate::gateway::{Dispatch, Verdict};
 use crate::people::relation;
 
 pub const TABLE: &str = "no_blocked_messages";
 
-pub static PATCH: ModPatch = ModPatch {
-    info: PatchInfo {
+crate::plugin! {
+    pub static PATCH = Plugin {
         id: "no-blocked-messages",
         name: "NoBlockedMessages",
         description: "Hides new messages from people you blocked entirely.",
-        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
-        signatures: &[],
-    },
-    verify: None,
-    settings: &[&SETTINGS],
-    apply,
-};
+        table: TABLE,
+        switches: &["enabled"],
+        settings: &[&SETTINGS],
+        start,
+    };
+}
 
 pub static SETTINGS: Section = Section {
     table: TABLE,
@@ -49,13 +46,9 @@ pub static SETTINGS: Section = Section {
 
 static IGNORED_TOO: AtomicBool = AtomicBool::new(false);
 
-fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
-    gateway::plugin(ctx, TABLE, register)
-}
-
-fn register(settings: &Settings) {
-    IGNORED_TOO.store(settings.flag(TABLE, "ignored"), Ordering::Relaxed);
-    gateway::on(&["MESSAGE_CREATE"], handle);
+fn start(ctx: &mut Context<'_>) {
+    IGNORED_TOO.store(ctx.flag("ignored"), Ordering::Relaxed);
+    ctx.on(&["MESSAGE_CREATE"], handle);
 }
 
 #[derive(Deserialize)]

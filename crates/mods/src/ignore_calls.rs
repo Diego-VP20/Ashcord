@@ -6,28 +6,25 @@
 
 use std::sync::OnceLock;
 
-use ashcord_patch::{PatchInfo, Support};
 use ashcord_ui::settings::{Field, Kind, Section, page};
 use serde_json::Value;
 
-use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::config::Settings;
-use crate::gateway::{self, Dispatch, Verdict};
+use crate::api::{Context, Plugin};
+use crate::gateway::{Dispatch, Verdict};
 
 pub const TABLE: &str = "ignore_calls";
 
-pub static PATCH: ModPatch = ModPatch {
-    info: PatchInfo {
+crate::plugin! {
+    pub static PATCH = Plugin {
         id: "ignore-calls",
         name: "IgnoreCalls",
         description: "Incoming calls don't ring, from everyone or from the people you pick.",
-        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
-        signatures: &[],
-    },
-    verify: None,
-    settings: &[&SETTINGS],
-    apply,
-};
+        table: TABLE,
+        switches: &["enabled"],
+        settings: &[&SETTINGS],
+        start,
+    };
+}
 
 pub static SETTINGS: Section = Section {
     table: TABLE,
@@ -48,13 +45,9 @@ pub static SETTINGS: Section = Section {
 
 static ONLY: OnceLock<Vec<String>> = OnceLock::new();
 
-fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
-    gateway::plugin(ctx, TABLE, register)
-}
-
-fn register(settings: &Settings) {
-    let _ = ONLY.set(ids(&settings.text(TABLE, "users")));
-    gateway::on(&["CALL_CREATE", "CALL_UPDATE"], handle);
+fn start(ctx: &mut Context<'_>) {
+    let _ = ONLY.set(ids(&ctx.text("users")));
+    ctx.on(&["CALL_CREATE", "CALL_UPDATE"], handle);
 }
 
 fn ids(list: &str) -> Vec<String> {
