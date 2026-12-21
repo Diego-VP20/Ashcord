@@ -63,7 +63,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | SpoilerMode | |
 | SpotifyShareCommands | `;track`, `;album`, `;artist`. |
 | TextReplace | |
-| Timezones | "Local Time" in a user's menu, from your own list or, opt-in, TimezoneDB (as TimezoneDB). A clock next to messages needs UI. |
+| Timezones | "Local Time" in a user's menu, from your own list or, opt-in, TimezoneDB, so it covers the TimezoneDB plugin too. A clock next to messages needs UI. |
 | Translate | Messages that arrived while Discord was running; result in a notification and on the clipboard. |
 | Unindent | |
 | UserVoiceShow | "Find in Voice" in a user's menu; an icon in member lists needs UI. |
