@@ -96,6 +96,7 @@ pub mod tray_menu;
 pub mod updates;
 pub mod user_menu;
 pub mod user_voice_show;
+pub mod usrbg;
 pub mod view_icons;
 pub mod view_raw;
 pub mod voice_download;

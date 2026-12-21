@@ -103,6 +103,7 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | ⏱️ **DontRoundMyTimestamps** | Relative timestamps round down: 1.6 years ago reads "1 year ago". | 🧪 |
 | 🏷️ **AlwaysExpandRoles** | Profile popouts list every role, with no "View N more". | 🧪 |
 | 💬 **LoadingQuotes** | Your own lines on the "Connecting" screen instead of Discord's tips. | 🧪 |
+| 🖼️ **USRBG** | "Open USRBG Banner" in a user's menu, from the community banner list. | 🧪 |
 | 🎙️ **VoiceDownload** | "Download Voice Message" in a voice message's menu. | 🧪 |
 | 🔕 **NoSystemBadge** | Hides the unread badge on the taskbar button and tray icon. | 🧪 |
 | ⌨️ **NoF1** | F1 no longer opens Discord's help centre. | 🧪 |

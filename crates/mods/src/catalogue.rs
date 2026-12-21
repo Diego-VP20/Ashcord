@@ -17,7 +17,7 @@ use crate::{
     reaction_notify, relationship_notifier, relaunch, reverse_image_search, review_db, rpc,
     secret_ringtone, send_more, send_timestamps, send_tweaks, server_info, server_menu,
     session_alert, settings_entry, silent_typing, spoiler_mode, spotify_share, theme, timezones,
-    trace, translate, tray_menu, updates, user_menu, user_voice_show, view_icons, view_raw,
+    trace, translate, tray_menu, updates, user_menu, user_voice_show, usrbg, view_icons, view_raw,
     voice_download, voice_notify, volume_booster,
 };
 
@@ -163,6 +163,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &dont_round_timestamps::PATCH,
     &always_expand_roles::PATCH,
     &loading_quotes::PATCH,
+    &usrbg::PATCH,
     &mutual_group_dms::PATCH,
     &user_voice_show::PATCH,
     &translate::PATCH,

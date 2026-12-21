@@ -81,6 +81,10 @@ enabled = false
 # Masked links open without the "Leaving Discord" warning.
 enabled = false
 
+[usrbg]
+# "Open USRBG Banner" in a user's menu. Downloads USRBG's whole list.
+enabled = false
+
 [loading_quotes]
 # Your own lines on the loading screen. quotes: separated by |, empty for
 # Ashcord's own; keep_tips: Discord's tips about half the time.
