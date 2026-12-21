@@ -33,6 +33,7 @@ pub mod native_page;
 pub mod no_blocked_messages;
 pub mod no_f1;
 pub mod notrack;
+pub mod online_notify;
 pub mod outgoing;
 pub mod overlay;
 pub mod paths;
@@ -53,5 +54,6 @@ pub mod time;
 pub mod tray_menu;
 pub mod updates;
 pub mod user_menu;
+pub mod voice_notify;
 
 pub use catalogue::{Applied, ApplyCtx, KNOWN_BUILDS, ModPatch, PATCHES};

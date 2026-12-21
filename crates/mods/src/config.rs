@@ -178,6 +178,20 @@ rules = ""
 # send.
 enabled = false
 
+[voice_notify]
+# A notification when someone joins or leaves the voice channel or call you're
+# in.
+enabled = false
+joins = true
+leaves = true
+
+[online_notify]
+# A notification when a friend comes online. `users`: only these user IDs
+# (comma separated); empty means every friend.
+enabled = false
+users = ""
+offline = false
+
 [ilovespam]
 # Show messages and friend requests from accounts Discord thinks are spammers.
 enabled = false
