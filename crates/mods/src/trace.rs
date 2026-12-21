@@ -70,11 +70,25 @@ pub struct OutSpec {
     pub qwords: usize,
     /// Byte offsets to log one by one; empty logs the qwords' shapes.
     pub flags: Vec<usize>,
+    /// Offsets of byte lists to log: a pointer there, its length 8 bytes on.
+    pub lists: Vec<usize>,
+    /// Log what the first argument points to as the call starts, not the
+    /// result: for functions that take a big struct by reference.
+    pub arg: bool,
 }
 
+/// Longest byte list logged.
+const LIST_MAX: usize = 32;
+
 /// `0x1234:12`, or `0x1234:18:0x32+0x34` to log the bytes at `+0x32` and
-/// `+0x34` (within the 12 or 18 qwords).
+/// `+0x34` (within the 12 or 18 qwords), and `*0x20` to log the byte list
+/// whose pointer is at `+0x20` and length at `+0x28`. An `arg:` prefix
+/// logs the first argument as the call starts instead of the result.
 fn parse_out(s: &str) -> Result<OutSpec, String> {
+    let (arg, s) = match s.trim().strip_prefix("arg:") {
+        Some(rest) => (true, rest),
+        None => (false, s),
+    };
     let mut parts = s.splitn(3, ':');
     let (Some(rva), Some(n)) = (parts.next(), parts.next()) else {
         return Err("ASHCORD_TRACE_OUT: expected rva:qwords".into());
@@ -88,24 +102,30 @@ fn parse_out(s: &str) -> Result<OutSpec, String> {
     if n == 0 || n > 32 {
         return Err("ASHCORD_TRACE_OUT: 1 to 32 qwords".into());
     }
-    let flags = match parts.next() {
-        None => Vec::new(),
-        Some(list) => list
-            .split('+')
-            .map(|o| {
-                usize::from_str_radix(o.trim().trim_start_matches("0x"), 16)
-                    .ok()
-                    .filter(|o| *o < n * 8)
-                    .ok_or_else(|| {
-                        format!("ASHCORD_TRACE_OUT: {o:?} isn't an offset in the result")
-                    })
-            })
-            .collect::<Result<_, _>>()?,
-    };
+    let (mut flags, mut lists) = (Vec::new(), Vec::new());
+    for o in parts.next().into_iter().flat_map(|l| l.split('+')) {
+        let (list, digits) = match o.trim().strip_prefix('*') {
+            Some(d) => (true, d),
+            None => (false, o.trim()),
+        };
+        // A list reads a pointer and a length: 16 bytes of the struct.
+        let width = if list { 16 } else { 1 };
+        let off = usize::from_str_radix(digits.trim_start_matches("0x"), 16)
+            .ok()
+            .filter(|off| off + width <= n * 8)
+            .ok_or_else(|| format!("ASHCORD_TRACE_OUT: {o:?} isn't an offset in the result"))?;
+        if list {
+            lists.push(off);
+        } else {
+            flags.push(off);
+        }
+    }
     Ok(OutSpec {
         rva,
         qwords: n,
         flags,
+        lists,
+        arg,
     })
 }
 
@@ -343,6 +363,8 @@ mod win {
         rva: u32,
         qwords: usize,
         flags: Vec<usize>,
+        lists: Vec<usize>,
+        arg: bool,
         hits: AtomicU32,
         original: OutFn,
         base: usize,
@@ -365,7 +387,13 @@ mod win {
     /// numbers, RVAs, `ptr` for other pointers; or, with `flags`, just those
     /// bytes, each shown only when below 16. Never data.
     pub fn install_out(image: &Image<'_>, spec: super::OutSpec) -> Result<(), String> {
-        let super::OutSpec { rva, qwords, flags } = spec;
+        let super::OutSpec {
+            rva,
+            qwords,
+            flags,
+            lists,
+            arg,
+        } = spec;
         let hook = unsafe { Hook::install(image.va(rva) as *const u8, out_detour as *const u8) }
             .map_err(|e| e.to_string())?;
         let original = unsafe { std::mem::transmute::<*const u8, OutFn>(hook.trampoline()) };
@@ -373,6 +401,8 @@ mod win {
             rva,
             qwords,
             flags,
+            lists,
+            arg,
             hits: AtomicU32::new(0),
             original,
             base: image.va(0),
@@ -385,6 +415,10 @@ mod win {
 
     unsafe extern "system" fn out_detour(a: usize, b: usize, c: usize, d: usize) -> usize {
         let o = OUT.get().expect("set before the hook runs");
+        if o.arg {
+            let _ = std::panic::catch_unwind(|| log_out(o, a));
+            return unsafe { (o.original)(a, b, c, d) };
+        }
         let ret = unsafe { (o.original)(a, b, c, d) };
         let _ = std::panic::catch_unwind(|| log_out(o, ret));
         ret
@@ -398,18 +432,19 @@ mod win {
         if !mem::is_readable(ret, o.qwords * 8) {
             return;
         }
-        let shape = if o.flags.is_empty() {
+        let shape = if o.flags.is_empty() && o.lists.is_empty() {
             shapes(o, ret)
         } else {
-            o.flags
+            let flags = o.flags.iter().map(|off| {
+                let b = unsafe { (ret as *const u8).add(*off).read() };
+                let v = if b < 16 { b.to_string() } else { "?".into() };
+                format!("+{off:#x}={v}")
+            });
+            let lists = o
+                .lists
                 .iter()
-                .map(|off| {
-                    let b = unsafe { (ret as *const u8).add(*off).read() };
-                    let v = if b < 16 { b.to_string() } else { "?".into() };
-                    format!("+{off:#x}={v}")
-                })
-                .collect::<Vec<_>>()
-                .join(" ")
+                .map(|off| format!("*{off:#x}=[{}]", list(ret, *off)));
+            flags.chain(lists).collect::<Vec<_>>().join(" ")
         };
         let mut last = LAST_OUT.lock().unwrap_or_else(|e| e.into_inner());
         if last.0 >= OUT_LOGGED || last.1 == shape {
@@ -418,6 +453,33 @@ mod win {
         last.0 += 1;
         log::info!("trace: {:#x} result {n}: {shape}", o.rva);
         last.1 = shape;
+    }
+
+    /// The byte list whose pointer is at `+off` and length at `+off+8`, as
+    /// two hex digits a byte (enum tags such as button kinds), at most
+    /// [`LIST_MAX`](super::LIST_MAX) of them. Bytes of 64 and up show as
+    /// `??`, so text never gets logged.
+    fn list(base: usize, off: usize) -> String {
+        let (ptr, len) = unsafe {
+            let at = (base + off) as *const usize;
+            (at.read(), at.add(1).read())
+        };
+        let shown = len.min(super::LIST_MAX);
+        if shown == 0 || !mem::is_readable(ptr, shown) {
+            return format!("len {len}");
+        }
+        let bytes: Vec<String> = (0..shown)
+            .map(|i| unsafe { (ptr as *const u8).add(i).read() })
+            .map(|b| {
+                if b < 64 {
+                    format!("{b:02x}")
+                } else {
+                    "??".into()
+                }
+            })
+            .collect();
+        let more = if len > shown { " …" } else { "" };
+        format!("{}{more}", bytes.join(" "))
     }
 
     /// Each qword's shape: packed small bytes, a number, an RVA or `ptr`.
@@ -508,8 +570,21 @@ mod tests {
                 rva: 0x1344dd30,
                 qwords: 12,
                 flags: vec![],
+                lists: vec![],
+                arg: false,
             })
         );
+        assert_eq!(
+            parse_out("arg:0x7dd6d1f:18:0x31+*0x20"),
+            Ok(OutSpec {
+                rva: 0x7dd6d1f,
+                qwords: 18,
+                flags: vec![0x31],
+                lists: vec![0x20],
+                arg: true,
+            })
+        );
+        assert!(parse_out("0x10:2:*0x8").is_err());
         assert_eq!(
             parse_out("0x801874c:18:0x34+35").map(|s| s.flags),
             Ok(vec![0x34, 0x35])
