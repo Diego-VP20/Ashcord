@@ -74,6 +74,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | PlainFolderIcon | Closed server folders show the folder icon: the server list always takes its "fully open" icon branch. |
 | NoPendingCount | No counts on Friends and Message Requests in the DM list (each a setting): their entry builders keep a count of 0. |
 | NoProfileThemes | Profiles show Discord's own colours: the profile decoder never matches the `theme_colors` field, so it's ignored like an unknown one. |
+| NoTypingAnimation | The "is typing" dots stand still: where the chat, avatar status and call chat button ask for the animation's progress, they get none and draw the dots at rest. |
 | LoadingQuotes | Your own lines (or a few of Ashcord's) on the "Connecting" screen instead of Discord's tips, optionally mixed with them. |
 | USRBG | "Open USRBG Banner" in a user's menu, opened in your browser. Ashcord downloads the whole list (about 6 MB) on first use and hourly after, so USRBG never learns whose banner you open. Banners in profiles need UI. |
 | GlobalBadges | "View Badges" in a user's menu lists the badges 17 other client mods give them, from Equicord's GlobalBadges list (which includes Vencord's). The whole list (about 2 MB) is downloaded, so the service never learns whose badges you look at. Icons next to names need UI. |
@@ -115,7 +116,7 @@ GreetStickerPicker, HideMedia, ImageFilename, ImageLink, ImageZoom,
 IrcColors, JumpToTop, MemberCount, MentionAvatars,
 MessageClickActions,
 MoreQuickReactions, MutedServersActivityBadge, NoMaskedUrlPaste,
-NoOnboardingDelay, NoServerEmojis, NoTypingAnimation,
+NoOnboardingDelay, NoServerEmojis,
 NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture, PinDMs,
 PreviewMessage, QuickMention, QuickReply, RadialStatus, ReplyTimestamp,
 RevealAllSpoilers, RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks,

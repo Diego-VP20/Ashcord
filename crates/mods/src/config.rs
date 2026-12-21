@@ -140,6 +140,10 @@ message_requests = true
 # Profiles show Discord's own colours, not their owner's theme.
 enabled = false
 
+[no_typing_animation]
+# The "is typing" dots stand still.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

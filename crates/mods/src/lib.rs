@@ -65,6 +65,7 @@ pub mod no_f1;
 pub mod no_mosaic;
 pub mod no_pending_count;
 pub mod no_profile_themes;
+pub mod no_typing_animation;
 pub mod notrack;
 pub mod one_ping_per_dm;
 pub mod online_notify;

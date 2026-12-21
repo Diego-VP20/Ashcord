@@ -438,7 +438,7 @@ Some plugins need one answer changed, not a screen drawn.
   0x50 bytes, so the "top three" is picked where that state is filled. The
   bar's type is `message_view::hover_bar::quick::HoverQuickReactions`
   (`TypeId` at `0x17144dd8`, used in four functions).
-- **Typing dots (NoTypingAnimation, parked).** The chat's dots are
+- **Typing dots (NoTypingAnimation).** The chat's dots are
   "typing-dots" in TypingUsers (`fn 0x632b96a`); mana's painter is
   `fn 0xb39f920`, which the avatar status code calls (`fn 0xb2527f0`, twice;
   the second passes a fixed 1.0 in `xmm3`, so that isn't the phase). The
@@ -447,10 +447,25 @@ Some plugins need one answer changed, not a screen drawn.
   `typing-dots-leaf-{n}` and hands it to `fn 0xb181a10`, so the motion comes
   from gpui's animation state for those ids, not from a constant here.
   The painter boxes each dot as an element (`fn 0xb181a10`, vtable
-  `0x1758EBF8`, paint `fn 0xb41b160`); the paint picks colours from hover
-  state (`0xb41b317`, `0x17584C70`), not from time, so the motion is applied
-  outside it. Next: hook `fn 0xb39f920` live and see which of its float
-  arguments change between frames.
+  `0x1758EBF8`, paint `fn 0xb41b160`).
+
+  Built since: every user of the dots asks the shared animation getter
+  `fn 0xb1ba820(id, &spec, cx, window)` (24 callers) for progress, and gets
+  `eax = 1` with progress in `xmm0`, or `eax = 0` for none. The typing spec
+  is 1.2 s a loop, or 2.4 s under reduced motion, so reduced motion only
+  slows the dots. It has copies at:
+  - `0x17551A00`: the chat component, `fn 0xaac2430`, key "pulse";
+  - `0x1759BE88`: the avatar status dots, paint `fn 0xb41b160`.
+
+  The call's "Show Chat" button asks a variant, `fn 0x9754800`, with the id
+  "call-chat-typing".
+
+  Each dot computes `t = frac(p + 1 - 0.125 i)` and turns it, through
+  keyframes, into opacity `0.32 + 0.68 v` and scale `0.8 + 0.2 v`. With no
+  progress the dot is drawn at the pair (1.0, 1.0) stored at `0x143422D0`.
+  Under a check I haven't identified (`fn 0xb3d87e0`) it uses the resting
+  pair (0.32, 0.8) at `0x17584C70` instead. Those constants in the paint
+  are these pairs, not hover colours as I first thought.
 - **Avatar crop (UnlockedAvatarZoom, parked).** The crop view is
   `fn 0x91442de` ("image-crop-picture", "image-crop-hint"); its buttons are in
   `fn 0x90ee010` and the position fields in `fn 0x9143d5b`. No zoom clamp
