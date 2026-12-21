@@ -88,6 +88,7 @@ pub fn track() {
         gateway::on(
             &[
                 "READY",
+                "READY_SUPPLEMENTAL",
                 "RELATIONSHIP_ADD",
                 "RELATIONSHIP_UPDATE",
                 "RELATIONSHIP_REMOVE",
@@ -191,6 +192,20 @@ struct VoiceState {
     guild_id: Option<String>,
 }
 
+/// READY_SUPPLEMENTAL: each server's voice states (Phoenix's READY leaves them out).
+#[derive(Deserialize)]
+struct Supplemental {
+    #[serde(default)]
+    guilds: Vec<SupplementalGuild>,
+}
+
+#[derive(Deserialize)]
+struct SupplementalGuild {
+    id: String,
+    #[serde(default)]
+    voice_states: Vec<VoiceState>,
+}
+
 #[derive(Deserialize)]
 struct Recipient {
     channel_id: String,
@@ -234,6 +249,15 @@ fn observe(d: &Dispatch<'_>) -> Verdict {
                 apply_ready(people, ready);
             } else {
                 log::warn!("people: READY didn't read");
+            }
+        }
+        "READY_SUPPLEMENTAL" => {
+            if let Ok(s) = serde_json::from_str::<Supplemental>(d.d) {
+                for g in s.guilds {
+                    for v in g.voice_states {
+                        set_voice(people, v, Some(&g.id));
+                    }
+                }
             }
         }
         "RELATIONSHIP_ADD" | "RELATIONSHIP_UPDATE" => {
@@ -447,5 +471,20 @@ mod tests {
         let left = serde_json::from_str(r#"{"user_id":"2","channel_id":null}"#).unwrap();
         set_voice(&mut p, left, None);
         assert!(!p.voice.contains_key("2"));
+    }
+
+    #[test]
+    fn reads_server_voice_from_the_supplement() {
+        // Goes through the shared state, so the IDs are ones no other test uses.
+        let d =
+            r#"{"guilds":[{"id":"907","voice_states":[{"user_id":"905","channel_id":"971"}]}]}"#;
+        observe(&Dispatch {
+            t: "READY_SUPPLEMENTAL",
+            d,
+        });
+        assert_eq!(
+            get().as_ref().unwrap().voice["905"],
+            (Some("907".into()), "971".into())
+        );
     }
 }
