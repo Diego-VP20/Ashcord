@@ -90,6 +90,10 @@ their own patches in their modules.
   `fn 0xc70d110`; "2026-12-syntax-highlighting-2"). Turning them on means
   forcing an experiment, which I haven't decided on.
 
+- **RevealAllSpoilers, Ctrl+click.** Built as a menu item. For Vencord's
+  Ctrl+click, find the insert into the revealed set at `[cell_props+28h]+0x30`
+  that a click on a cover makes, and hook it. Text spoilers aren't mapped.
+
 ## From PhoeCord's list
 
 - **FixCodeblockGap, below.** Built for the space above. In compact mode

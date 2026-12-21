@@ -284,6 +284,10 @@ toast = true
 # No extra space above code blocks in messages.
 enabled = false
 
+[reveal_all_spoilers]
+# "Reveal All Spoilers" in the message menu. Needs [message_menu] on.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

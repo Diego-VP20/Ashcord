@@ -141,6 +141,7 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 👁️ **ShowHiddenThings** | Timeout icons for everyone, not only moderators. | 🧪 |
 | 📥 **DirectFileDownload** | Saves go straight to Downloads, without the Save dialog. Hold Shift to choose. | 🧪 |
 | 🧱 **FixCodeblockGap** | No extra space above code blocks in messages. | 🧪 |
+| 🫣 **RevealAllSpoilers** | "Reveal All Spoilers" in the message menu uncovers a message's spoilered media. | 🧪 |
 | 💬 **LoadingQuotes** | Your own lines on the "Connecting" screen instead of Discord's tips. | 🧪 |
 | 🖼️ **USRBG** | "Open USRBG Banner" in a user's menu, from the community banner list. | 🧪 |
 | 🎖️ **GlobalBadges** | "View Badges" in a user's menu: their badges from Vencord, BetterDiscord, Aliucord and other mods. | 🧪 |

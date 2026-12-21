@@ -7,14 +7,12 @@
 //! File cards, audio and embed text are drawn elsewhere and stay. Hidden
 //! messages are remembered until Discord restarts.
 
-use std::collections::HashSet;
-use std::sync::Mutex;
-
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 use ashcord_ui::menu::{Menu, MenuItem, Target};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::code;
+use crate::message_set::MessageSet;
 use ashcord_ui::settings::{Section, page};
 
 pub const TABLE: &str = "hide_media";
@@ -57,26 +55,10 @@ const PROLOGUE: [u8; 19] = [
 const MESSAGE_ID: usize = 0x1E8;
 const CHANNEL_ID: usize = 0x1F0;
 
-static HIDDEN: Mutex<Option<HashSet<u64>>> = Mutex::new(None);
-
-/// Hides `message_id`'s media, or shows it again. `true` if now hidden.
-pub fn toggle(message_id: u64) -> bool {
-    let mut hidden = HIDDEN.lock().unwrap_or_else(|e| e.into_inner());
-    let set = hidden.get_or_insert_with(HashSet::new);
-    if set.remove(&message_id) {
-        false
-    } else {
-        set.insert(message_id);
-        true
-    }
-}
+static HIDDEN: MessageSet = MessageSet::new();
 
 pub fn is_hidden(message_id: u64) -> bool {
-    HIDDEN
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .is_some_and(|s| s.contains(&message_id))
+    HIDDEN.contains(message_id)
 }
 
 /// The builder's start.
@@ -123,7 +105,7 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
         },
         |target| {
             if let Target::Message { message_id, .. } = *target {
-                let hidden = toggle(message_id);
+                let hidden = HIDDEN.toggle(message_id);
                 log::info!("hide-media: message {message_id} hidden {hidden}");
             }
         },
@@ -229,15 +211,6 @@ pub static SETTINGS: Section = Section {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn toggles() {
-        assert!(!is_hidden(7));
-        assert!(toggle(7));
-        assert!(is_hidden(7));
-        assert!(!toggle(7));
-        assert!(!is_hidden(7));
-    }
 
     /// Runs where Discord 2.0.101989 is installed.
     #[test]

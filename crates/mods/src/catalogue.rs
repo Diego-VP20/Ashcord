@@ -21,13 +21,13 @@ use crate::{
     no_blocked_typing, no_f1, no_masked_url_paste, no_mosaic, no_onboarding_delay,
     no_pending_count, no_profile_themes, no_server_emojis, no_typing_animation, notrack,
     one_ping_per_dm, online_notify, outgoing, overlay, override_forum_defaults, plain_folder_icon,
-    platform_indicators, reaction_notify, relationship_notifier, relaunch, reverse_image_search,
-    review_db, rpc, secret_ringtone, send_more, send_timestamps, send_tweaks, server_info,
-    server_menu, session_alert, settings_entry, show_all_message_buttons, show_hidden_things,
-    silent_typing, spoiler_mode, spotify_keep_playing, spotify_share, sticker_paste,
-    super_reaction_tweaks, theme, timezones, trace, translate, tray_menu, typing_tweaks,
-    unlocked_avatar_zoom, updates, user_menu, user_voice_show, usrbg, view_icons, view_raw,
-    voice_download, voice_notify, volume_booster,
+    platform_indicators, reaction_notify, relationship_notifier, relaunch, reveal_all_spoilers,
+    reverse_image_search, review_db, rpc, secret_ringtone, send_more, send_timestamps, send_tweaks,
+    server_info, server_menu, session_alert, settings_entry, show_all_message_buttons,
+    show_hidden_things, silent_typing, spoiler_mode, spotify_keep_playing, spotify_share,
+    sticker_paste, super_reaction_tweaks, theme, timezones, trace, translate, tray_menu,
+    typing_tweaks, unlocked_avatar_zoom, updates, user_menu, user_voice_show, usrbg, view_icons,
+    view_raw, voice_download, voice_notify, volume_booster,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -210,6 +210,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &show_hidden_things::PATCH,
     &direct_file_download::PATCH,
     &fix_codeblock_gap::PATCH,
+    &reveal_all_spoilers::PATCH,
     &loading_quotes::PATCH,
     &usrbg::PATCH,
     &global_badges::PATCH,
