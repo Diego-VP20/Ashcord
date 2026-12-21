@@ -113,6 +113,22 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | ⏸️ **NoTypingAnimation** | The "is typing" dots stand still. | 🧪 |
 | 😀 **MoreQuickReactions** | More quick reactions in the message hover bar. | 🧪 |
 | 💥 **SuperReactionTweaks** | Choose how many super reactions play at once. | 🧪 |
+| 🎵 **FixSpotifyEmbeds** | Spotify embeds play quieter (a setting). | 🧪 |
+| 🔢 **CharacterCounter** | The message box always shows how many characters are left. | 🧪 |
+| 😶 **NoServerEmojis** | Emoji autocomplete suggests only standard emojis. | 🧪 |
+| 🔗 **NoMaskedUrlPaste** | Pasting a link over selected text doesn't make a masked link. | 🧪 |
+| 📁 **BetterFolders** | Opening a server folder closes the others. | 🧪 |
+| 🔴 **BetterRoleDot** | Role dots and coloured names at the same time. | 🧪 |
+| ⚙️ **BetterSettings** | Settings opens without zooming in. | 🧪 |
+| 📵 **NoAccidentalCalls** | No call buttons in DM headers. | 🧪 |
+| 🎁 **HideComposerButtons** | Hide the gift, GIF, sticker or apps button from the message box. | 🧪 |
+| 🔔 **MutedServersActivityBadge** | Muted servers still show their activity badge. | 🧪 |
+| 🔍 **UnlockedAvatarZoom** | Zoom further when cropping your avatar or banner. | 🧪 |
+| ⏩ **NoOnboardingDelay** | Server onboarding doesn't wait on its welcome screen. | 🧪 |
+| 🟢 **ColorSighted** | Statuses are plain coloured dots, without shapes. | 🧪 |
+| ⭐ **BetterGifPicker** | The GIF picker opens on your favourites. | 🧪 |
+| 🖼️ **GifPaste** | Clicking a GIF puts its link in the message box. | 🧪 |
+| 🏷️ **StickerPaste** | Picking a sticker adds it to your message instead of sending it. | 🧪 |
 | 💬 **LoadingQuotes** | Your own lines on the "Connecting" screen instead of Discord's tips. | 🧪 |
 | 🖼️ **USRBG** | "Open USRBG Banner" in a user's menu, from the community banner list. | 🧪 |
 | 🎖️ **GlobalBadges** | "View Badges" in a user's menu: their badges from Vencord, BetterDiscord, Aliucord and other mods. | 🧪 |

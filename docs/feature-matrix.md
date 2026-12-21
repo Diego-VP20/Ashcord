@@ -77,6 +77,22 @@ network traffic, so how a plugin can be built depends on where its data is:
 | NoTypingAnimation | The "is typing" dots stand still: where the chat, avatar status and call chat button ask for the animation's progress, they get none and draw the dots at rest. |
 | MoreQuickReactions | The hover bar offers your N most used emojis (a setting) instead of three: the 3 in Discord's `take(3)` and in its "top up with defaults" test become N. |
 | SuperReactionTweaks | How many super reaction animations play at once on a message (a setting, or no limit). Discord's "at most five" test changes. Not yet: super reacting by default. |
+| FixSpotifyEmbeds | Spotify embeds play at a share of their volume (a setting). Ashcord adds a script to the one Discord gives its web views; it scales media volume on `open.spotify.com` only. |
+| CharacterCounter | The message and edit boxes show the characters left as soon as you type: Discord's own counter, whose threshold changes from a tenth of the limit to the limit. |
+| NoServerEmojis | The `:` and `+:` autocomplete suggest only standard emojis: the loop over server emojis exits at once. The picker is unchanged. |
+| NoMaskedUrlPaste | Pasting a link over selected text replaces it, instead of making `[text](link)`: paste skips Discord's paste transform. |
+| BetterFolders | Opening a server folder closes the others. Not yet: folders in a second column, closing folders on Home. |
+| BetterRoleDot | With "role colours next to names" chosen in Accessibility, names are coloured too. |
+| BetterSettings | Settings and other full-window layers open without zooming, as with Reduced Motion but for layers only. Not yet: a menu on the settings cog. |
+| NoAccidentalCalls | DMs and group DMs have no call buttons in their header. From PhoeCord's list; not a Vencord plugin. |
+| HideComposerButtons | Hide the gift, GIF, sticker or apps button from the message box: their registration is skipped. From PhoeCord's list. |
+| MutedServersActivityBadge | Muted servers still show their activity badge (a stream, an event): the badge builder's "muted, leave it empty" test is dropped. Unread dots stay muted. |
+| UnlockedAvatarZoom | The "Image scale" slider in the avatar and banner crop goes past 2x (a setting, up to 20x): the slider's range is one immediate. |
+| NoOnboardingDelay | Onboarding's welcome screen moves on without Discord's three-second wait (a setting, 0 to 3 s). |
+| ColorSighted | Statuses are plain coloured dots: idle, do not disturb, offline and streaming take online's shape in both the animated and the static indicator. The mobile phone stays. |
+| BetterGifPicker | The GIF picker opens on Favorites: its first page byte starts at 4 instead of 0. |
+| GifPaste | Clicking a GIF puts its link in the message box; Shift-click sends. Discord does this on Shift-click, so the test is turned round. |
+| StickerPaste | Picking a sticker adds it to the message instead of sending it; Discord only did that when the box had text. |
 | LoadingQuotes | Your own lines (or a few of Ashcord's) on the "Connecting" screen instead of Discord's tips, optionally mixed with them. |
 | USRBG | "Open USRBG Banner" in a user's menu, opened in your browser. Ashcord downloads the whole list (about 6 MB) on first use and hourly after, so USRBG never learns whose banner you open. Banners in profiles need UI. |
 | GlobalBadges | "View Badges" in a user's menu lists the badges 17 other client mods give them, from Equicord's GlobalBadges list (which includes Vencord's). The whole list (about 2 MB) is downloaded, so the service never learns whose badges you look at. Icons next to names need UI. |
@@ -107,25 +123,17 @@ sends and stay off by default.
 
 ## Planned: needs a UI hook
 
-AccountPanelServerProfile, AddAttachments,
-BetterFolders, BetterGifAltText, BetterGifPicker,
-BetterRoleContext, BetterRoleDot, BetterSearch, BetterSettings,
+AccountPanelServerProfile, AddAttachments, BetterRoleContext, BetterSearch,
 BetterUploadButton, BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW,
-CharacterCounter, ColorSighted, ComposerSelect, DirectFileDownload,
-ExpressionManager, FavoriteEmojiFirst,
-FixSpotifyEmbeds, ForceOwnerCrown, FullSearchContext, GifPaste,
-GreetStickerPicker, HideMedia, ImageFilename, ImageLink, ImageZoom,
-IrcColors, JumpToTop, MemberCount, MentionAvatars,
-MessageClickActions,
-MutedServersActivityBadge, NoMaskedUrlPaste,
-NoOnboardingDelay, NoServerEmojis,
-NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture, PinDMs,
-PreviewMessage, QuickMention, QuickReply, RadialStatus, ReplyTimestamp,
-RevealAllSpoilers, RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks,
-ShowMeYourName, ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
-StickerPaste, StreamerModeOnStream, TypingIndicator,
-TypingTweaks, UnlockedAvatarZoom, UserMessagesPronouns,
-VoiceChatDoubleClick, VoiceMessages, WebScreenShare,
+DirectFileDownload, ExpressionManager, FavoriteEmojiFirst, ForceOwnerCrown,
+FullSearchContext, GreetStickerPicker, HideMedia, ImageFilename, ImageLink,
+ImageZoom, IrcColors, JumpToTop, MemberCount, MentionAvatars,
+MessageClickActions, NoUnblockToJump, oneko, PermissionsViewer,
+PictureInPicture, PreviewMessage, QuickMention, QuickReply, RadialStatus,
+ReplyTimestamp, RevealAllSpoilers, RoleColorEverywhere,
+ServerListIndicators, ShikiCodeblocks, ShowMeYourName, ShowTimeoutDuration,
+SortFriendRequests, SpotifyControls, StreamerModeOnStream, TypingIndicator,
+TypingTweaks, UserMessagesPronouns, VoiceChatDoubleClick, VoiceMessages,
 WhoReacted.
 
 Each needs Discord's drawing code for that screen found by signature and
@@ -142,6 +150,15 @@ tried in a running client, so they come a few at a time, most-wanted first.
 | FakeDeafen, SilentDelete | Mislead other people. |
 | FollowUser, VoiceChatUtilities, rmcord, AutoDNDWhilePlaying | Automate the account. |
 | FriendInvites, GameActivityToggle, MessageLinkEmbeds, NewGuildSettings, PauseInvitesForever, ReadAllNotificationsButton, UnsuppressEmbeds, ValidReply, ValidUser | Send requests to Discord's API with your account. Ashcord only reacts to what Discord already does. |
+
+## Already in Phoenix
+
+Phoenix does these itself, so there is nothing to build:
+
+- PinDMs: right-click a DM, then Pin. Pins sync with your account and pinned DMs sort first.
+- WebScreenShare: Go Live already offers resolution, frame rate, a quality preset and system audio. The higher tiers need Nitro.
+- BetterGifAltText: Phoenix labels GIFs for screen readers from the file name, skipping ids and provider names.
+- NoAnimations (PhoeCord): Accessibility, Reduced Motion.
 
 ## Not applicable
 

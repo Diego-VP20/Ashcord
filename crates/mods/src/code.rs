@@ -81,15 +81,22 @@ pub fn call_target(image: &Image<'_>, at: u32) -> Option<u32> {
     (at + 5).checked_add_signed(rel)
 }
 
-/// Where a `jcc rel32` or `jmp rel32` at `at` goes.
+/// Where a `jcc` or `jmp` at `at` goes, short (rel8) or near (rel32).
 pub fn jump_target(image: &Image<'_>, at: u32) -> Option<u32> {
-    let b = image.read(at, 6)?;
-    let (disp, len) = match b {
-        [0x0F, 0x80..=0x8F, ..] => (&b[2..6], 6),
-        [0xE9, ..] => (&b[1..5], 5),
-        _ => return None,
+    let b = image.read(at, 2)?;
+    let (rel, len) = match b {
+        [0x70..=0x7F | 0xEB, rel] => (i32::from(*rel as i8), 2),
+        _ => {
+            let b = image.read(at, 6)?;
+            let disp = match b {
+                [0x0F, 0x80..=0x8F, ..] => &b[2..6],
+                [0xE9, ..] => &b[1..5],
+                _ => return None,
+            };
+            let len = if b[0] == 0xE9 { 5 } else { 6 };
+            (i32::from_le_bytes(disp.try_into().ok()?), len)
+        }
     };
-    let rel = i32::from_le_bytes(disp.try_into().ok()?);
     (at + len).checked_add_signed(rel)
 }
 
@@ -127,6 +134,7 @@ mod tests {
             assert_eq!(jump_target(image, at), Some(at + 6 + 0x10));
             assert_eq!(never_jump(image, at + 6).unwrap().to, [0x66, 0x90]);
             assert_eq!(always_jump(image, at + 6).unwrap().to, [0xEB, 0x05]);
+            assert_eq!(jump_target(image, at + 6), Some(at + 8 + 5));
             assert_eq!(call_target(image, at + 8), Some(at + 13));
             assert!(never_jump(image, at + 8).is_err());
             assert!(replace(image, at + 13, &[0xC3], &[0x90]).is_ok());

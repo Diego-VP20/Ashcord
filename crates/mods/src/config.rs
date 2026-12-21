@@ -154,6 +154,77 @@ count = 5
 enabled = false
 limit = 20
 
+[fix_spotify_embeds]
+# Spotify embeds play at this share of their volume, in percent.
+enabled = false
+volume = 10
+
+[character_counter]
+# The message box always shows how many characters are left.
+enabled = false
+
+[no_server_emojis]
+# Emoji autocomplete suggests only standard emojis.
+enabled = false
+
+[no_masked_url_paste]
+# Pasting a link over selected text doesn't make a masked link.
+enabled = false
+
+[better_folders]
+# Opening a server folder closes the others.
+enabled = false
+
+[better_role_dot]
+# Role dots and coloured names at the same time.
+enabled = false
+
+[better_settings]
+# Settings opens without zooming in.
+enabled = false
+
+[no_accidental_calls]
+# No call buttons in DM headers.
+enabled = false
+
+[hide_composer_buttons]
+# Hide message box buttons you don't use.
+enabled = false
+gift = true
+gif = false
+sticker = false
+apps = false
+
+[muted_servers_activity_badge]
+# Muted servers still show their activity badge.
+enabled = false
+
+[unlocked_avatar_zoom]
+# How far the avatar and banner crop can zoom (Discord: 2x).
+enabled = false
+max = 10
+
+[no_onboarding_delay]
+# How long onboarding's welcome screen waits (Discord: 3 seconds).
+enabled = false
+seconds = 0
+
+[color_sighted]
+# Statuses as plain coloured dots, without shapes.
+enabled = false
+
+[better_gif_picker]
+# The GIF picker opens on your favourites.
+enabled = false
+
+[gif_paste]
+# Clicking a GIF puts its link in the message box; Shift-click sends.
+enabled = false
+
+[sticker_paste]
+# Picking a sticker adds it to your message instead of sending it.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false
