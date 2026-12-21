@@ -75,8 +75,7 @@ their own patches in their modules.
   `fn 0xb6d8f80`'s settings (local, `desktop.streamer_mode`); the function
   that changes them safely isn't found. Your own `self_stream` comes in
   `VOICE_STATE_UPDATE`.
-- **ImageZoom, more zoom.** The viewer stops at 2.5x or the image's size;
-  repointing two operands in `fn 0xf3eef9b` at another constant raises it.
+
 - **MemberCount.** `GUILD_MEMBER_LIST_UPDATE` carries `member_count` and
   `online_count`; the native spot is the optional "member-list-heading" in
   `fn 0xddef36e`.

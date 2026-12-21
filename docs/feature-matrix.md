@@ -91,7 +91,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | OverrideForumDefaults | Forums open with the layout and sort you choose; the forum view's two default getters return it. Your picks in a forum still win. |
 | TypingTweaks | With four or more typing, the line names two and counts the rest ("A, B and 3 others are typing"), through Discord's three-name template. |
 | IrcColors | Names in chat get a colour made from the user's ID; role colours stay unless overridden (a setting). Lightness is a setting. |
-| ImageZoom | In the image viewer the plain wheel zooms and Ctrl+wheel scrolls: the handler's Ctrl test is turned round. Not yet: a higher most zoom, a lens. |
+| ImageZoom | In the image viewer the plain wheel zooms and Ctrl+wheel scrolls: the handler's Ctrl test is turned round. A most zoom of 4x to 16x: the viewer's two reads of its 2.5 point at another read-only float. Not yet: the click zoom level, a lens. |
 | BetterUploadButton | Clicking "+" opens the file picker, Shift-click the menu; a second click within 0.7 s is ignored, so a double click opens one picker. Not yet: right-click for the menu. |
 | JumpToTop | Discord's own "Jump To Top" (from the thread menu), built with Discord's constructor and added to the message menu. Not yet: a button in the channel header. |
 | HideMedia | "Hide or Show Media" in the message menu: the media list builder hands back nothing for hidden messages, so their images, videos and embed pictures go. File cards and embed text stay. Not yet: remembering across restarts, a hover button. |

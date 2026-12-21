@@ -132,7 +132,7 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 🗂️ **OverrideForumDefaults** | Forums open with the layout and sort you choose. | 🧪 |
 | ⌨️ **TypingTweaks** | "A, B and 3 others are typing" instead of "Several people". | 🧪 |
 | 🌈 **IrcColors** | Names get a colour made from the user's ID. | 🧪 |
-| 🔎 **ImageZoom** | The scroll wheel zooms images without Ctrl. | 🧪 |
+| 🔎 **ImageZoom** | Zoom images with the scroll wheel, and further than 2.5x. | 🧪 |
 | 📎 **BetterUploadButton** | Clicking "+" opens the file picker; Shift-click opens the menu. | 🧪 |
 | ⏫ **JumpToTop** | "Jump To Top" in the message menu scrolls the channel to its first message. | 🧪 |
 | 🙈 **HideMedia** | "Hide or Show Media" in the message menu hides a message's images and videos. | 🧪 |

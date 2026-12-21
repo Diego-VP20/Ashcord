@@ -242,8 +242,12 @@ lightness = 70
 over_roles = false
 
 [image_zoom]
-# The scroll wheel zooms images; Ctrl+wheel scrolls a zoomed image.
+# Image viewer tweaks.
 enabled = false
+# The scroll wheel zooms without Ctrl.
+wheel = true
+# Most zoom: "native" (2.5x), or "4", "5", "8", "10", "16".
+max = "native"
 
 [better_upload_button]
 # Clicking "+" opens the file picker; Shift-click opens the menu.
