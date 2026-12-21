@@ -293,6 +293,18 @@ engine = "google"
 # "Copy Emoji Markdown" in a message's menu copies its custom emojis.
 enabled = false
 
+[friends_since]
+# "Friends Since" in a friend's menu says when you became friends.
+enabled = false
+
+[mutual_group_dms]
+# "Mutual Group DMs" in a user's menu lists the group DMs you share.
+enabled = false
+
+[user_voice_show]
+# "Find in Voice" in a user's menu says which voice channel they're in.
+enabled = false
+
 [review_db]
 # "View Reviews" in a user's menu shows their ReviewDB reviews.
 enabled = false

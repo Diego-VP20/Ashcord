@@ -42,6 +42,16 @@ pub struct People {
     pub group_dms: HashSet<String>,
     /// Session IDs the accounts had when they connected, and since.
     pub sessions: HashSet<String>,
+    /// When the account became friends with someone, by user ID, as the
+    /// API's ISO 8601 time.
+    pub friends_since: HashMap<String, String>,
+    /// The other people in each group DM, by channel ID.
+    pub group_members: HashMap<String, HashSet<String>>,
+    /// Server channel names by channel ID, as far as the Gateway named them.
+    pub channels: HashMap<String, String>,
+    /// Where each user the Gateway reported in voice is: their server
+    /// (`None` for a DM or group call) and channel.
+    pub voice: HashMap<String, (Option<String>, String)>,
 }
 
 static PEOPLE: Mutex<Option<People>> = Mutex::new(None);
@@ -85,6 +95,10 @@ pub fn track() {
                 "GUILD_UPDATE",
                 "CHANNEL_CREATE",
                 "CHANNEL_UPDATE",
+                "CHANNEL_DELETE",
+                "CHANNEL_RECIPIENT_ADD",
+                "CHANNEL_RECIPIENT_REMOVE",
+                "VOICE_STATE_UPDATE",
                 "MESSAGE_CREATE",
             ],
             observe,
@@ -127,6 +141,8 @@ struct Relationship {
     user: Option<User>,
     #[serde(default)]
     user_ignored: bool,
+    #[serde(default)]
+    since: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -136,6 +152,10 @@ struct Channel {
     kind: u8,
     #[serde(default)]
     name: Option<String>,
+    #[serde(default)]
+    recipient_ids: Vec<String>,
+    #[serde(default)]
+    recipients: Vec<User>,
 }
 
 #[derive(Deserialize)]
@@ -156,6 +176,30 @@ struct Guild {
     name: Option<String>,
     #[serde(default)]
     properties: Option<GuildProperties>,
+    #[serde(default)]
+    channels: Vec<Channel>,
+    #[serde(default)]
+    voice_states: Vec<VoiceState>,
+}
+
+#[derive(Deserialize)]
+struct VoiceState {
+    user_id: String,
+    #[serde(default)]
+    channel_id: Option<String>,
+    #[serde(default)]
+    guild_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Recipient {
+    channel_id: String,
+    user: User,
+}
+
+#[derive(Deserialize)]
+struct Id {
+    id: String,
 }
 
 #[derive(Deserialize)]
@@ -214,6 +258,30 @@ fn observe(d: &Dispatch<'_>) -> Verdict {
                 add_channel(people, c);
             }
         }
+        "CHANNEL_DELETE" => {
+            if let Ok(c) = serde_json::from_str::<Id>(d.d) {
+                people.group_dms.remove(&c.id);
+                people.groups.remove(&c.id);
+                people.group_members.remove(&c.id);
+                people.channels.remove(&c.id);
+            }
+        }
+        "CHANNEL_RECIPIENT_ADD" | "CHANNEL_RECIPIENT_REMOVE" => {
+            if let Ok(r) = serde_json::from_str::<Recipient>(d.d) {
+                add_user(people, &r.user);
+                let members = people.group_members.entry(r.channel_id).or_default();
+                if d.t == "CHANNEL_RECIPIENT_ADD" {
+                    members.insert(r.user.id);
+                } else {
+                    members.remove(&r.user.id);
+                }
+            }
+        }
+        "VOICE_STATE_UPDATE" => {
+            if let Ok(v) = serde_json::from_str::<VoiceState>(d.d) {
+                set_voice(people, v, None);
+            }
+        }
         "MESSAGE_CREATE" => {
             if let Ok(m) = serde_json::from_str::<Author>(d.d) {
                 add_user(people, &m.author);
@@ -265,6 +333,12 @@ fn add_relationship(people: &mut People, r: Relationship) {
     } else if let Some(nick) = r.nickname.filter(|n| !n.is_empty()) {
         people.names.entry(id.clone()).or_insert(nick);
     }
+    // An update may leave `since` out; only unfriending forgets it.
+    if r.kind != relation::FRIEND {
+        people.friends_since.remove(&id);
+    } else if let Some(since) = r.since {
+        people.friends_since.insert(id.clone(), since);
+    }
     if r.user_ignored {
         people.ignored.insert(id.clone());
     } else {
@@ -274,15 +348,53 @@ fn add_relationship(people: &mut People, r: Relationship) {
 }
 
 fn add_guild(people: &mut People, g: Guild) {
+    for c in g.channels {
+        add_channel(people, c);
+    }
+    for v in g.voice_states {
+        set_voice(people, v, Some(&g.id));
+    }
     if let Some(name) = g.name.or(g.properties.and_then(|p| p.name)) {
         people.guilds.insert(g.id, name);
     }
 }
 
+/// Records where a user is in voice; `guild` fills in a missing `guild_id`.
+fn set_voice(people: &mut People, v: VoiceState, guild: Option<&str>) {
+    match v.channel_id {
+        Some(channel) => {
+            let guild = v.guild_id.or_else(|| guild.map(str::to_owned));
+            people.voice.insert(v.user_id, (guild, channel));
+        }
+        None => {
+            people.voice.remove(&v.user_id);
+        }
+    }
+}
+
+/// A DM's channel type: it has no name of its own.
+const DM: u8 = 1;
+
 fn add_channel(people: &mut People, c: Channel) {
     if c.kind != GROUP_DM {
+        if let Some(name) = c.name.filter(|n| c.kind != DM && !n.is_empty()) {
+            people.channels.insert(c.id, name);
+        }
         return;
     }
+    for u in &c.recipients {
+        add_user(people, u);
+    }
+    let members = c
+        .recipient_ids
+        .iter()
+        .cloned()
+        .chain(c.recipients.iter().map(|u| u.id.clone()));
+    people
+        .group_members
+        .entry(c.id.clone())
+        .or_default()
+        .extend(members);
     people.group_dms.insert(c.id.clone());
     if let Some(name) = c.name.filter(|n| !n.is_empty()) {
         people.groups.insert(c.id, name);
@@ -315,5 +427,25 @@ mod tests {
         assert!(p.group_dms.contains("9") && !p.group_dms.contains("8"));
         assert!(p.sessions.contains("abc"));
         assert_eq!(p.guilds["7"], "Hangout");
+    }
+
+    #[test]
+    fn follows_friends_groups_and_voice() {
+        let ready = r#"{"user":{"id":"1"},
+            "relationships":[{"id":"2","type":1,"since":"2021-05-01T12:00:00+00:00"},
+                             {"id":"3","type":2,"since":"2022-01-01T00:00:00+00:00"}],
+            "private_channels":[{"id":"9","type":3,"recipient_ids":["2","4"]}],
+            "guilds":[{"id":"7","channels":[{"id":"70","type":2,"name":"Lounge"}],
+                       "voice_states":[{"user_id":"2","channel_id":"70"}]}]}"#;
+        let mut p = People::default();
+        apply_ready(&mut p, serde_json::from_str(ready).unwrap());
+        assert_eq!(p.friends_since["2"], "2021-05-01T12:00:00+00:00");
+        assert!(!p.friends_since.contains_key("3"));
+        assert!(p.group_members["9"].contains("4"));
+        assert_eq!(p.channels["70"], "Lounge");
+        assert_eq!(p.voice["2"], (Some("7".into()), "70".into()));
+        let left = serde_json::from_str(r#"{"user_id":"2","channel_id":null}"#).unwrap();
+        set_voice(&mut p, left, None);
+        assert!(!p.voice.contains_key("2"));
     }
 }

@@ -9,13 +9,14 @@ use crate::config::Settings;
 use crate::state::State;
 use crate::{
     anti_rickroll, badge, block_keywords, call_timer, channel_menu, copy_emoji_markdown,
-    copy_file_contents, copy_user_urls, gateway, ghost_ping, idle, ignore_calls, ilovespam,
-    keyword_notify, links, message_latency, message_logger, message_menu, message_tags, music_rpc,
-    no_blocked_messages, no_blocked_typing, no_f1, notrack, one_ping_per_dm, online_notify,
-    outgoing, overlay, reaction_notify, relationship_notifier, relaunch, reverse_image_search,
-    review_db, rpc, secret_ringtone, send_more, send_timestamps, send_tweaks, session_alert,
-    settings_entry, silent_typing, spoiler_mode, spotify_share, theme, translate, tray_menu,
-    updates, user_menu, view_icons, view_raw, voice_download, voice_notify,
+    copy_file_contents, copy_user_urls, friends_since, gateway, ghost_ping, idle, ignore_calls,
+    ilovespam, keyword_notify, links, message_latency, message_logger, message_menu, message_tags,
+    music_rpc, mutual_group_dms, no_blocked_messages, no_blocked_typing, no_f1, notrack,
+    one_ping_per_dm, online_notify, outgoing, overlay, reaction_notify, relationship_notifier,
+    relaunch, reverse_image_search, review_db, rpc, secret_ringtone, send_more, send_timestamps,
+    send_tweaks, session_alert, settings_entry, silent_typing, spoiler_mode, spotify_share, theme,
+    translate, tray_menu, updates, user_menu, user_voice_show, view_icons, view_raw,
+    voice_download, voice_notify,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -149,6 +150,9 @@ pub static PATCHES: &[&ModPatch] = &[
     &view_raw::PATCH,
     &reverse_image_search::PATCH,
     &review_db::PATCH,
+    &friends_since::PATCH,
+    &mutual_group_dms::PATCH,
+    &user_voice_show::PATCH,
     &translate::PATCH,
     &copy_file_contents::PATCH,
     &copy_emoji_markdown::PATCH,

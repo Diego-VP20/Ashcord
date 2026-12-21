@@ -34,6 +34,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | CustomIdle | |
 | CustomRPC | |
 | FixEmbeds | X, TikTok, Reddit, Bluesky and your own sites. |
+| FriendsSince | From a friend's menu. |
 | iLoveSpam | Live messages and friend requests; history needs REST. |
 | IgnoreCalls | |
 | KeywordNotify | |
@@ -45,6 +46,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | NoSystemBadge | |
 | NoTrack | |
 | MusicRichPresence | Last.fm, through Discord's Rich Presence pipe. Needs your own application ID and Last.fm API key. |
+| MutualGroupDMs | From a user's menu, as a list; not in the profile yet (UI). |
 | OnePingPerDM | |
 | OpenInApp | Spotify, Steam, Epic, Tidal, Deezer. |
 | RelationshipNotifier | |
@@ -59,6 +61,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | TextReplace | |
 | Translate | Messages that arrived while Discord was running; result in a notification and on the clipboard. |
 | Unindent | |
+| UserVoiceShow | "Find in Voice" in a user's menu; an icon in member lists needs UI. |
 | VcNarrator | As **VoiceNotify**: notifications, not speech yet. |
 | ViewIcons | Avatars, from a user's menu. Banners need REST. |
 | ViewRaw | Messages that arrived while Discord was running. |
@@ -69,7 +72,7 @@ themes, the update pause, keep-on-restart and the unknown-build safety net.
 
 ## Planned: needs a REST hook
 
-FakeProfileThemes, GifProviderSwitcher, ImplicitRelationships, MutualGroupDMs,
+FakeProfileThemes, GifProviderSwitcher, ImplicitRelationships,
 NoProfileThemes, OverrideForumDefaults, ShowConnections, and the history half
 of iLoveSpam, NoBlockedMessages and MessageLogger.
 
@@ -98,7 +101,7 @@ PlainFolderIcon, PlatformIndicators, PreviewMessage, QuickMention, QuickReply, R
 RevealAllSpoilers, RoleColorEverywhere, ServerInfo, ServerListIndicators, ShikiCodeblocks, ShowAllMessageButtons,
 ShowMeYourName, ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
 StickerPaste, StreamerModeOnStream, SuperReactionTweaks, TypingIndicator,
-TypingTweaks, UnlockedAvatarZoom, UserMessagesPronouns, UserVoiceShow,
+TypingTweaks, UnlockedAvatarZoom, UserMessagesPronouns,
 VoiceChatDoubleClick, VoiceMessages, VolumeBooster, WebScreenShare,
 WhoReacted.
 

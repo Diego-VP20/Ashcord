@@ -93,6 +93,9 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 📄 **CopyFileContents** | "Copy File Contents" in a message's menu, for text files. | 🧪 |
 | 😀 **CopyEmojiMarkdown** | "Copy Emoji Markdown" in a message's menu. | 🧪 |
 | ⭐ **ReviewDB** | "View Reviews" in a user's menu shows their ReviewDB reviews (read only). | 🧪 |
+| 🤝 **FriendsSince** | "Friends Since" in a friend's menu. | 🧪 |
+| 👥 **MutualGroupDMs** | "Mutual Group DMs" in a user's menu. | 🧪 |
+| 🔊 **UserVoiceShow** | "Find in Voice" in a user's menu says which voice channel they're in. | 🧪 |
 | 🎙️ **VoiceDownload** | "Download Voice Message" in a voice message's menu. | 🧪 |
 | 🔕 **NoSystemBadge** | Hides the unread badge on the taskbar button and tray icon. | 🧪 |
 | ⌨️ **NoF1** | F1 no longer opens Discord's help centre. | 🧪 |
