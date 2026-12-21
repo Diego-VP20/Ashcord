@@ -6,7 +6,8 @@ and Ashcord items in Discord's context menus, instead of (or as well as) the
 
 Status: **the sidebar entry works** in 2.0.101989 (the `settings-entry` mod,
 `crates/mods/src/settings_entry.rs`): an "Ashcord" row above Log Out that
-opens the Ashcord Settings window. The message menu has a working "Ashcord" item too (`message-menu`). Addresses are RVAs in Phoenix **2.0.101989** and move with
+opens the Ashcord Settings window. The message, user and channel menus take items from mods (`message-menu`,
+`user-menu`, `channel-menu`), and all three work live. Addresses are RVAs in Phoenix **2.0.101989** and move with
 every build; the strings next to them are how to find them again.
 
 ## Verdict so far
@@ -19,7 +20,7 @@ can't add an entry that isn't one of Discord's own pages.
 |--------|----------------|-------------|
 | Settings sidebar | A static table of 6 sections, each a list of one-byte panel values; one render function turns them into 168-byte rows | **Feasible.** One redirected call adds a row with Ashcord's own click handler |
 | Settings page content | gpui views written in Rust, per panel | **Hard.** Drawing a native page means calling Discord's gpui internals |
-| Context menus | Each menu builds its items with its own helpers, then hands a list of groups to one call | **Feasible.** Redirect that call, add a group (built for the message menu) |
+| Context menus | Each menu builds a list of items (or groups), then hands it to one call | **Built** for the message, user and channel menus: redirect that call, add the mod items |
 | The `op`/`action` catalogue | Phoenix's local, token-protected test-control interface | **Not pursued.** See below |
 
 The realistic first milestone is a hybrid: a **real "Ashcord" entry in
@@ -194,15 +195,64 @@ The list of groups is a `Vec<Vec<item>>`; the menu draws a separator between
 groups. When all groups are in, `0x60f3885` hands the list to
 `fn 0x8c1a3e3`, which makes the menu.
 
-**Built (the `message-menu` mod):** that call is redirected. Ashcord's
-function builds one item the same way (label "Ashcord", id `ashcord-menu`, no
-icon), swaps its vtable for Ashcord's own (same size and alignment, so Discord
-frees the closure), adds it as a last group of its own, then calls
-`fn 0x8c1a3e3`. A click opens Ashcord's command palette. Everything is found
+**Built (the `message-menu` mod):** that call is redirected. Ashcord's function
+builds the items mods registered (`ashcord_ui::menu`) the same way, with no
+icon, swaps each one's vtable for Ashcord's own (same size and alignment, so
+Discord frees the closure), adds them as a last group of their own, then calls
+`fn 0x8c1a3e3`. Everything is found
 from the "Search with Google" allocation (`mov ecx,220h; mov edx,8; call;
 ... lea rax,["Search with Google"]`), which is unique.
 
-Other menus are likely built the same way; each needs its own anchor.
+**What the click gets.** The menu function's second argument is its props
+(saved at `rbp+0x10F0`). At `+0x90` is the channel ID and at `+0x98` the
+message ID, copied as plain words; `+0x80` is the boxed message. I settled which
+is which in a running client with `ASHCORD_PROBE=menu`, which logs every word
+that looks like a Discord ID with the time it encodes. The props are only in
+the menu function's frame, so the redirect goes through a thunk that records
+`rbp` first.
+
+### Context menus: the user menu
+
+Every user menu is built by `fn 0x1264bc0(out, user_id, guild tag, guild id,
+&args, window, cx)`. It takes one of two paths:
+
+- **DM:** `fn 0x125d5f9`, the `DMUserContextMenu` builder, returns a finished
+  `Vec<item>`.
+- **Everything else** (guild member, group DM, voice, thread): `fn 0x917cd76`
+  (it loads "guild channel user menu") returns a list of action specs, and
+  `fn 0x1264771` (it loads "dm_context_menu") expands them into items.
+
+Either way, the flat `Vec<item>` (no groups) goes to `fn 0x12609d9(out,
+&list)`, which makes the menu, from one of two calls: `0x1264cfd` (DM) and
+`0x1264dac` (the rest). Both are redirected. The user ID is the builder's
+second argument; its only write to `r14` is `mov r14,rdx`, so a thunk passes
+`r14` along. Items are grown by `fn 0x8a33990`, the same grow every flat item
+list uses. The `user-menu` mod (works live, in DMs and servers) adds a separator (an item whose tag at `+0` is
+4) and the mod items at the end.
+
+The items are the same 0x220-byte elements as the message menu's, built by
+copies of the same constructor, so Ashcord builds them with the message menu's
+functions.
+
+### Context menus: the channel menu
+
+The channel list's menu, for every channel type (categories, threads, text,
+voice), is built by `fn 0x3c82a2d(out, channel_id, ...)` in
+`discord-desktop-channel-list`. Its items go into a flat `Vec<item>` at
+`rbp+0x17D8` (grown by `fn 0x8a33990`), which is copied with `movups` into the
+argument of the one call that makes the menu: `0x3c84c74`, to `fn 0x8d4d049`
+(a jump to the shared finisher `fn 0x8c19d42`). The channel ID is in `rdi`
+throughout (`mov rdi,rdx` is its only write). The anchor is "Collapse All
+Categories", loaded once in the whole binary.
+
+The `channel-menu` mod redirects that call the same way as the user menu's,
+and works live.
+
+### Clicks
+
+A click calls the item's `dyn Fn` with the closure's data pointer first. Ashcord
+stores the item's registry key and the menu's target in the closure (0x58
+bytes, marked with `AshM`), so one handler serves every item of every menu.
 
 ### The `op`/`action` catalogue
 
