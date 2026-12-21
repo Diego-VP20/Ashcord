@@ -399,6 +399,14 @@ Some plugins need one answer changed, not a screen drawn.
   props once while hovering one message, and they didn't change while Shift
   was held. Either Phoenix's bar has no Shift variant, or Shift is read
   where the bar is drawn rather than in its props.
+  Then, logging the button bytes one by one (`:0x32+0x33+0x34+...`) over
+  several messages with and without Shift: three combinations, by message
+  (reactions, reply and forward on others' messages; reactions, edit and
+  forward on my own; reactions only on some), and Delete (`+0x34`) was 0
+  and More (`+0x35`) 1 throughout. Shift changes nothing in the props, so
+  there's no Shift-only set to force on. Making Delete always show would
+  mean setting `+0x34` by hand, and testing it means deleting a message,
+  so it stays parked.
 - **Image mosaic (NoMosaic, parked).** Two or more attachments go through
   `fn 0x7f1e5ac`, which calls `fn 0xe06e527(out, items, count, width)`: a
   switch on the count (0 to 4, then rows of three) that builds a `Vec` of
