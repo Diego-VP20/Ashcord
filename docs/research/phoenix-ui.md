@@ -556,8 +556,9 @@ Some plugins need one answer changed, not a screen drawn.
   `[theme+0xAEC]` through `fn 0xa17ca8c`. Live traces of these, of six other
   message-view callers of `fn 0xa0600fb`, and of both colour functions
   themselves logged no hits while chat and the friends list were on screen,
-  so either names are drawn elsewhere or the probe's stub didn't fire. Next:
-  check the probe on a known-hot function first.
+  but neither did the connecting screen's tip function, which LoadingQuotes
+  hooks: Discord draws no frames while a full-screen game covers it, so
+  these traces need the window in front.
 
 ## Design for the sidebar entry
 
