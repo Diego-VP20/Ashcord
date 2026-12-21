@@ -132,6 +132,42 @@ enabled = false
 # changes one instruction in Discord.
 enabled = false
 
+[message_logger]
+# Keep deleted messages, marked as deleted, and what edited messages said
+# before. Only messages that arrived while Discord was open; nothing leaves
+# this PC.
+enabled = false
+log_edits = true
+ignore_self = true
+ignore_bots = false
+
+[no_blocked_messages]
+# Hide new messages from people you blocked entirely, not even "Blocked
+# message".
+enabled = false
+# Also people you ignored.
+ignored = false
+
+[relationship_notifier]
+# A notification when a friend, a friend request, a server or a group DM goes
+# away.
+enabled = false
+friends = true
+requests = true
+servers = true
+groups = true
+
+[session_alert]
+# A notification when your account signs in somewhere new.
+enabled = false
+
+[keyword_notify]
+# A notification when a message says one of your words (comma separated,
+# whole words, any case).
+enabled = false
+words = ""
+ignore_bots = true
+
 [rich_presence]
 # Show your own Rich Presence ("Playing ...") on your profile.
 # Create an application at https://discord.com/developers/applications; its
@@ -188,6 +224,10 @@ pub struct Settings {
     pub user_menu: Toggle,
     pub channel_menu: Toggle,
     pub rich_presence: RichPresenceSettings,
+    /// The whole file, for mods that read their keys with [`Settings::flag`]
+    /// and friends instead of a struct of their own.
+    #[serde(skip)]
+    pub raw: Raw,
 }
 
 impl Default for Settings {
@@ -214,8 +254,28 @@ impl Default for Settings {
             user_menu: Toggle::default(),
             channel_menu: Toggle::default(),
             rich_presence: RichPresenceSettings::default(),
+            raw: Raw(defaults().clone()),
         }
     }
+}
+
+/// A parsed settings file. Equal when the tables are.
+#[derive(Clone, Default, PartialEq)]
+pub struct Raw(pub toml::Table);
+
+impl std::fmt::Debug for Raw {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Raw({} tables)", self.0.len())
+    }
+}
+
+// The settings hold no floats, so equality is total.
+impl Eq for Raw {}
+
+/// [`DEFAULT_SETTINGS`], parsed once.
+fn defaults() -> &'static toml::Table {
+    static DEFAULTS: std::sync::OnceLock<toml::Table> = std::sync::OnceLock::new();
+    DEFAULTS.get_or_init(|| toml::from_str(DEFAULT_SETTINGS).expect("default settings parse"))
 }
 
 /// A mod with nothing to configure but its switch. Off by default.
@@ -475,7 +535,36 @@ impl Default for RichPresenceSettings {
 
 impl Settings {
     pub fn parse(text: &str) -> Result<Settings, String> {
-        toml::from_str(text).map_err(|e| e.to_string())
+        let mut s: Settings = toml::from_str(text).map_err(|e| e.to_string())?;
+        s.raw = Raw(toml::from_str(text).map_err(|e| e.to_string())?);
+        Ok(s)
+    }
+
+    /// `key` in `[table]`, from the file or else from the defaults.
+    pub fn value(&self, table: &str, key: &str) -> Option<&toml::Value> {
+        fn find<'a>(t: &'a toml::Table, table: &str, key: &str) -> Option<&'a toml::Value> {
+            t.get(table)?.as_table()?.get(key)
+        }
+        find(&self.raw.0, table, key).or_else(|| find(defaults(), table, key))
+    }
+
+    pub fn flag(&self, table: &str, key: &str) -> bool {
+        self.value(table, key)
+            .and_then(toml::Value::as_bool)
+            .unwrap_or(false)
+    }
+
+    pub fn int(&self, table: &str, key: &str) -> i64 {
+        self.value(table, key)
+            .and_then(toml::Value::as_integer)
+            .unwrap_or(0)
+    }
+
+    pub fn text(&self, table: &str, key: &str) -> String {
+        self.value(table, key)
+            .and_then(toml::Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
     }
 
     pub fn is_disabled(&self, id: &str) -> bool {

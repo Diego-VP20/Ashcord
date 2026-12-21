@@ -30,10 +30,21 @@ pub mod page {
     pub const GENERAL: &str = "Ashcord";
     pub const APPEARANCE: &str = "Appearance";
     pub const PRIVACY: &str = "Privacy";
+    pub const MESSAGES: &str = "Messages";
+    pub const NOTIFICATIONS: &str = "Notifications";
     pub const LINKS: &str = "Links";
     pub const PRESENCE: &str = "Presence";
     pub const EXTRAS: &str = "Extras";
-    pub const ORDER: &[&str] = &[GENERAL, APPEARANCE, PRIVACY, LINKS, PRESENCE, EXTRAS];
+    pub const ORDER: &[&str] = &[
+        GENERAL,
+        APPEARANCE,
+        MESSAGES,
+        NOTIFICATIONS,
+        PRIVACY,
+        LINKS,
+        PRESENCE,
+        EXTRAS,
+    ];
 }
 
 /// One card in the settings window: a TOML table and the fields in it.

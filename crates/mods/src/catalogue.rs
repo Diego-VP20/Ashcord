@@ -8,8 +8,9 @@ use ashcord_ui::settings::Section;
 use crate::config::Settings;
 use crate::state::State;
 use crate::{
-    badge, channel_menu, gateway, idle, links, message_menu, no_f1, notrack, overlay, relaunch,
-    rpc, settings_entry, silent_typing, theme, tray_menu, updates, user_menu,
+    badge, channel_menu, gateway, idle, keyword_notify, links, message_logger, message_menu,
+    no_blocked_messages, no_f1, notrack, overlay, relationship_notifier, relaunch, rpc,
+    session_alert, settings_entry, silent_typing, theme, tray_menu, updates, user_menu,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -105,14 +106,29 @@ pub static PATCHES: &[&ModPatch] = &[
     &badge::PATCH,
     &no_f1::PATCH,
     &rpc::PATCH,
+    // On the Gateway. Before it, so their handlers are in when it's hooked.
+    &message_logger::PATCH,
+    &no_blocked_messages::PATCH,
+    &relationship_notifier::PATCH,
+    &session_alert::PATCH,
+    &keyword_notify::PATCH,
     // Last: mods above register their handlers first.
     &gateway::PATCH,
 ];
 
 /// Whether any mod that's on needs [`gateway`](crate::gateway).
-pub fn wants_gateway(_settings: &Settings) -> bool {
-    false
+pub fn wants_gateway(settings: &Settings) -> bool {
+    GATEWAY_MODS.iter().any(|t| settings.flag(t, "enabled"))
 }
+
+/// The settings tables of the mods built on the Gateway.
+const GATEWAY_MODS: &[&str] = &[
+    message_logger::TABLE,
+    no_blocked_messages::TABLE,
+    relationship_notifier::TABLE,
+    session_alert::TABLE,
+    keyword_notify::TABLE,
+];
 
 pub fn find(id: &str) -> Option<&'static ModPatch> {
     PATCHES.iter().copied().find(|p| p.info.id == id)

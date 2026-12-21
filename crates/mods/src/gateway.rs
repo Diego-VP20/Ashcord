@@ -177,6 +177,26 @@ fn apply(ctx: &mut crate::catalogue::ApplyCtx<'_>) -> Result<crate::catalogue::A
     Ok(Applied::Done(format!("frame parser hooked at {rva:#x}")))
 }
 
+/// Applies a mod built on the Gateway: off unless `[table] enabled`, never in
+/// helper processes. `register` adds its handlers, after [`people`](crate::people)
+/// starts following, so the people a handler reads about are up to date.
+pub fn plugin(
+    ctx: &crate::catalogue::ApplyCtx<'_>,
+    table: &str,
+    register: fn(&crate::config::Settings),
+) -> Result<crate::catalogue::Applied, String> {
+    use crate::catalogue::Applied;
+    if !ctx.settings.flag(table, "enabled") {
+        return Ok(Applied::Skipped("off".into()));
+    }
+    if ctx.helper_process {
+        return Ok(Applied::Skipped("helper process".into()));
+    }
+    crate::people::track();
+    register(ctx.settings);
+    Ok(Applied::Done("on".into()))
+}
+
 /// Checks the parser before it's hooked.
 pub fn verify(image: &Image<'_>) -> Result<String, String> {
     let rva = FRAME_PARSER
