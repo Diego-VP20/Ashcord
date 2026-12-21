@@ -326,6 +326,11 @@ mod win {
     /// Hooks the function at `rva` so each call's result (the first `qwords`
     /// qwords at the pointer it returns) is logged by shape: small numbers,
     /// RVAs, `ptr` for other pointers. Never data.
+    /// The last result shape [`log_out`] logged, and how many it has logged.
+    static LAST_OUT: std::sync::Mutex<(u32, String)> = std::sync::Mutex::new((0, String::new()));
+    /// Distinct results logged before going quiet.
+    const OUT_LOGGED: u32 = 200;
+
     pub fn install_out(image: &Image<'_>, rva: u32, qwords: usize) -> Result<(), String> {
         let hook = unsafe { Hook::install(image.va(rva) as *const u8, out_detour as *const u8) }
             .map_err(|e| e.to_string())?;
@@ -350,11 +355,11 @@ mod win {
         ret
     }
 
+    /// Logs a result when its shape differs from the last one logged, up to
+    /// [`OUT_LOGGED`] times: a function called every frame (a hover bar, say)
+    /// shows each change, such as a key being held, and not every frame.
     fn log_out(o: &Out, ret: usize) {
         let n = o.hits.fetch_add(1, Ordering::Relaxed) + 1;
-        if n > 40 && !n.is_multiple_of(200) {
-            return;
-        }
         if !mem::is_readable(ret, o.qwords * 8) {
             return;
         }
@@ -370,7 +375,14 @@ mod win {
                 }
             })
             .collect();
-        log::info!("trace: {:#x} result {n}: {}", o.rva, shape.join(" "));
+        let shape = shape.join(" ");
+        let mut last = LAST_OUT.lock().unwrap_or_else(|e| e.into_inner());
+        if last.0 >= OUT_LOGGED || last.1 == shape {
+            return;
+        }
+        last.0 += 1;
+        log::info!("trace: {:#x} result {n}: {shape}", o.rva);
+        last.1 = shape;
     }
 
     /// The vtable at `[rcx+off]`, where `rcx` is the first argument (saved
