@@ -549,6 +549,15 @@ Some plugins need one answer changed, not a screen drawn.
   Owner") is built by `fn 0xe015589` for each member badge of kind 2, from
   `fn 0x93ff6cb`. I haven't found a rule that hides it in big servers, and
   can't check one without such a server.
+- **Name colours (IrcColors, RoleColorEverywhere, parked).** The text row's
+  header (`fn 0x7dd4ebe`, "author", `text_row.rs`) colours the author with
+  `fn 0x7e6272b(el, row, theme)`: an optional colour at row `+0x618` (tag) and
+  `+0x61C` (four floats) goes to `fn 0xa0600fb`, else theme colour
+  `[theme+0xAEC]` through `fn 0xa17ca8c`. Live traces of these, of six other
+  message-view callers of `fn 0xa0600fb`, and of both colour functions
+  themselves logged no hits while chat and the friends list were on screen,
+  so either names are drawn elsewhere or the probe's stub didn't fire. Next:
+  check the probe on a known-hot function first.
 
 ## Design for the sidebar entry
 
