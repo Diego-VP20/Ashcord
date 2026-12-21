@@ -540,3 +540,15 @@ Anchors to re-find it all on a new build:
   them off on unchecked builds.
 - **Detection.** Discord's crash reporter compares code. Code hooks are more
   visible than data patches.
+- **Enter to send (CtrlEnterSend, built).** `fn 0x64d0e9c` sets up the chat
+  keymap. It builds one context per message box (`ChatComposer >
+  RichTextEditor`, `ChatEditMessage >`, `ChatForwardMessage >`,
+  `ProfileMessage >`, `ChatThreadStarter >`, ...) and loops over the keys at
+  `0x1496d380` (`enter`, `ctrl-enter`, `cmd-enter`, `ctrl-cmd-enter`),
+  binding each to the six send actions; plain `enter` branches (`je` at
+  `0x64d131f`) to bindings under `ChatComposer && !…`, so autocomplete keeps
+  Enter. The rich text editor's own keymap (`fn 0xb3e7fc0`) binds `enter`,
+  `shift-enter` and `alt-enter` to `rich_text::Newline`. CtrlEnterSend
+  points the plain-Enter branch at the loop's "next key" step. The
+  `conjure_chat::SendMessage` binding (`fn 0x371ce55`, `ConjureComposer`)
+  is a different composer.

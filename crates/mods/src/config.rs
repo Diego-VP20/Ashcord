@@ -109,6 +109,10 @@ enabled = false
 # The message hover bar always shows the buttons Shift reveals.
 enabled = false
 
+[ctrl_enter_send]
+# Enter starts a new line; Ctrl+Enter sends.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

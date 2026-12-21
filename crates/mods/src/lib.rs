@@ -30,6 +30,7 @@ pub mod context_menu;
 pub mod copy_emoji_markdown;
 pub mod copy_file_contents;
 pub mod copy_user_urls;
+pub mod ctrl_enter_send;
 pub mod data;
 pub mod dearrow;
 pub mod disable_call_idle;

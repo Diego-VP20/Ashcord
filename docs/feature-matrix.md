@@ -67,6 +67,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | DontRoundMyTimestamps | Relative timestamps (`<t:…:R>`) round down: the six `f64::round` calls in the formatter go to `floor`. |
 | AlwaysExpandRoles | Profile popouts lay out every role and get no "View N more" button: two reads of the popout's `expanded` byte become constants. The full profile already shows them all. |
 | ShowAllMessageButtons | A message's hover bar always shows the Shift row (Copy ID, Copy Link, Mark Unread, Bookmark, Pin, Reply and, where allowed, Delete): the props builder builds its compact row as expanded too. Each button keeps its permission check. |
+| CtrlEnterSend | Enter starts a new line and Ctrl+Enter sends, in every message box. Phoenix already sends on Ctrl+Enter; the patch skips binding plain Enter to send, so the rich text editor's own Enter (a new line) takes it. Autocomplete keeps its Enter. |
 | LoadingQuotes | Your own lines (or a few of Ashcord's) on the "Connecting" screen instead of Discord's tips, optionally mixed with them. |
 | USRBG | "Open USRBG Banner" in a user's menu, opened in your browser. Ashcord downloads the whole list (about 6 MB) on first use and hourly after, so USRBG never learns whose banner you open. Banners in profiles need UI. |
 | GlobalBadges | "View Badges" in a user's menu lists the badges 17 other client mods give them, from Equicord's GlobalBadges list (which includes Vencord's). The whole list (about 2 MB) is downloaded, so the service never learns whose badges you look at. Icons next to names need UI. |
@@ -101,7 +102,7 @@ AccountPanelServerProfile, AddAttachments, AlwaysAnimate,
 BetterFolders, BetterGifAltText, BetterGifPicker,
 BetterRoleContext, BetterRoleDot, BetterSearch, BetterSettings,
 BetterUploadButton, BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW,
-CharacterCounter, ColorSighted, ComposerSelect, CtrlEnterSend, DirectFileDownload,
+CharacterCounter, ColorSighted, ComposerSelect, DirectFileDownload,
 ExpressionManager, FavoriteEmojiFirst,
 FixImagesQuality, FixSpotifyEmbeds, ForceOwnerCrown, FullSearchContext, GifPaste,
 GreetStickerPicker, HideMedia, ImageFilename, ImageLink, ImageZoom,
