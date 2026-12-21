@@ -168,15 +168,16 @@ fn decoder_at<'a>(image: &Image<'a>, rva: u32) -> Option<Decoder<'a>> {
 fn annotate(image: &Image<'_>, ins: &Instruction) -> String {
     let mut notes = Vec::new();
     for i in 0..ins.op_count() {
-        let target = match ins.op_kind(i) {
-            OpKind::Memory if ins.is_ip_rel_memory_operand() => ins.ip_rel_memory_address(),
-            OpKind::NearBranch64 => ins.near_branch64(),
+        let (target, is_data) = match ins.op_kind(i) {
+            OpKind::Memory if ins.is_ip_rel_memory_operand() => (ins.ip_rel_memory_address(), true),
+            OpKind::NearBranch64 => (ins.near_branch64(), false),
             _ => continue,
         };
         let Ok(target) = u32::try_from(target) else {
             continue;
         };
-        if let Some(text) = preview(image, target, 60) {
+        // Branch targets are code: their bytes would only read as junk text.
+        if is_data && let Some(text) = preview(image, target, 60) {
             notes.push(format!("{text:?}"));
         } else if let Some((begin, _)) = image.function_containing(target)
             && begin == target
