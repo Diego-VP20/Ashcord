@@ -94,6 +94,8 @@ network traffic, so how a plugin can be built depends on where its data is:
 | ImageZoom | In the image viewer the plain wheel zooms and Ctrl+wheel scrolls: the handler's Ctrl test is turned round. Not yet: a higher most zoom, a lens. |
 | BetterUploadButton | Clicking "+" opens the file picker, Shift-click the menu; a second click within 0.7 s is ignored, so a double click opens one picker. Not yet: right-click for the menu. |
 | JumpToTop | Discord's own "Jump To Top" (from the thread menu), built with Discord's constructor and added to the message menu. Not yet: a button in the channel header. |
+| HideMedia | "Hide or Show Media" in the message menu: the media list builder hands back nothing for hidden messages, so their images, videos and embed pictures go. File cards and embed text stay. Not yet: remembering across restarts, a hover button. |
+| SpotifyKeepPlaying | Discord's 30-second auto pause returns at once. Nothing is sent to Spotify. From PhoeCord's SpotifyTweaks (the in-scope part). |
 | NoOnboardingDelay | Onboarding's welcome screen moves on without Discord's three-second wait (a setting, 0 to 3 s). |
 | ColorSighted | Statuses are plain coloured dots: idle, do not disturb, offline and streaming take online's shape in both the animated and the static indicator. The mobile phone stays. |
 | BetterGifPicker | The GIF picker opens on Favorites: its first page byte starts at 4 instead of 0. |
@@ -131,14 +133,13 @@ sends and stay off by default.
 AccountPanelServerProfile, AddAttachments, BetterRoleContext, BetterSearch,
 BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW, DirectFileDownload,
 ExpressionManager, FavoriteEmojiFirst, ForceOwnerCrown, FullSearchContext,
-GreetStickerPicker, HideMedia, ImageFilename, ImageLink, MemberCount,
-MentionAvatars, MessageClickActions, NoUnblockToJump, oneko,
-PermissionsViewer, PictureInPicture, PreviewMessage, QuickMention,
-QuickReply, RadialStatus, ReplyTimestamp, RevealAllSpoilers,
-RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks, ShowMeYourName,
-ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
-StreamerModeOnStream, TypingIndicator, UserMessagesPronouns,
-VoiceChatDoubleClick, VoiceMessages.
+GreetStickerPicker, ImageFilename, ImageLink, MemberCount, MentionAvatars,
+MessageClickActions, NoUnblockToJump, oneko, PermissionsViewer,
+PictureInPicture, PreviewMessage, QuickMention, QuickReply, RadialStatus,
+ReplyTimestamp, RevealAllSpoilers, RoleColorEverywhere,
+ServerListIndicators, ShikiCodeblocks, ShowMeYourName, ShowTimeoutDuration,
+SortFriendRequests, SpotifyControls, StreamerModeOnStream, TypingIndicator,
+UserMessagesPronouns, VoiceChatDoubleClick, VoiceMessages.
 
 Each needs Discord's drawing code for that screen found by signature and
 tried in a running client, so they come a few at a time, most-wanted first.
@@ -149,8 +150,7 @@ Not Vencord plugins, but PhoeCord has them: SendAndForget (stay in the
 channel after forwarding), InstantScreenshare, StreamCodecSelector,
 ShowVoiceInMutedServers, FixCodeblockGap, HideNitroClutter (quests, Nitro
 Home, Shop), BetterActivities, GifNames, the parts of ShowHiddenThings that
-show what Discord already sent, keeping Spotify playing while you talk, and
-ChannelTabs.
+show what Discord already sent, and ChannelTabs.
 
 ## Won't build
 

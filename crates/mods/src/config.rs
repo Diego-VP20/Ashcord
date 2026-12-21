@@ -253,6 +253,14 @@ enabled = false
 # "Jump To Top" in the message menu. Needs [message_menu] on.
 enabled = false
 
+[hide_media]
+# "Hide or Show Media" in the message menu. Needs [message_menu] on.
+enabled = false
+
+[spotify_keep_playing]
+# Talking in voice no longer pauses your Spotify.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false
