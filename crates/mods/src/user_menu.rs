@@ -8,18 +8,20 @@
 //! [`ashcord_ui::menu`] for [`Menu::User`](ashcord_ui::menu::Menu::User), built like the message menu's (see
 //! [`crate::context_menu`]), and lets the menu be made as usual.
 //!
-//! The user's ID is the builder's second argument, which it keeps in `r14`
-//! from start to end; a two-instruction thunk passes it on. See
+//! The user's ID is the builder's second argument. The builder keeps it in a
+//! register or a stack slot for its whole body, which one depends on the build
+//! ([`second_argument_home`]); a two-instruction thunk passes it on. See
 //! `docs/research/phoenix-ui.md`.
 
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 use ashcord_ui::settings::{Section, page};
-use iced_x86::{Instruction, Register};
+use iced_x86::Instruction;
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::message_menu::{self, GOOGLE_ITEM};
 use crate::phoenix::{
-    call_target, decode_function, function_loads_text, holds_second_argument, item_push,
+    Home, call_target, decode_function, function_loads_text, item_push, loads_text,
+    second_argument_home,
 };
 
 pub static PATCH: ModPatch = ModPatch {
@@ -32,14 +34,14 @@ pub static PATCH: ModPatch = ModPatch {
             GOOGLE_ITEM,
             Signature {
                 name: "user-menu",
-                // call general; mov rdx,[r15+..]; mov r8,[r15+..]; mov rax,[rbp+..];
-                // mov [rsp+28h],rax; mov [rsp+20h],rbx; lea rcx,[rbp+..]; mov r9,r15;
+                // call general; mov rdx,[reg+..]; mov r8,[reg+..]; mov rax,[rbp+..];
+                // mov [rsp+28h],rax; mov [rsp+20h],rbx; lea rcx,[rbp+..]; mov r9,reg;
                 // call expand; nop; lea rcx; lea rdx; call; nop; lea rdx; mov rcx,rsi;
                 // call make_menu; nop
                 find: Find::Code(
-                    "E8 ?? ?? ?? ?? 49 8B 97 ?? ?? ?? ?? 4D 8B 87 ?? ?? ?? ?? \
+                    "E8 ?? ?? ?? ?? 49 8B ?? ?? ?? ?? ?? 4D 8B ?? ?? ?? ?? ?? \
                      48 8B 85 ?? ?? ?? ?? 48 89 44 24 28 48 89 5C 24 20 \
-                     48 8D 8D ?? ?? ?? ?? 4D 89 F9 E8 ?? ?? ?? ?? 90 \
+                     48 8D 8D ?? ?? ?? ?? 4D 89 ?? E8 ?? ?? ?? ?? 90 \
                      48 8D 8D ?? ?? ?? ?? 48 8D 95 ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 \
                      48 8D 95 ?? ?? ?? ?? 48 89 F1 E8 ?? ?? ?? ?? 90",
                 ),
@@ -62,6 +64,8 @@ pub struct Site {
     pub make_menu: u32,
     /// Grows the list of items.
     pub grow: u32,
+    /// Where the builder keeps the user's ID.
+    pub home: Home,
     /// The parts that build items, from the message menu.
     pub items: message_menu::Site,
 }
@@ -120,12 +124,20 @@ pub fn analyse(image: &Image<'_>, google: u32, hit: u32) -> Result<Site, String>
     } else {
         first
     };
+    // The DM menu's items are built by the call before the DM path's, or, in
+    // builds that inline it, by the builder itself.
     let dm = previous_call(&f, dm_site).ok_or("nothing before the DM path's call")?;
-    if !function_loads_text(image, dm, b"DMUserContextMenu") {
-        return Err(format!("{dm:#x} isn't the DM user menu"));
-    }
-    holds_second_argument(&f, Register::R14)?;
-    let (_, grow) = item_push(&decode_function(image, dm)?)?;
+    let dm_items = if function_loads_text(image, dm, b"DMUserContextMenu") {
+        decode_function(image, dm)?
+    } else if f.iter().any(|i| loads_text(image, i, b"DMUserContextMenu")) {
+        f.clone()
+    } else {
+        return Err(format!(
+            "neither {dm:#x} nor the builder makes the DM user menu"
+        ));
+    };
+    let home = second_argument_home(&f)?;
+    let (_, grow) = item_push(&dm_items)?;
 
     Ok(Site {
         menu_calls: [
@@ -134,6 +146,7 @@ pub fn analyse(image: &Image<'_>, google: u32, hit: u32) -> Result<Site, String>
         ],
         make_menu,
         grow,
+        home,
         items,
     })
 }
@@ -158,8 +171,8 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
     crate::context_menu::add_probe_item(ashcord_ui::menu::Menu::User);
     crate::context_menu::start_run_probe();
     Ok(Applied::Done(format!(
-        "mod items in the user menu (calls at {:#x}, {:#x})",
-        site.menu_calls[0], site.menu_calls[1]
+        "mod items in the user menu (calls at {:#x}, {:#x}; ID in {:?})",
+        site.menu_calls[0], site.menu_calls[1], site.home
     )))
 }
 
@@ -200,6 +213,7 @@ mod win {
         if REDIRECTS.get().is_some() {
             return Ok(());
         }
+        let thunk = thunk_for(site.home).ok_or_else(|| format!("no thunk for {:?}", site.home))?;
         let f = |rva: u32| image.va(rva);
         let i = &site.items;
         let live = Live {
@@ -211,10 +225,8 @@ mod win {
             return Ok(());
         }
         let redirect = |at: u32| -> Result<CallRedirect, String> {
-            let r = unsafe {
-                CallRedirect::install(f(at) as *const u8, thunk as *const () as *const u8)
-            }
-            .map_err(|e| e.to_string())?;
+            let r = unsafe { CallRedirect::install(f(at) as *const u8, thunk) }
+                .map_err(|e| e.to_string())?;
             if r.original() != f(site.make_menu) {
                 let _ = unsafe { r.uninstall() };
                 return Err(format!("the call at {at:#x} went somewhere unexpected"));
@@ -233,13 +245,10 @@ mod win {
         Ok(())
     }
 
-    /// Passes the user ID (`r14`, the menu builder's second argument) as the
-    /// third argument, which the real function doesn't take, then continues
-    /// into [`make_menu`].
-    #[unsafe(naked)]
-    unsafe extern "system" fn thunk() {
-        core::arch::naked_asm!("mov r8, r14", "jmp {detour}", detour = sym make_menu)
-    }
+    // Thunks that pass the user ID (the menu builder's second argument) as the
+    // third argument, which the real function doesn't take, then continue into
+    // `make_menu`.
+    crate::arg_thunks!(make_menu);
 
     unsafe extern "system" fn make_menu(out: *mut u8, list: *mut RawVec, user_id: u64) -> *mut u8 {
         let live = LIVE.get().expect("installed before redirecting");

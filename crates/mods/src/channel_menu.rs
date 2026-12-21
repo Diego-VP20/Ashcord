@@ -8,17 +8,20 @@
 //! [`Menu::Channel`](ashcord_ui::menu::Menu::Channel), built like the message menu's (see
 //! [`crate::context_menu`]), and lets the menu be made as usual.
 //!
-//! The channel's ID is the builder's second argument, which it keeps in `rdi`
-//! from start to end; a two-instruction thunk passes it on. See
+//! The channel's ID is the builder's second argument. The builder keeps it in a
+//! register or a stack slot for its whole body, which one depends on the build
+//! ([`second_argument_home`]); a two-instruction thunk passes it on. See
 //! `docs/research/phoenix-ui.md`.
 
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 use ashcord_ui::settings::{Section, page};
-use iced_x86::{Code, Register};
+use iced_x86::Code;
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
 use crate::message_menu::{self, GOOGLE_ITEM};
-use crate::phoenix::{call_target, decode_function, holds_second_argument, item_push, rbp_disp};
+use crate::phoenix::{
+    Home, call_target, decode_function, item_push, rbp_disp, second_argument_home,
+};
 
 pub static PATCH: ModPatch = ModPatch {
     info: PatchInfo {
@@ -59,6 +62,8 @@ pub struct Site {
     pub make_menu: u32,
     /// Grows the list of items.
     pub grow: u32,
+    /// Where the builder keeps the channel's ID.
+    pub home: Home,
     /// The parts that build items, from the message menu.
     pub items: message_menu::Site,
 }
@@ -108,11 +113,12 @@ pub fn analyse(image: &Image<'_>, google: u32, hit: u32) -> Result<Site, String>
             sites.len()
         ));
     };
-    holds_second_argument(&f, Register::RDI)?;
+    let home = second_argument_home(&f)?;
     Ok(Site {
         menu_call,
         make_menu,
         grow,
+        home,
         items,
     })
 }
@@ -132,8 +138,8 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
     install(ctx.image, &site)?;
     crate::context_menu::add_probe_item(ashcord_ui::menu::Menu::Channel);
     Ok(Applied::Done(format!(
-        "mod items in the channel menu (call at {:#x})",
-        site.menu_call
+        "mod items in the channel menu (call at {:#x}; ID in {:?})",
+        site.menu_call, site.home
     )))
 }
 
@@ -174,6 +180,7 @@ mod win {
         if REDIRECT.get().is_some() {
             return Ok(());
         }
+        let thunk = thunk_for(site.home).ok_or_else(|| format!("no thunk for {:?}", site.home))?;
         let f = |rva: u32| image.va(rva);
         let i = &site.items;
         let live = Live {
@@ -184,13 +191,8 @@ mod win {
         if LIVE.set(live).is_err() {
             return Ok(());
         }
-        let redirect = unsafe {
-            CallRedirect::install(
-                f(site.menu_call) as *const u8,
-                thunk as *const () as *const u8,
-            )
-        }
-        .map_err(|e| e.to_string())?;
+        let redirect = unsafe { CallRedirect::install(f(site.menu_call) as *const u8, thunk) }
+            .map_err(|e| e.to_string())?;
         if redirect.original() != f(site.make_menu) {
             let _ = unsafe { redirect.uninstall() };
             return Err("the redirected call went somewhere unexpected".into());
@@ -199,13 +201,10 @@ mod win {
         Ok(())
     }
 
-    /// Passes the channel ID (`rdi`, the menu builder's second argument) as
-    /// the third argument, which the real function doesn't take, then
-    /// continues into [`make_menu`].
-    #[unsafe(naked)]
-    unsafe extern "system" fn thunk() {
-        core::arch::naked_asm!("mov r8, rdi", "jmp {detour}", detour = sym make_menu)
-    }
+    // Thunks that pass the channel ID (the menu builder's second argument) as
+    // the third argument, which the real function doesn't take, then continue
+    // into `make_menu`.
+    crate::arg_thunks!(make_menu);
 
     unsafe extern "system" fn make_menu(
         out: *mut u8,
