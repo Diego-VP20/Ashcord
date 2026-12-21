@@ -53,19 +53,32 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
         done.push(format!("tracing {n} function(s)"));
     }
     if let Some(out) = out {
-        let (rva, n) = parse_out(&out)?;
-        install_out(ctx.image, rva, n)?;
+        let spec = parse_out(&out)?;
+        let rva = spec.rva;
+        install_out(ctx.image, spec)?;
         done.push(format!("results of {rva:#x}"));
     }
     Ok(Applied::Done(done.join("; ")))
 }
 
-/// `0x1234:12` for `ASHCORD_TRACE_OUT`: the function, and how many qwords of
-/// the result it writes through its first argument to log.
-fn parse_out(s: &str) -> Result<(u32, usize), String> {
-    let (rva, n) = s
-        .split_once(':')
-        .ok_or("ASHCORD_TRACE_OUT: expected rva:qwords")?;
+/// What `ASHCORD_TRACE_OUT` watches: a function, how many qwords of the
+/// result it writes through its first argument to log, and, optionally,
+/// single bytes of that result to log instead (flags).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OutSpec {
+    pub rva: u32,
+    pub qwords: usize,
+    /// Byte offsets to log one by one; empty logs the qwords' shapes.
+    pub flags: Vec<usize>,
+}
+
+/// `0x1234:12`, or `0x1234:18:0x32+0x34` to log the bytes at `+0x32` and
+/// `+0x34` (within the 12 or 18 qwords).
+fn parse_out(s: &str) -> Result<OutSpec, String> {
+    let mut parts = s.splitn(3, ':');
+    let (Some(rva), Some(n)) = (parts.next(), parts.next()) else {
+        return Err("ASHCORD_TRACE_OUT: expected rva:qwords".into());
+    };
     let rva = u32::from_str_radix(rva.trim().trim_start_matches("0x"), 16)
         .map_err(|_| format!("ASHCORD_TRACE_OUT: {rva:?} isn't hex"))?;
     let n: usize = n
@@ -75,7 +88,25 @@ fn parse_out(s: &str) -> Result<(u32, usize), String> {
     if n == 0 || n > 32 {
         return Err("ASHCORD_TRACE_OUT: 1 to 32 qwords".into());
     }
-    Ok((rva, n))
+    let flags = match parts.next() {
+        None => Vec::new(),
+        Some(list) => list
+            .split('+')
+            .map(|o| {
+                usize::from_str_radix(o.trim().trim_start_matches("0x"), 16)
+                    .ok()
+                    .filter(|o| *o < n * 8)
+                    .ok_or_else(|| {
+                        format!("ASHCORD_TRACE_OUT: {o:?} isn't an offset in the result")
+                    })
+            })
+            .collect::<Result<_, _>>()?,
+    };
+    Ok(OutSpec {
+        rva,
+        qwords: n,
+        flags,
+    })
 }
 
 /// One traced function, and the offset of a `dyn` field of its first
@@ -134,12 +165,12 @@ fn install(_: &Image<'_>, _: &[Spec]) -> Result<usize, String> {
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
-fn install_out(image: &Image<'_>, rva: u32, n: usize) -> Result<(), String> {
-    win::install_out(image, rva, n)
+fn install_out(image: &Image<'_>, spec: OutSpec) -> Result<(), String> {
+    win::install_out(image, spec)
 }
 
 #[cfg(not(all(windows, target_arch = "x86_64")))]
-fn install_out(_: &Image<'_>, _: u32, _: usize) -> Result<(), String> {
+fn install_out(_: &Image<'_>, _: OutSpec) -> Result<(), String> {
     Err("needs Windows x64".into())
 }
 
@@ -311,6 +342,7 @@ mod win {
     struct Out {
         rva: u32,
         qwords: usize,
+        flags: Vec<usize>,
         hits: AtomicU32,
         original: OutFn,
         base: usize,
@@ -323,21 +355,24 @@ mod win {
 
     static OUT: OnceLock<Out> = OnceLock::new();
 
-    /// Hooks the function at `rva` so each call's result (the first `qwords`
-    /// qwords at the pointer it returns) is logged by shape: small numbers,
-    /// RVAs, `ptr` for other pointers. Never data.
     /// The last result shape [`log_out`] logged, and how many it has logged.
     static LAST_OUT: std::sync::Mutex<(u32, String)> = std::sync::Mutex::new((0, String::new()));
     /// Distinct results logged before going quiet.
     const OUT_LOGGED: u32 = 200;
 
-    pub fn install_out(image: &Image<'_>, rva: u32, qwords: usize) -> Result<(), String> {
+    /// Hooks the function at `spec.rva` so each call's result (the first
+    /// `qwords` qwords at the pointer it returns) is logged by shape: small
+    /// numbers, RVAs, `ptr` for other pointers; or, with `flags`, just those
+    /// bytes, each shown only when below 16. Never data.
+    pub fn install_out(image: &Image<'_>, spec: super::OutSpec) -> Result<(), String> {
+        let super::OutSpec { rva, qwords, flags } = spec;
         let hook = unsafe { Hook::install(image.va(rva) as *const u8, out_detour as *const u8) }
             .map_err(|e| e.to_string())?;
         let original = unsafe { std::mem::transmute::<*const u8, OutFn>(hook.trampoline()) };
         OUT.set(Out {
             rva,
             qwords,
+            flags,
             hits: AtomicU32::new(0),
             original,
             base: image.va(0),
@@ -363,6 +398,30 @@ mod win {
         if !mem::is_readable(ret, o.qwords * 8) {
             return;
         }
+        let shape = if o.flags.is_empty() {
+            shapes(o, ret)
+        } else {
+            o.flags
+                .iter()
+                .map(|off| {
+                    let b = unsafe { (ret as *const u8).add(*off).read() };
+                    let v = if b < 16 { b.to_string() } else { "?".into() };
+                    format!("+{off:#x}={v}")
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let mut last = LAST_OUT.lock().unwrap_or_else(|e| e.into_inner());
+        if last.0 >= OUT_LOGGED || last.1 == shape {
+            return;
+        }
+        last.0 += 1;
+        log::info!("trace: {:#x} result {n}: {shape}", o.rva);
+        last.1 = shape;
+    }
+
+    /// Each qword's shape: packed small bytes, a number, an RVA or `ptr`.
+    fn shapes(o: &Out, ret: usize) -> String {
         let shape: Vec<String> = (0..o.qwords)
             .map(|i| unsafe { (ret as *const usize).add(i).read() })
             .map(|v| {
@@ -385,14 +444,7 @@ mod win {
                 }
             })
             .collect();
-        let shape = shape.join(" ");
-        let mut last = LAST_OUT.lock().unwrap_or_else(|e| e.into_inner());
-        if last.0 >= OUT_LOGGED || last.1 == shape {
-            return;
-        }
-        last.0 += 1;
-        log::info!("trace: {:#x} result {n}: {shape}", o.rva);
-        last.1 = shape;
+        shape.join(" ")
     }
 
     /// The vtable at `[rcx+off]`, where `rcx` is the first argument (saved
@@ -450,7 +502,19 @@ mod tests {
 
     #[test]
     fn reads_the_result_spec() {
-        assert_eq!(parse_out("0x1344dd30:12"), Ok((0x1344dd30, 12)));
+        assert_eq!(
+            parse_out("0x1344dd30:12"),
+            Ok(OutSpec {
+                rva: 0x1344dd30,
+                qwords: 12,
+                flags: vec![],
+            })
+        );
+        assert_eq!(
+            parse_out("0x801874c:18:0x34+35").map(|s| s.flags),
+            Ok(vec![0x34, 0x35])
+        );
+        assert!(parse_out("0x10:2:0x10").is_err());
         assert!(parse_out("0x10").is_err());
         assert!(parse_out("0x10:0").is_err());
         assert!(parse_out("0x10:99").is_err());
