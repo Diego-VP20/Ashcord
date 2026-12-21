@@ -422,6 +422,18 @@ Some plugins need one answer changed, not a screen drawn.
   32-byte rows `{cap, ptr, len, height: f32, flag: u8}` of cells from
   `fn 0xe06125b(out, index, size)`, allocated with Discord's allocator
   (`fn 0x69901c0`). NoMosaic means building one row per image there.
+  Past four images it isn't a simple chunk size: it lays out the 1 or 2
+  leftover images first (`n mod 3`, one-cell rows use the image's own aspect
+  from `[items]`), then loops over rows of three with the width divided by
+  3.0. So NoMosaic needs a replacement for `fn 0xe06e527` that calls it
+  with a count of 1 per image and fixes each cell's index, in an outer `Vec`
+  from Discord's allocator.
+- **Quick reactions (MoreQuickReactions, parked).** The hover bar's quick
+  reactions reach the props filler (`fn 0x7ee2499`, from `fn 0x7f86b50`) as
+  a stored slice at `+0x60` of a per-channel state struct, three items of
+  0x50 bytes, so the "top three" is picked where that state is filled. The
+  bar's type is `message_view::hover_bar::quick::HoverQuickReactions`
+  (`TypeId` at `0x17144dd8`, used in four functions).
 - **Typing dots (NoTypingAnimation, parked).** The chat's dots are
   "typing-dots" in TypingUsers (`fn 0x632b96a`); mana's painter is
   `fn 0xb39f920`, which the avatar status code calls with a phase in `xmm3`.
