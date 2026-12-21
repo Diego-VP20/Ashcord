@@ -125,6 +125,21 @@ pub fn refs(image: &Image<'_>, rva: u32) {
     }
 }
 
+/// Code that loads any address in a range: for tables that code indexes
+/// from their start, or from a field inside them.
+pub fn refs_in(image: &Image<'_>, rva: u32, len: u32) {
+    let targets: Vec<u32> = (rva..rva.saturating_add(len)).collect();
+    let code = image.rip_refs(&targets);
+    println!(
+        "{rva:#x}..{:#x}: {} code ref(s)",
+        rva.saturating_add(len),
+        code.len()
+    );
+    for (at, target) in code.iter().take(MAX_REFS) {
+        println!("    {target:#x} from {}", describe(image, *at));
+    }
+}
+
 /// Code that matches an IDA-style byte pattern, for testing a signature.
 pub fn pattern(image: &Image<'_>, text: &str) {
     let p = match ashcord_patch::Pattern::parse(text) {

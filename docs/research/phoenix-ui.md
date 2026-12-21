@@ -39,6 +39,7 @@ ashcord-check Discord.exe --refs 0xa00fe22         # lea/mov refs, calls, pointe
 ashcord-check Discord.exe --disasm 0x175ec0 45     # annotated disassembly
 ashcord-check Discord.exe --function 0x13d706      # a whole function
 ashcord-check Discord.exe --qwords 0x14123728 48   # a table, with pointers resolved
+ashcord-check Discord.exe --refs-in 0x18a8d000 8192 # code that loads anywhere in a table
 ```
 
 ## Findings
@@ -387,6 +388,15 @@ Some plugins need one answer changed, not a screen drawn.
   set-volume functions (`fn 0xc5f6080` and its stream twin) clamp to `200.0`
   before the engine. VolumeBooster points those loads at bigger constants.
   The checker's `--refs` misses SSE loads like these: grep `--disasm` output.
+- **Relative timestamps.** `<t:…:R>` is formatted in `fn 0x12359199` (the
+  style letters `tTdDfFsSR`). The R branch takes the distance in ms, divides it
+  into seconds, minutes, hours, days, months (days / 30.x) and years (months /
+  12), each through `f64::round` (`fn 0x13779670`), then walks a table of
+  (count, unit, limit) built on the stack: 60, 60, 22, 26, 11. The first count
+  under its limit wins; `fn 0xf791506` fills in the locale's string ("{n} days
+  ago"). DontRoundMyTimestamps redirects the six `round` calls to `floor`.
+  The strings themselves are per-locale tables of `&str` (0x490 bytes a
+  locale) that code indexes, so `--refs` finds nothing; `--refs-in` does.
 - **Lonely calls.** The disconnect is the async task `fn 0xc4e1f70`, which
   tags it `call_idle_disconnect`. Each poll first polls the boxed future it
   waits on (`call 0x9f6ee20`, a `dyn Future` poll that answers 1 for

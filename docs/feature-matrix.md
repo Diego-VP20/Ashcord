@@ -64,6 +64,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | SpotifyShareCommands | `;track`, `;album`, `;artist`. |
 | TextReplace | |
 | Timezones | "Local Time" in a user's menu, from your own list or, opt-in, TimezoneDB, so it covers the TimezoneDB plugin too. A clock next to messages needs UI. |
+| DontRoundMyTimestamps | Relative timestamps (`<t:…:R>`) round down: the six `f64::round` calls in the formatter go to `floor`. |
 | Translate | Messages that arrived while Discord was running; result in a notification and on the clipboard. |
 | Unindent | |
 | UserVoiceShow | "Find in Voice" in a user's menu; an icon in member lists needs UI. |
@@ -95,7 +96,7 @@ BetterFolders, BetterGifAltText, BetterGifPicker,
 BetterRoleContext, BetterRoleDot, BetterSearch, BetterSettings,
 BetterUploadButton, BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW,
 CharacterCounter, ColorSighted, DirectFileDownload,
-DontRoundMyTimestamps, ExpressionManager, FavoriteEmojiFirst,
+ExpressionManager, FavoriteEmojiFirst,
 FixImagesQuality, FixSpotifyEmbeds, ForceOwnerCrown, FullSearchContext, GifPaste,
 GreetStickerPicker, HideMedia, ImageFilename, ImageLink, ImageZoom,
 IrcColors, JumpToTop, LoadingQuotes, MemberCount, MentionAvatars,

@@ -81,6 +81,10 @@ enabled = false
 # Masked links open without the "Leaving Discord" warning.
 enabled = false
 
+[dont_round_timestamps]
+# Relative timestamps round down instead of to the nearest unit.
+enabled = false
+
 [disable_call_idle]
 # Discord no longer disconnects you from a call you're alone in.
 enabled = false

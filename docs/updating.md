@@ -98,6 +98,7 @@ working copy first. Then check:
 | `message-menu` IDs | Start with `ASHCORD_PROBE=menu` and right-click a message you sent recently. The log lists the IDs in the menu's props with the time each encodes. The message ID is the one with your message's time; the channel ID is older. They must sit at `PROPS_MESSAGE_ID` and `PROPS_CHANNEL_ID` in `message_menu.rs`. |
 | `user-menu`, `channel-menu` | With `ASHCORD_PROBE=menu`, right-clicking a user or a channel shows an "Ashcord probe" item at the end, after a separator. Clicking it shows the user's or channel's ID in a toast; check it against Discord's Copy ID (Developer Mode). Try a DM and a server member: the user menu has two paths. |
 | `server-menu` | With `ASHCORD_PROBE=menu`, right-clicking a server in the server list shows "Ashcord probe" at the end, after a separator. Clicking it shows the server's ID; check it against Copy Server ID. Try a hub too if you're in one: the builder has two paths. |
+| `dont-round-timestamps` | A message with `<t:…:R>` for a time 1 year and 7 months ago reads "1 year ago" with the plugin on and "2 years ago" with it off. |
 
 The log (`ashcord.log`) has a line per hook, either what it did or why it
 didn't.
