@@ -172,7 +172,8 @@ Prefer text files? Everything lives in `%APPDATA%\Ashcord\settings.toml`, with a
 | `ASHCORD_CONFIG_DIR` | settings and themes folder (default `%APPDATA%\Ashcord`) |
 | `ASHCORD_STATE_DIR` | state folder (default `%LOCALAPPDATA%\Ashcord`) |
 | `ASHCORD_FORCE=1` | activate in any process (for tests) |
-| `ASHCORD_TRACE` | developer probe: hook the functions at these RVAs (`0x1234,0x5678`) and log which code called them, never any data |
+| `ASHCORD_TRACE` | developer probe: hook the functions at these RVAs (`0x1234,0x5678`) and log which code called them; `0x1234:0x78` also logs the vtable that the first argument's field at `+0x78` points to, never any data |
+| `ASHCORD_TRACE_OUT` | developer probe: `0x1234:12` hooks one function that returns a large value through its first argument and logs the shape of each result (small numbers, RVAs, `ptr`), never any data |
 | `ASHCORD_MENU_RUN` | developer probe: 30 seconds after start, run these user-menu items (`friends-since,review-db-view`) on someone in voice with you or a friend, without opening the menu |
 
 </details>

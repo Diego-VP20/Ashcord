@@ -1,6 +1,10 @@
 //! A developer probe: `ASHCORD_TRACE=0x1234,0x5678` hooks the functions at
 //! those RVAs and logs, for the first hits of each, the code addresses that
-//! led there. It never reads arguments, so it logs no data, only RVAs.
+//! led there. It logs no data, only RVAs.
+//!
+//! `0x1234:0x78` also logs the vtable that `[rcx+0x78]` points to (the first
+//! argument's field at that offset): its RVA and its entries' RVAs. That is
+//! how a `dyn Trait` field is identified.
 //!
 //! This is how a new hook is found: trigger something in Discord, read which
 //! functions called the one that ran, and look for the decision upstream.
@@ -34,25 +38,71 @@ const SCAN: usize = 96;
 const FRAMES: usize = 14;
 
 fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
-    let Ok(list) = std::env::var("ASHCORD_TRACE") else {
+    let list = std::env::var("ASHCORD_TRACE").ok();
+    let out = std::env::var("ASHCORD_TRACE_OUT").ok();
+    if list.is_none() && out.is_none() {
         return Ok(Applied::Skipped("off".into()));
-    };
+    }
     if ctx.helper_process {
         return Ok(Applied::Skipped("helper process".into()));
     }
-    let targets = parse(&list)?;
-    let n = install(ctx.image, &targets)?;
-    Ok(Applied::Done(format!("tracing {n} function(s)")))
+    let mut done = Vec::new();
+    if let Some(list) = list {
+        let n = install(ctx.image, &parse(&list)?)?;
+        done.push(format!("tracing {n} function(s)"));
+    }
+    if let Some(out) = out {
+        let (rva, n) = parse_out(&out)?;
+        install_out(ctx.image, rva, n)?;
+        done.push(format!("results of {rva:#x}"));
+    }
+    Ok(Applied::Done(done.join("; ")))
 }
 
-/// RVAs from `0x1234, 5678` (hex, with or without `0x`).
-fn parse(list: &str) -> Result<Vec<u32>, String> {
+/// `0x1234:12` for `ASHCORD_TRACE_OUT`: the function, and how many qwords of
+/// the result it writes through its first argument to log.
+fn parse_out(s: &str) -> Result<(u32, usize), String> {
+    let (rva, n) = s
+        .split_once(':')
+        .ok_or("ASHCORD_TRACE_OUT: expected rva:qwords")?;
+    let rva = u32::from_str_radix(rva.trim().trim_start_matches("0x"), 16)
+        .map_err(|_| format!("ASHCORD_TRACE_OUT: {rva:?} isn't hex"))?;
+    let n: usize = n
+        .trim()
+        .parse()
+        .map_err(|_| format!("ASHCORD_TRACE_OUT: {n:?} isn't a count"))?;
+    if n == 0 || n > 32 {
+        return Err("ASHCORD_TRACE_OUT: 1 to 32 qwords".into());
+    }
+    Ok((rva, n))
+}
+
+/// One traced function, and the offset of a `dyn` field of its first
+/// argument whose vtable to log.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Spec {
+    pub rva: u32,
+    pub vtable_at: Option<u32>,
+}
+
+/// Targets from `0x1234, 5678:0x78` (hex, with or without `0x`).
+fn parse(list: &str) -> Result<Vec<Spec>, String> {
+    let hex = |s: &str| {
+        u32::from_str_radix(s.trim().trim_start_matches("0x"), 16)
+            .map_err(|_| format!("ASHCORD_TRACE: {s:?} isn't hex"))
+    };
     list.split(',')
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .map(|s| {
-            u32::from_str_radix(s.trim_start_matches("0x"), 16)
-                .map_err(|_| format!("ASHCORD_TRACE: {s:?} isn't a hex RVA"))
+        .map(|s| match s.split_once(':') {
+            Some((rva, off)) => Ok(Spec {
+                rva: hex(rva)?,
+                vtable_at: Some(hex(off)?),
+            }),
+            None => Ok(Spec {
+                rva: hex(s)?,
+                vtable_at: None,
+            }),
         })
         .collect()
 }
@@ -73,12 +123,22 @@ pub fn after_call(before: &[u8; 7]) -> bool {
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
-fn install(image: &Image<'_>, targets: &[u32]) -> Result<usize, String> {
+fn install(image: &Image<'_>, targets: &[Spec]) -> Result<usize, String> {
     win::install(image, targets)
 }
 
 #[cfg(not(all(windows, target_arch = "x86_64")))]
-fn install(_: &Image<'_>, _: &[u32]) -> Result<usize, String> {
+fn install(_: &Image<'_>, _: &[Spec]) -> Result<usize, String> {
+    Err("needs Windows x64".into())
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn install_out(image: &Image<'_>, rva: u32, n: usize) -> Result<(), String> {
+    win::install_out(image, rva, n)
+}
+
+#[cfg(not(all(windows, target_arch = "x86_64")))]
+fn install_out(_: &Image<'_>, _: u32, _: usize) -> Result<(), String> {
     Err("needs Windows x64".into())
 }
 
@@ -91,15 +151,17 @@ mod win {
     use ashcord_patch::hook::Hook;
     use ashcord_patch::mem;
 
-    use super::{FRAMES, LOGGED_HITS, SCAN, after_call};
+    use super::{FRAMES, LOGGED_HITS, SCAN, Spec, after_call};
 
     struct Target {
         rva: u32,
+        vtable_at: Option<u32>,
         hits: AtomicU32,
     }
 
     struct Module {
         base: usize,
+        size: usize,
         code: Vec<(usize, usize)>,
         targets: Vec<Target>,
     }
@@ -109,22 +171,24 @@ mod win {
     const MEM_COMMIT_RESERVE: u32 = 0x3000;
     const PAGE_EXECUTE_READWRITE: u32 = 0x40;
 
-    pub fn install(image: &Image<'_>, rvas: &[u32]) -> Result<usize, String> {
+    pub fn install(image: &Image<'_>, specs: &[Spec]) -> Result<usize, String> {
         let base = image.va(0);
         let code = image
             .code_sections()
             .map(|s| (base + s.rva as usize, base + s.end() as usize))
             .collect();
-        let targets = rvas
+        let targets = specs
             .iter()
-            .map(|&rva| Target {
-                rva,
+            .map(|s| Target {
+                rva: s.rva,
+                vtable_at: s.vtable_at,
                 hits: AtomicU32::new(0),
             })
             .collect();
         if MODULE
             .set(Module {
                 base,
+                size: image.size_of_image as usize,
                 code,
                 targets,
             })
@@ -133,7 +197,7 @@ mod win {
             return Err("already tracing".into());
         }
         let mut n = 0;
-        for (id, &rva) in rvas.iter().enumerate() {
+        for (id, rva) in specs.iter().map(|s| s.rva).enumerate() {
             match hook(image.va(rva), id) {
                 Ok(()) => n += 1,
                 Err(e) => log::warn!("trace: {rva:#x}: {e}"),
@@ -237,6 +301,105 @@ mod win {
                 frames.join(" < ")
             }
         );
+        if let Some(off) = t.vtable_at {
+            log::info!("trace: {:#x} [rcx+{off:#x}] {}", t.rva, vtable(m, sp, off));
+        }
+    }
+
+    /// The function [`install_out`] watches, and how it's going.
+    struct Out {
+        rva: u32,
+        qwords: usize,
+        hits: AtomicU32,
+        original: OutFn,
+        base: usize,
+        size: usize,
+    }
+
+    /// A function returning a large value through its first argument, with
+    /// up to three more arguments in registers.
+    type OutFn = unsafe extern "system" fn(usize, usize, usize, usize) -> usize;
+
+    static OUT: OnceLock<Out> = OnceLock::new();
+
+    /// Hooks the function at `rva` so each call's result (the first `qwords`
+    /// qwords at the pointer it returns) is logged by shape: small numbers,
+    /// RVAs, `ptr` for other pointers. Never data.
+    pub fn install_out(image: &Image<'_>, rva: u32, qwords: usize) -> Result<(), String> {
+        let hook = unsafe { Hook::install(image.va(rva) as *const u8, out_detour as *const u8) }
+            .map_err(|e| e.to_string())?;
+        let original = unsafe { std::mem::transmute::<*const u8, OutFn>(hook.trampoline()) };
+        OUT.set(Out {
+            rva,
+            qwords,
+            hits: AtomicU32::new(0),
+            original,
+            base: image.va(0),
+            size: image.size_of_image as usize,
+        })
+        .map_err(|_| "already watching a result")?;
+        std::mem::forget(hook);
+        Ok(())
+    }
+
+    unsafe extern "system" fn out_detour(a: usize, b: usize, c: usize, d: usize) -> usize {
+        let o = OUT.get().expect("set before the hook runs");
+        let ret = unsafe { (o.original)(a, b, c, d) };
+        let _ = std::panic::catch_unwind(|| log_out(o, ret));
+        ret
+    }
+
+    fn log_out(o: &Out, ret: usize) {
+        let n = o.hits.fetch_add(1, Ordering::Relaxed) + 1;
+        if n > 40 && !n.is_multiple_of(200) {
+            return;
+        }
+        if !mem::is_readable(ret, o.qwords * 8) {
+            return;
+        }
+        let shape: Vec<String> = (0..o.qwords)
+            .map(|i| unsafe { (ret as *const usize).add(i).read() })
+            .map(|v| {
+                if v >= o.base && v < o.base + o.size {
+                    format!("@{:#x}", v - o.base)
+                } else if !(0x10_0000..=usize::MAX - 0x100).contains(&v) {
+                    format!("{}", v as isize)
+                } else {
+                    "ptr".into()
+                }
+            })
+            .collect();
+        log::info!("trace: {:#x} result {n}: {}", o.rva, shape.join(" "));
+    }
+
+    /// The vtable at `[rcx+off]`, where `rcx` is the first argument (saved
+    /// just below the entry stack pointer): its RVA, then each entry as an
+    /// RVA, or as a number for the size and align entries. Never data.
+    fn vtable(m: &Module, sp: *const usize, off: u32) -> String {
+        let read = |a: usize| mem::is_readable(a, 8).then(|| unsafe { (a as *const usize).read() });
+        let in_image = |a: usize| a >= m.base && a < m.base + m.size;
+        let Some(rcx) = read(unsafe { sp.sub(1) } as usize) else {
+            return "unreadable".into();
+        };
+        let Some(vt) = read(rcx.wrapping_add(off as usize)) else {
+            return "unreadable".into();
+        };
+        if !in_image(vt) {
+            return "not in the image".into();
+        }
+        let entries: Vec<String> = (0..8)
+            .map_while(|i| read(vt + i * 8))
+            .map(|e| {
+                if in_image(e) {
+                    format!("{:#x}", e - m.base)
+                } else if e < 0x1_0000 {
+                    format!("{e}")
+                } else {
+                    "-".into()
+                }
+            })
+            .collect();
+        format!("vtable {:#x}: {}", vt - m.base, entries.join(" "))
     }
 }
 
@@ -246,8 +409,28 @@ mod tests {
 
     #[test]
     fn reads_the_list() {
-        assert_eq!(parse("0x10, 20 ,").unwrap(), [0x10, 0x20]);
+        let plain = |rva| Spec {
+            rva,
+            vtable_at: None,
+        };
+        assert_eq!(parse("0x10, 20 ,").unwrap(), [plain(0x10), plain(0x20)]);
+        assert_eq!(
+            parse("0x10:0x78").unwrap(),
+            [Spec {
+                rva: 0x10,
+                vtable_at: Some(0x78)
+            }]
+        );
         assert!(parse("zz").is_err());
+        assert!(parse("0x10:zz").is_err());
+    }
+
+    #[test]
+    fn reads_the_result_spec() {
+        assert_eq!(parse_out("0x1344dd30:12"), Ok((0x1344dd30, 12)));
+        assert!(parse_out("0x10").is_err());
+        assert!(parse_out("0x10:0").is_err());
+        assert!(parse_out("0x10:99").is_err());
     }
 
     #[test]

@@ -74,3 +74,34 @@ and if any did, sets `len` back and writes the new body with Discord's own
 The signature is the serializer's first lines (`mov rcx,[rdx]; lea rdx,"{";
 mov r8d,1; call write_all; …; lea rdx,"mobile_network_type…"; mov r8d,19`),
 unique on Stable and Canary. The same lines give `write_all`.
+
+## REST responses (not hooked yet)
+
+What I know so far, from Stable 2.0.101989. No mod reads REST responses
+yet; this is where the search stands.
+
+- **Capture (`capture.rs`)** records request and response bodies for DevTools
+  (`fn 0x1031beb2` stores a finished record). It's off unless DevTools is
+  open, so it never ran in a live trace.
+- **The request log (`request_log`)** runs once per finished request:
+  `fn 0x102f9c44(url_ptr, url_len, status, size_known, size)`. Its only
+  caller is the request state machine (`fn 0x102e8064`, call at
+  `0x102e8b50`). The URL comes from the request object (`+0x340`, `+0x348`),
+  the status from the response (`+0x68`). `fn 0x11da7f77` gives the size:
+  it calls `size_hint` on the response body, a `dyn Body` at `+0x70`/`+0x78`,
+  and says whether the hint is exact.
+- **The body** is still a stream at that point. The common body type
+  (vtable `0x1aa13f50`) has `poll_frame` at `0x1344dd30`; a result probe
+  showed it returns data frames as `Bytes` chunks of up to 4096 bytes (tag
+  `-1`), then end of stream (`-3`). The chunks don't say which request
+  they belong to.
+
+So the request log is a clean place to see route, status and size, but not
+the body. Reading bodies means finding where the JSON client collects the
+stream and hands it to serde, upstream of the code that decodes each route.
+The call site is a signature that's unique on Stable and Canary:
+`4C 8B B8 ?? ?? ?? ?? 4C 8B A0 ?? ?? ?? ?? 48 8D 8D ?? ?? ?? ?? 66 44 8B 69 68 E8`.
+
+The probes that got here: `ASHCORD_TRACE=rva:offset` logs the vtable behind
+a `dyn` field of the first argument, and `ASHCORD_TRACE_OUT=rva:qwords` logs
+the shape of a function's results. Neither logs any data.
