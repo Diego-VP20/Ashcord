@@ -14,13 +14,17 @@
 pub mod badge;
 pub mod catalogue;
 pub mod channel_menu;
+pub mod clipboard;
 pub mod companion;
 pub mod config;
 pub mod context_menu;
+pub mod copy_user_urls;
 pub mod data;
 pub mod gateway;
 pub mod hooks;
 pub mod idle;
+pub mod ignore_calls;
+pub mod ilovespam;
 pub mod keyword_notify;
 pub mod links;
 pub mod message_logger;

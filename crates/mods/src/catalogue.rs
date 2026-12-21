@@ -8,9 +8,10 @@ use ashcord_ui::settings::Section;
 use crate::config::Settings;
 use crate::state::State;
 use crate::{
-    badge, channel_menu, gateway, idle, keyword_notify, links, message_logger, message_menu,
-    no_blocked_messages, no_f1, notrack, overlay, relationship_notifier, relaunch, rpc,
-    session_alert, settings_entry, silent_typing, theme, tray_menu, updates, user_menu,
+    badge, channel_menu, copy_user_urls, gateway, idle, ignore_calls, ilovespam, keyword_notify,
+    links, message_logger, message_menu, no_blocked_messages, no_f1, notrack, overlay,
+    relationship_notifier, relaunch, rpc, session_alert, settings_entry, silent_typing, theme,
+    tray_menu, updates, user_menu,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -92,6 +93,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &settings_entry::PATCH,
     &message_menu::PATCH,
     &user_menu::PATCH,
+    &copy_user_urls::PATCH,
     &channel_menu::PATCH,
     &updates::PATCH,
     // ClientTheme before the theme file, so the theme file wins.
@@ -112,6 +114,8 @@ pub static PATCHES: &[&ModPatch] = &[
     &relationship_notifier::PATCH,
     &session_alert::PATCH,
     &keyword_notify::PATCH,
+    &ilovespam::PATCH,
+    &ignore_calls::PATCH,
     // Last: mods above register their handlers first.
     &gateway::PATCH,
 ];
@@ -128,6 +132,8 @@ const GATEWAY_MODS: &[&str] = &[
     relationship_notifier::TABLE,
     session_alert::TABLE,
     keyword_notify::TABLE,
+    ilovespam::TABLE,
+    ignore_calls::TABLE,
 ];
 
 pub fn find(id: &str) -> Option<&'static ModPatch> {

@@ -161,12 +161,28 @@ groups = true
 # A notification when your account signs in somewhere new.
 enabled = false
 
+[ilovespam]
+# Show messages and friend requests from accounts Discord thinks are spammers.
+enabled = false
+
+[ignore_calls]
+# Incoming calls don't ring. `users`: only calls from these user IDs (comma
+# separated); empty means everyone.
+enabled = false
+users = ""
+
 [keyword_notify]
 # A notification when a message says one of your words (comma separated,
 # whole words, any case).
 enabled = false
 words = ""
 ignore_bots = true
+
+[copy_user_urls]
+# "Copy User URL" in the user menu (needs [user_menu] enabled).
+enabled = false
+# Also "Copy Mention".
+mention = true
 
 [rich_presence]
 # Show your own Rich Presence ("Playing ...") on your profile.
