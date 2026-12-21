@@ -436,8 +436,13 @@ Some plugins need one answer changed, not a screen drawn.
   (`TypeId` at `0x17144dd8`, used in four functions).
 - **Typing dots (NoTypingAnimation, parked).** The chat's dots are
   "typing-dots" in TypingUsers (`fn 0x632b96a`); mana's painter is
-  `fn 0xb39f920`, which the avatar status code calls with a phase in `xmm3`.
-  The animation clock is further into gpui.
+  `fn 0xb39f920`, which the avatar status code calls (`fn 0xb2527f0`, twice;
+  the second passes a fixed 1.0 in `xmm3`, so that isn't the phase). The
+  shared component is `fn 0xaeef250` (seven callers, the chat's through
+  `fn 0x632b96a`), rendered by `fn 0xb0a70e0`; the painter keys each dot as
+  `typing-dots-leaf-{n}` and hands it to `fn 0xb181a10`, so the motion comes
+  from gpui's animation state for those ids, not from a constant here.
+  Next: hook `fn 0xb39f920` live and see what changes between frames.
 - **Avatar crop (UnlockedAvatarZoom, parked).** The crop view is
   `fn 0x91442de` ("image-crop-picture", "image-crop-hint"); its buttons are in
   `fn 0x90ee010` and the position fields in `fn 0x9143d5b`. No zoom clamp
