@@ -9,9 +9,9 @@ use crate::config::Settings;
 use crate::state::State;
 use crate::{
     badge, channel_menu, copy_user_urls, gateway, idle, ignore_calls, ilovespam, keyword_notify,
-    links, message_logger, message_menu, no_blocked_messages, no_f1, notrack, overlay,
-    relationship_notifier, relaunch, rpc, session_alert, settings_entry, silent_typing, theme,
-    tray_menu, updates, user_menu,
+    links, message_logger, message_menu, no_blocked_messages, no_f1, notrack, outgoing, overlay,
+    relationship_notifier, relaunch, rpc, send_tweaks, session_alert, settings_entry,
+    silent_typing, theme, tray_menu, updates, user_menu,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -116,6 +116,12 @@ pub static PATCHES: &[&ModPatch] = &[
     &keyword_notify::PATCH,
     &ilovespam::PATCH,
     &ignore_calls::PATCH,
+    // On sent messages, in the order they run.
+    &send_tweaks::UNINDENT_PATCH,
+    &send_tweaks::TEXT_REPLACE_PATCH,
+    &send_tweaks::CLEAR_SENT_URLS_PATCH,
+    &send_tweaks::NO_REPLY_MENTION_PATCH,
+    &outgoing::PATCH,
     // Last: mods above register their handlers first.
     &gateway::PATCH,
 ];
@@ -124,6 +130,15 @@ pub static PATCHES: &[&ModPatch] = &[
 pub fn wants_gateway(settings: &Settings) -> bool {
     GATEWAY_MODS.iter().any(|t| settings.flag(t, "enabled"))
 }
+
+/// The mods built on [`outgoing`]: their table, and a key that must be on as
+/// well as `enabled` (or "").
+pub const OUTGOING_MODS: &[(&str, &str)] = &[
+    (send_tweaks::NO_REPLY_MENTION, ""),
+    (send_tweaks::TEXT_REPLACE, ""),
+    (send_tweaks::UNINDENT, ""),
+    ("clear_urls", "sent"),
+];
 
 /// The settings tables of the mods built on the Gateway.
 const GATEWAY_MODS: &[&str] = &[

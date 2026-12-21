@@ -245,7 +245,12 @@ pub static CLEAR_URLS_SETTINGS: Section = Section {
     page: page::PRIVACY,
     switch: Some("enabled"),
     link: None,
-    fields: &[],
+    fields: &[Field {
+        key: "sent",
+        label: "Also links I send",
+        help: "Cleans the links in your messages before they're sent.",
+        kind: Kind::Toggle,
+    }],
 };
 
 pub static SEARCH_SETTINGS: Section = Section {

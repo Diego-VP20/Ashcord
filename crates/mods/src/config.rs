@@ -76,6 +76,8 @@ enabled = false
 [clear_urls]
 # Remove tracking parameters (utm_*, fbclid, si, ...) from links you open.
 enabled = false
+# Also from links in the messages you send.
+sent = false
 
 [search]
 # Send "Search with Google" to another search engine: "duckduckgo", "bing",
@@ -159,6 +161,21 @@ groups = true
 
 [session_alert]
 # A notification when your account signs in somewhere new.
+enabled = false
+
+[no_reply_mention]
+# Replies never ping the person you reply to.
+enabled = false
+
+[text_replace]
+# Replace text in the messages you send. Rules are "from => to", separated by
+# semicolons; whole words, outside code.
+enabled = false
+rules = ""
+
+[unindent]
+# Remove the indentation all lines of a ``` code block share, in messages you
+# send.
 enabled = false
 
 [ilovespam]
