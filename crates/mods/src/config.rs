@@ -305,6 +305,15 @@ prefix = ";"
 # "Download Voice Message" in a voice message's menu.
 enabled = false
 
+[music_rpc]
+# What you scrobble on Last.fm shows as "Listening to" on your profile.
+# `application_id` is from discord.com/developers/applications; the Last.fm
+# API key from last.fm/api/account/create.
+enabled = false
+application_id = ""
+user = ""
+api_key = ""
+
 [ilovespam]
 # Show messages and friend requests from accounts Discord thinks are spammers.
 enabled = false

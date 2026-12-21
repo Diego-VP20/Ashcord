@@ -79,10 +79,11 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | **Links** | | |
 | 🔎 **ReplaceGoogleSearch** | "Search with Google" uses DuckDuckGo, Brave, Bing, Startpage, Ecosia, Kagi or any URL you like. | 🧪 |
 | 📲 **OpenInApp** | Opens Spotify, Steam, Epic Games, Tidal and Deezer links in their desktop apps. | 🧪 |
-| 🎵 **AntiRickroll** | Opening a known Rickroll link asks first. | 🧪 |
+| 🕺 **AntiRickroll** | Opening a known Rickroll link asks first. | 🧪 |
 | **Presence** | | |
 | 💤 **CustomIdle** | Choose when Discord sets you to Idle, or stop it from doing so at all. | 🧪 |
 | 🎮 **CustomRPC** | Show any Rich Presence you like ("Playing …", buttons, images, elapsed time). | 🧪 |
+| 🎧 **MusicRichPresence** | What you scrobble on Last.fm shows as "Listening to" on your profile. | 🧪 |
 | **Extras** | | |
 | 🔗 **CopyUserURLs** | "Copy User URL" and "Copy Mention" in a user's right-click menu. | ✅ |
 | 🖼️ **ViewIcons** | "Open Avatar" in a user's menu shows it full size. | 🧪 |

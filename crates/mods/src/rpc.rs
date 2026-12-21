@@ -38,11 +38,11 @@ pub static PATCH: ModPatch = ModPatch {
     apply,
 };
 
-const OP_HANDSHAKE: u32 = 0;
-const OP_FRAME: u32 = 1;
-const OP_CLOSE: u32 = 2;
-const OP_PING: u32 = 3;
-const OP_PONG: u32 = 4;
+pub(crate) const OP_HANDSHAKE: u32 = 0;
+pub(crate) const OP_FRAME: u32 = 1;
+pub(crate) const OP_CLOSE: u32 = 2;
+pub(crate) const OP_PING: u32 = 3;
+pub(crate) const OP_PONG: u32 = 4;
 /// Frames bigger than this are refused, against a confused peer.
 const MAX_FRAME: u32 = 1 << 20;
 
@@ -269,12 +269,8 @@ fn run(client_id: &str, activity: &Value) {
     }
 }
 
-fn session(
-    pipe: &mut (impl Read + Write),
-    client_id: &str,
-    activity: &Value,
-    announced: &mut bool,
-) -> Result<(), String> {
+/// Says hello as application `client_id` and waits for Discord's READY.
+pub(crate) fn handshake(pipe: &mut (impl Read + Write), client_id: &str) -> Result<(), String> {
     let io = |e: std::io::Error| e.to_string();
     pipe.write_all(&frame(
         OP_HANDSHAKE,
@@ -283,8 +279,25 @@ fn session(
     .map_err(io)?;
     let (op, ready) = read_frame(pipe).map_err(io)?;
     if op == OP_CLOSE || ready.get("evt").and_then(Value::as_str) != Some("READY") {
-        return Err(format!("handshake refused: {}", ready));
+        return Err(format!("handshake refused: {ready}"));
     }
+    Ok(())
+}
+
+/// This Discord's Rich Presence pipe, once its server is up.
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub(crate) fn connect_own_pipe() -> Option<std::fs::File> {
+    win::connect_own_pipe()
+}
+
+fn session(
+    pipe: &mut (impl Read + Write),
+    client_id: &str,
+    activity: &Value,
+    announced: &mut bool,
+) -> Result<(), String> {
+    let io = |e: std::io::Error| e.to_string();
+    handshake(pipe, client_id)?;
     let set = json!({
         "cmd": "SET_ACTIVITY",
         "args": { "pid": std::process::id(), "activity": activity },

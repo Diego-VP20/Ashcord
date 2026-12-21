@@ -43,6 +43,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | NoReplyMention | |
 | NoSystemBadge | |
 | NoTrack | |
+| MusicRichPresence | Last.fm, through Discord's Rich Presence pipe. Needs your own application ID and Last.fm API key. |
 | OnePingPerDM | |
 | OpenInApp | Spotify, Steam, Epic, Tidal, Deezer. |
 | RelationshipNotifier | |
@@ -71,8 +72,7 @@ of iLoveSpam, NoBlockedMessages and MessageLogger.
 
 ## Planned: needs a third-party service
 
-Dearrow, Decor, GlobalBadges, MusicRichPresence (Last.fm), ReviewDB (read
-only), TimezoneDB, USRBG. Each sends data to a service outside Discord, so
+Dearrow, Decor, GlobalBadges, ReviewDB (read only), TimezoneDB, USRBG. Each sends data to a service outside Discord, so
 each says so in its settings and stays off by default.
 
 ## Planned: needs a UI hook

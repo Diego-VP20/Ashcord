@@ -10,7 +10,7 @@ use crate::state::State;
 use crate::{
     anti_rickroll, badge, block_keywords, call_timer, channel_menu, copy_file_contents,
     copy_user_urls, gateway, ghost_ping, idle, ignore_calls, ilovespam, keyword_notify, links,
-    message_latency, message_logger, message_menu, message_tags, no_blocked_messages,
+    message_latency, message_logger, message_menu, message_tags, music_rpc, no_blocked_messages,
     no_blocked_typing, no_f1, notrack, one_ping_per_dm, online_notify, outgoing, overlay,
     reaction_notify, relationship_notifier, relaunch, reverse_image_search, rpc, send_more,
     send_timestamps, send_tweaks, session_alert, settings_entry, silent_typing, spoiler_mode,
@@ -112,6 +112,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &badge::PATCH,
     &no_f1::PATCH,
     &rpc::PATCH,
+    &music_rpc::PATCH,
     // Plugins on the Gateway and sent messages ([`api`](crate::api)). Before
     // the hooks, which install only if a plugin registered a handler.
     &message_logger::PATCH,
