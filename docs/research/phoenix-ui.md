@@ -10,13 +10,13 @@ every build; the strings next to them are how to find them again.
 
 ## Verdict so far
 
-It's possible, but only by hooking Discord's compiled code. There's no data
-table or plugin registry that builds the sidebar or the menus, so the safe
-techniques Ashcord uses today (data patches and import hooks) can't do it.
+It's possible, but only by hooking Discord's compiled code. The sidebar's
+layout is data, but its entries are a closed Rust enum, so a data patch alone
+can't add an entry that isn't one of Discord's own pages.
 
 | Target | How it's built | Feasibility |
 |--------|----------------|-------------|
-| Settings sidebar | One big render function pushes 168-byte items onto a `Vec`, one by one | **Feasible.** One hook point, build-specific |
+| Settings sidebar | A static table of 6 sections, each a list of one-byte panel values; one render function turns them into 168-byte rows | **Feasible.** One redirected call adds a row with Ashcord's own click handler |
 | Settings page content | gpui views written in Rust, per panel | **Hard.** Drawing a native page means calling Discord's gpui internals |
 | Context menus | Each menu's builder calls a shared "new item" function, then pushes the item | **Feasible.** A shared function is a choke point |
 | The `op`/`action` catalogue | Phoenix's local, token-protected test-control interface | **Not pursued.** See below |
@@ -36,7 +36,7 @@ ashcord-check Discord.exe --find account_panel     # text, plus the code and tab
 ashcord-check Discord.exe --refs 0xa00fe22         # lea/mov refs, calls, pointer tables
 ashcord-check Discord.exe --disasm 0x175ec0 45     # annotated disassembly
 ashcord-check Discord.exe --function 0x13d706      # a whole function
-ashcord-check Discord.exe --qwords 0x18a305b0 40   # a table, with pointers resolved
+ashcord-check Discord.exe --qwords 0x14123728 48   # a table, with pointers resolved
 ```
 
 ## Findings
@@ -48,49 +48,119 @@ Discord's crate `discord-desktop-user-settings` (`src\nav\settings\user\host\*.r
 `section_nav.rs`) and the view types in `discord_desktop_user_settings_view`.
 The UI toolkit is `gpui` (vendored, the Zed editor's toolkit), Discord's
 component layer on it is `leyline`, and its design system is `mana-gpui`.
+The state behind the settings window is the gpui entity
+`discord_desktop_user_settings::nav::settings::user::host::state::HostState`.
 
-### Panels are an enum
+### Panels are a one-byte enum
 
-The settings panels are a Rust enum. `fn 0x13d706` turns the enum's
-discriminant (a byte at offset `0x3e8` of the settings state) into its id
-through a jump table: `account_panel`, `data_and_privacy_panel`, ... ,
-`phoenix_panel`, `developer_panel`, `experiments_panel`,
-`build_overrides_panel`, `developer_options_panel`, `nitro_panel`,
-`billing_panel`. Several of these (developer, experiments, build overrides)
-are hidden from normal users.
+Every settings page is a value of one enum, stored as a byte. The open page
+is the byte at `HostState+0x3e8`. Functions that `match` on it:
 
-### The sidebar is built in code
+| Function | Returns |
+|----------|---------|
+| `fn 0x13d706` | the panel's id (`account_panel`, ...) |
+| `fn 0xa0a0d46` | the panel's label and i18n key ("Data & Privacy", `DATA_AND_PRIVACY`) |
+| table `0x1412bbe0` | the panel's icon, a `u16` per panel |
 
-`fn 0x17299a` (about 14 KB of code) builds the sidebar on each render:
+| Value | Panel | Value | Panel | Value | Panel |
+|------:|-------|------:|-------|------:|-------|
+| 0 | Profiles | 11 | Appearance | 22 | Experiments |
+| 1 | Account | 12 | Accessibility | 23 | Build Overrides |
+| 2 | Data & Privacy | 13 | Party Mode | 24 | Developer Options |
+| 3 | Messaging Permissions | 14 | System | 25 | Phoenix Dev |
+| 4 | Logged-in Devices | 15 | Language & Time | 26 | Nitro |
+| 5 | Multi-Factor Authentication | 16 | Phoenix | 27 | Server Boost |
+| 6 | Account Standing | 17 | Developer | 28 | Subscriptions |
+| 7 | Family Center | 18 | Activity Privacy | 29 | Gift Inventory |
+| 8 | Notifications | 19 | Connected Apps | 30 | Billing |
+| 9 | Clips | 20 | Registered Games | | |
+| 10 | Voice & Video | 21 | Game Overlay | | |
 
-- each entry is a 168-byte struct whose first `u32` is its kind (Log Out is
-  kind 7), copied onto a `Vec` (`cap/ptr/len` in the caller's frame) with a
-  grow call when full;
-- before an entry is pushed, its id (`logout_sidebar_item`, 19 bytes) is
-  checked against a `HashSet<&str>` by `fn 0xfd72fd8` (hashbrown probing),
-  which looks like the settings search filter;
-- `Log Out` is pushed at `0x175f0b`..`0x175f87`, near the end.
+There's no free value: anything past 30 runs off the end of every one of
+those jump tables. So Ashcord can't add a panel. It has to add a row that
+isn't a panel.
 
-So an extra entry means an inline hook in that function, after the last push,
-appending one more 168-byte item. To do that I still need the layout of an
-item (label, id, which panel it selects) and the path a click takes, which
-should end at the code that sets the panel byte at `0x3e8`.
+### The sidebar comes from a static table
 
-### Tables that are data
+`fn 0x17299a` (16 KB) builds the sidebar on each render. It walks a static
+table at `0x14123728`: 6 sections of 64 bytes each.
 
-Two static tables are pure data, though neither builds the sidebar:
+| Offset | Field |
+|-------:|-------|
+| `+0x00` | flag (1 on the first and last section) |
+| `+0x08` | i18n key, `&str` (`USER_SETTINGS_USER_SECTION`) |
+| `+0x18` | fallback label, `&str` ("General") |
+| `+0x28` | hash of the key |
+| `+0x30` | panels, `&[u8]` |
 
-- `0x18a305b0`: a route map of `&str` pairs, URL slug to panel or category
-  (`account/account-standing` → `account_standing_panel`). Deep links into
-  settings.
-- `0x189b5bb8` and following: one record per setting (panel id, i18n key,
-  label, a number that looks like an icon id), with ids like
-  `rn_account_display_name`. This looks like the settings search index shared
-  with the mobile app (`rn_`). There's a record for a `phoenix_panel` /
-  `phoenix_category` / "Phoenix" page.
+| Section | Panels |
+|---------|--------|
+| General | 1, 2, 3, 8 |
+| Billing | 26, 27, 28, 29, 30 |
+| Experience | 10, 11, 12, 13, 14, 15, 16 |
+| Games & Apps | 20, 18, 9, 21, 19 |
+| Staff Only | 22, 23, 24 |
+| Other | 17, 25 |
 
-Patching the search index might let Ashcord's settings show up in Discord's
-settings search, once there's a page to send them to.
+For each section, `fn 0x2949c0` filters the panel list (search, staff-only
+pages), and an empty section is skipped. Otherwise it pushes a separator
+(row kind 7), a header (`fn 0x2931d6`, given the section entry), then one row
+per panel. Last comes the "Other" header and **Log Out**, built by name. The
+rows go into a `Vec` in the function's frame at `rbp+0x1d20` (`cap`, `ptr`,
+`len`), growing through `fn 0x25f600`.
+
+Reordering or hiding Discord's own pages is a pure data patch on this table.
+Panels missing from it (Profiles, Logged-in Devices, ...) are sub-pages that
+other pages link to.
+
+### A sidebar row
+
+Rows are a 168-byte enum. Kind 0 is a clickable entry, built by
+`fn 0x209331` for panels and `fn 0x2095c9` for Log Out:
+
+| Offset | Field |
+|-------:|-------|
+| `+0x00` | kind, `u32` (0 entry, 4 and 5 layout rows, 7 separator) |
+| `+0x08` | element id, 24 bytes (from `us-logout` and the like, through `fn 0xdce5663`) |
+| `+0x20` | label, 24 bytes (from the i18n lookup `fn 0xb37fcb0`) |
+| `+0x38` | an empty option (`0xff` tag) |
+| `+0x50` | click handler: `Box<dyn Fn>` data pointer |
+| `+0x58` | click handler: vtable |
+| `+0x60`, `+0x70`, `+0x90` | zeroed |
+| `+0xa0` | icon, `u16` (Log Out is `0xa2`) |
+| `+0xa2`, `+0xa3` | two flags, one of them "selected" |
+| `+0xa4` | `2` |
+
+The i18n lookup takes a key, its hash and a fallback string. A key that no
+locale has gives back the fallback, which is how a row can get a label like
+"Ashcord" in Discord's own string representation.
+
+### What a click does
+
+- A panel row's handler is a 96-byte closure (vtable `0x14133d68`, call
+  `fn 0x242e50`) holding weak handles to `HostState` and the panel byte at
+  `+0x58`.
+- On click it upgrades the handle and runs three `HostState` updates. The
+  last (`fn 0x232aa0`) calls `fn 0x13cf02`, which calls the setter
+  `fn 0x13cf41`.
+- The setter writes the panel to `HostState+0x3e8`, clears `+0x3f0`, and
+  reports the change.
+- Log Out's handler (vtable `0x14133d98`, 32 bytes) does the same kind of
+  thing on the `Workspace` entity.
+- Handlers are plain Rust trait objects, so a row can carry a handler that
+  calls into Ashcord: it needs a vtable with the same shape (drop, size,
+  align, three call entries).
+
+### The settings search index is something else
+
+`0x189b5bb8` and following holds one record per setting (panel id, i18n key,
+label, an icon-like number, ids like `rn_account_display_name`). The code
+that reads it sits around `0xeb0xxxx`, far from the desktop settings code at
+`0x10b000`–`0x17xxxx`, and the `rn_` ids point at the code shared with the
+mobile app. The sidebar doesn't use it.
+
+`0x18a305b0` is a route map from URL slugs to panels
+(`account/account-standing` → `account_standing_panel`), for deep links.
 
 ### Context menus share an item constructor
 
@@ -106,7 +176,7 @@ menus share it (generic copies may exist for others). Hooking it shows every
 item of those menus as it's made, with its id, which is enough to recognise
 a menu ("this is the message menu: it has `COPY_MESSAGE_LINK`") and add ours
 after a known item. What's still missing is how an item carries its click
-action, probably a boxed closure (`Box<dyn Fn>`).
+action, probably a boxed closure like the sidebar's.
 
 ### The `op`/`action` catalogue
 
@@ -117,23 +187,44 @@ hooks such as `failNextExternalOpen`. It drives the existing UI from outside
 and can't add anything to it. It sits behind Phoenix's token-protected local
 interface, so I'm leaving it alone.
 
-## Plan
+## Design for the sidebar entry
 
-1. **Sidebar item layout.** Disassemble each push in `fn 0x17299a` and diff
-   the 168-byte items: find the label, the id and the panel each one selects.
-2. **Click path.** Follow a sidebar click to the write of the panel byte at
-   `0x3e8`.
-3. **Prototype, in a running client:** an inline hook after the last push
-   that appends a copy of an existing entry with the label "Ashcord" and a
-   sentinel panel value. Log clicks. Signatures anchored on
-   `logout_sidebar_item` (`RefTo` + `FunctionStart`) so they can be re-found
-   on each build.
-4. **The page.** When the sentinel panel is selected, show Ashcord's settings
-   as an overlay panel placed over the content area (the overlay already
-   follows Discord's window), and hide it when another panel is chosen.
-5. **Context menus.** Map an item's action field from `fn 0xa00fe22`'s
-   output, then add an "Ashcord" item to the message and user menus that runs
-   a palette command.
+1. **Redirect one call.** At `0x1760d6`, `fn 0x17299a` calls the Log Out row
+   constructor `fn 0x2095c9`, and that's its only caller. Pointing that
+   `call rel32` at Ashcord's function changes one instruction.
+2. **Ashcord's function** receives the same arguments, and:
+   - builds an "Ashcord" row by calling `fn 0x2095c9` itself, with id
+     `ashcord-settings` and a label from the i18n lookup with fallback
+     "Ashcord";
+   - swaps the row's vtable (`+0x58`) for Ashcord's own. The vtable keeps
+     the same size and alignment (32, 8), so Discord frees the closure
+     itself when the row goes away;
+   - pushes the row onto the `Vec`, which sits at `out + 0x1110` in the
+     caller's frame, growing it through `fn 0x25f600` when it's full;
+   - builds Log Out into `out` as before, so it still comes last.
+3. **The click** runs Ashcord's handler, which tells the overlay to show the
+   Ashcord settings page over the content area.
+4. **Leaving the page.** A hook on the panel setter `fn 0x13cf41` tells
+   Ashcord when another panel is picked, so the overlay page closes.
+5. **Later:** an "Ashcord" section header (a 64-byte section entry of
+   Ashcord's own, built by `fn 0x2931d6`), then context menus.
+
+Anchors to re-find it all on a new build:
+
+- `us-logout` (the redirected call is the first call after its `lea`);
+- `USER_SETTINGS_USER_SECTION` (the section table points at it);
+- the `mov [reg+3e8h], dl` inside the panel setter.
+
+## Open questions, to settle in a running client
+
+- Which of the two flags at `+0xa2`/`+0xa3` is "selected". The Ashcord row
+  should look selected while its page is open, and the real panel shouldn't.
+- The exact arguments of the click call (event, window, app). Ashcord's
+  handler ignores them, but it must not unwind into Discord: it catches
+  panics.
+- Where the content area is, so the overlay page covers it exactly.
+- Whether the frame offset `0x1110` holds across builds, or needs re-finding
+  each time like the addresses.
 
 ## Risks
 
