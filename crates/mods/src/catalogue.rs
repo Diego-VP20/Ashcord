@@ -8,8 +8,8 @@ use ashcord_ui::settings::Section;
 use crate::config::Settings;
 use crate::state::State;
 use crate::{
-    always_trust, anti_rickroll, badge, block_keywords, call_timer, channel_menu,
-    copy_emoji_markdown, copy_file_contents, copy_user_urls, disable_call_idle,
+    always_expand_roles, always_trust, anti_rickroll, badge, block_keywords, call_timer,
+    channel_menu, copy_emoji_markdown, copy_file_contents, copy_user_urls, disable_call_idle,
     dont_round_timestamps, friends_since, gateway, ghost_ping, idle, ignore_calls, ilovespam,
     keyword_notify, links, message_latency, message_logger, message_menu, message_tags, music_rpc,
     mutual_group_dms, no_blocked_messages, no_blocked_typing, no_f1, notrack, one_ping_per_dm,
@@ -160,6 +160,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &platform_indicators::PATCH,
     &timezones::PATCH,
     &dont_round_timestamps::PATCH,
+    &always_expand_roles::PATCH,
     &mutual_group_dms::PATCH,
     &user_voice_show::PATCH,
     &translate::PATCH,

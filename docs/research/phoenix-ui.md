@@ -388,6 +388,12 @@ Some plugins need one answer changed, not a screen drawn.
   set-volume functions (`fn 0xc5f6080` and its stream twin) clamp to `200.0`
   before the engine. VolumeBooster points those loads at bigger constants.
   The checker's `--refs` misses SSE loads like these: grep `--disasm` output.
+- **Profile roles.** The popout (`fn 0x116bc43`) lays out roles with
+  `fn 0x8f7e51d(out, roles, len, .., width, expanded)` and passes the section
+  (`fn 0x116921c`, then `fn 0x916d4b6`, "pb-roles-list") a toggle mode: 2 (none)
+  without an overflow, else the popout's `expanded` byte (0 shows "View
+  {numberOfItems} more", 1 "Collapse Roles"). The full profile's About tab
+  passes 2 with every role. AlwaysExpandRoles makes both reads constants.
 - **Relative timestamps.** `<t:…:R>` is formatted in `fn 0x12359199` (the
   style letters `tTdDfFsSR`). The R branch takes the distance in ms, divides it
   into seconds, minutes, hours, days, months (days / 30.x) and years (months /

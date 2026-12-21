@@ -14,6 +14,7 @@
 // The hooks run on Windows only for now; elsewhere their helpers go unused.
 #![cfg_attr(not(windows), allow(dead_code, unused_imports))]
 
+pub mod always_expand_roles;
 pub mod always_trust;
 pub mod anti_rickroll;
 pub mod api;

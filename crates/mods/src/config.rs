@@ -81,6 +81,10 @@ enabled = false
 # Masked links open without the "Leaving Discord" warning.
 enabled = false
 
+[always_expand_roles]
+# Profile popouts list every role, with no "View N more".
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false
