@@ -93,6 +93,32 @@ their own patches in their modules.
   `fn 0xc70d110`; "2026-12-syntax-highlighting-2"). Turning them on means
   forcing an experiment, which I haven't decided on.
 
+## From PhoeCord's list
+
+- **StreamCodecSelector.** Voice & Video only offers OpenH264. Phoenix has
+  codec and encoder deny lists (AV1/H265/H264; nvidia-dx11, amd-dx11,
+  intel-dx11, wmf-*, libvpx) in a DevTools panel that refuses non-staff, a
+  gate not to touch. Instead, hook the media engine's launch-options
+  serializer `fn 0x127ea323`: it writes `video_deny_codecs` (options
+  `+0x150`) and `video_deny_encoders` (`+0x168`); swap in Ashcord's lists,
+  call through, restore. Live: the string format (one optional string, likely
+  comma-separated) and whether the serializer runs in Discord's own process.
+- **ShowVoiceInMutedServers.** The channel list shows voice users with no
+  muted check (`fn 0x3ccae90` → `fn 0x3ce3197`), and collapsed categories
+  get a "voice-summary" row (`fn 0x3ccf82f`). What's left is "Hide Muted
+  Channels" dropping muted voice channels; that filter isn't found. Live:
+  which case hides voice users at all.
+- **FixCodeblockGap.** One function (`fn 0xfb716bb` → `fn 0xfb71790`) sets
+  the space around markdown blocks; code blocks (kind 4) get 6 px above and
+  0 below, compact mode 0 above and 8 below. Dropping the 6 px is
+  `movss xmm6,[6.0]` → `xorps` + `nop` at `0xfb717d5`. Live: which gap
+  PhoeCord means.
+- **Quest card.** `QuestBar` is a global set only if absent (`fn 0xcc8528`
+  at `0xbb917b`); skipping it may panic a reader. The visibility decision in
+  `fn 0xf1b3db` ("quest-bar-visibility") is the safer place to look.
+- **GifNames.** PhoeCord doesn't say what it does. GIF labels come from
+  `fn 0xd0835f0` (file name, else "GIF {index}").
+
 ## Not worth it, or out of scope
 
 - **WhoReacted.** Phoenix loads reactors only for the hover tooltip; the
