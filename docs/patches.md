@@ -84,6 +84,26 @@ find a function.
   `ashcord-check <exe> --imports` lists all of them. Delay-loaded imports
   can't be hooked this way. Wrap detour logic that could panic in
   `hooks::guard`: a panic must never unwind into Discord.
+- One decision in Discord's code (take a branch always or never, load a
+  different constant): `crate::code` plans the edit and `crate::data::apply`
+  writes it. Each planner checks the instruction is what it expects, so a
+  signature that lands somewhere new fails instead of breaking Discord:
+
+  ```rust
+  fn plan(image: &Image<'_>, hit: u32) -> Result<Rewrite, String> {
+      code::always_jump(image, hit + JAE) // or never_jump, or replace(at, from, to)
+  }
+
+  fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
+      let rewrite = plan(ctx.image, ctx.addresses["folder-open-test"].rva)?;
+      data::apply(ctx.image, &[rewrite])?;
+      Ok(Applied::Done("folders show their icon".into()))
+  }
+  ```
+
+  `code::hit` resolves a signature for `verify`, and `code::call_target`,
+  `jump_target` and `rip_target` read where an instruction points, to check
+  you have the right spot. `plain_folder_icon.rs` is a complete example.
 - Code: `ashcord_patch::hook::Hook::install(target, detour)` installs an inline
   hook and gives you a trampoline to call the original. Install hooks from
   `apply` (inside `DllMain`), when no other thread runs the client's code.
