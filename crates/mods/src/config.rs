@@ -115,6 +115,11 @@ enabled = false
 # Experimental: it changes one instruction in Discord.
 enabled = false
 
+[message_menu]
+# Add an Ashcord item to the message context menu. It opens the command
+# palette. Experimental: it changes one instruction in Discord.
+enabled = false
+
 [rich_presence]
 # Show your own Rich Presence ("Playing ...") on your profile.
 # Create an application at https://discord.com/developers/applications; its
@@ -167,6 +172,7 @@ pub struct Settings {
     pub badge: BadgeSettings,
     pub no_f1: Toggle,
     pub settings_entry: Toggle,
+    pub message_menu: Toggle,
     pub rich_presence: RichPresenceSettings,
 }
 
@@ -190,6 +196,7 @@ impl Default for Settings {
             badge: BadgeSettings::default(),
             no_f1: Toggle::default(),
             settings_entry: Toggle::default(),
+            message_menu: Toggle::default(),
             rich_presence: RichPresenceSettings::default(),
         }
     }

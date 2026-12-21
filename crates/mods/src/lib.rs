@@ -19,6 +19,7 @@ pub mod data;
 pub mod hooks;
 pub mod idle;
 pub mod links;
+pub mod message_menu;
 pub mod no_f1;
 pub mod notrack;
 pub mod overlay;
