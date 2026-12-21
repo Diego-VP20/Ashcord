@@ -97,6 +97,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | HideMedia | "Hide or Show Media" in the message menu: the media list builder hands back nothing for hidden messages, so their images, videos and embed pictures go. File cards and embed text stay. Not yet: remembering across restarts, a hover button. |
 | SpotifyKeepPlaying | Discord's 30-second auto pause returns at once. Nothing is sent to Spotify. From PhoeCord's SpotifyTweaks (the in-scope part). |
 | HideNitroClutter | The Nitro Home, Shop and Quests rows are never registered with the DM list (their `call push` is a `nop`), each on its own switch. From PhoeCord's list. Not yet: the quest card, Nitro upsell banners. |
+| ShowHiddenThings | The timeout icon by a timed-out member's name shows for everyone: the timeout-end lookup ignores its "may moderate" answer. It feeds only display code, so no moderator action opens up. Not yet: paused invites, the end time in the tooltip. Hidden channels and the rest that work around permissions won't be built. |
 | NoOnboardingDelay | Onboarding's welcome screen moves on without Discord's three-second wait (a setting, 0 to 3 s). |
 | ColorSighted | Statuses are plain coloured dots: idle, do not disturb, offline and streaming take online's shape in both the animated and the static indicator. The mobile phone stays. |
 | BetterGifPicker | The GIF picker opens on Favorites: its first page byte starts at 4 instead of 0. |
@@ -150,8 +151,8 @@ tried in a running client, so they come a few at a time, most-wanted first.
 Not Vencord plugins, but PhoeCord has them: SendAndForget (stay in the
 channel after forwarding), InstantScreenshare, StreamCodecSelector,
 ShowVoiceInMutedServers, FixCodeblockGap, the quest card and Nitro upsell
-banners, BetterActivities, GifNames, the parts of ShowHiddenThings that
-show what Discord already sent, and ChannelTabs.
+banners, BetterActivities, GifNames, ShowHiddenThings' paused-invites badge and
+ChannelTabs.
 
 ## Won't build
 

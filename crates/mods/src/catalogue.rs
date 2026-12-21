@@ -23,10 +23,10 @@ use crate::{
     override_forum_defaults, plain_folder_icon, platform_indicators, reaction_notify,
     relationship_notifier, relaunch, reverse_image_search, review_db, rpc, secret_ringtone,
     send_more, send_timestamps, send_tweaks, server_info, server_menu, session_alert,
-    settings_entry, show_all_message_buttons, silent_typing, spoiler_mode, spotify_keep_playing,
-    spotify_share, sticker_paste, super_reaction_tweaks, theme, timezones, trace, translate,
-    tray_menu, typing_tweaks, unlocked_avatar_zoom, updates, user_menu, user_voice_show, usrbg,
-    view_icons, view_raw, voice_download, voice_notify, volume_booster,
+    settings_entry, show_all_message_buttons, show_hidden_things, silent_typing, spoiler_mode,
+    spotify_keep_playing, spotify_share, sticker_paste, super_reaction_tweaks, theme, timezones,
+    trace, translate, tray_menu, typing_tweaks, unlocked_avatar_zoom, updates, user_menu,
+    user_voice_show, usrbg, view_icons, view_raw, voice_download, voice_notify, volume_booster,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -206,6 +206,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &hide_media::PATCH,
     &spotify_keep_playing::PATCH,
     &hide_nitro_clutter::PATCH,
+    &show_hidden_things::PATCH,
     &loading_quotes::PATCH,
     &usrbg::PATCH,
     &global_badges::PATCH,

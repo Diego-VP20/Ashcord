@@ -119,6 +119,7 @@ pub mod settings_doc;
 pub mod settings_entry;
 pub mod shell;
 pub mod show_all_message_buttons;
+pub mod show_hidden_things;
 pub mod silent_typing;
 pub mod spoiler_mode;
 pub mod spotify_keep_playing;

@@ -268,6 +268,10 @@ nitro = true
 shop = true
 quests = true
 
+[show_hidden_things]
+# Show timeout icons to everyone, not only moderators.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

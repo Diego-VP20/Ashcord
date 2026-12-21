@@ -116,6 +116,13 @@ their own patches in their modules.
 - **Quest card.** `QuestBar` is a global set only if absent (`fn 0xcc8528`
   at `0xbb917b`); skipping it may panic a reader. The visibility decision in
   `fn 0xf1b3db` ("quest-bar-visibility") is the safer place to look.
+- **BetterActivities.** Member rows show the first activity and a "+N" chip
+  (count set in `fn 0x1253a120`, drawn in `fn 0x1252085e`); popouts already
+  stack every activity. Icons per kind: redirect that call to read each
+  activity's kind, and the quest-icon call `fn 0xdde0285` to add icons. Live:
+  the icon IDs for game, music and stream (only quest, 6, is known).
+- **ShowHiddenThings, paused invites.** The server list's badge decision is
+  at `0x26b3373`; live: whether its selector checks a permission.
 - **GifNames.** PhoeCord doesn't say what it does. GIF labels come from
   `fn 0xd0835f0` (file name, else "GIF {index}").
 
