@@ -348,6 +348,26 @@ settings.
 **What's not on the page yet:** settings that aren't switches (theme file,
 idle minutes, search engine) still live in the Ashcord Settings window.
 
+### Decisions worth flipping (Stable 101989)
+
+Some plugins need one answer changed, not a screen drawn.
+
+- **Masked links.** The link click handler `fn 0x10c2b809` asks
+  `fn 0x1121867c(store, domain)` whether the domain is trusted, and skips
+  the "Leaving Discord" dialog when `!masked || trusted`. The dialog's
+  "Trust … from now on" box calls `fn 0x1121840b` (domains) and
+  `fn 0x112183a6` (protocols, through `fn 0x10c2b619`). AlwaysTrust makes
+  `fn 0x1121867c` answer yes.
+- **Lonely calls (not done).** The disconnect is the async task
+  `fn 0xc4e1f70`, which tags it `call_idle_disconnect`; the task is reached
+  only through its vtable at `0x17f0e270`. `call_idle.rs` in the desktop crate
+  (`fn 0x47d26b9`, `fn 0x47d2658`) holds the popups, not the timer. Next:
+  trace who creates the task.
+- **Blocked replies (not done).** `fn 0xcbba0b0` builds the
+  `UNBLOCK_TO_JUMP` / `UNIGNORE_TO_JUMP` / `JUMP_REJECTED_SPAM` dialog, called
+  from `fn 0xa109e06`, which six closures reach through vtables. The decision
+  is in one of those closures.
+
 ## Design for the sidebar entry
 
 Steps 1 to 4 are built and work; 5 is next.

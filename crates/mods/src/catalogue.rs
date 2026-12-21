@@ -8,15 +8,15 @@ use ashcord_ui::settings::Section;
 use crate::config::Settings;
 use crate::state::State;
 use crate::{
-    anti_rickroll, badge, block_keywords, call_timer, channel_menu, copy_emoji_markdown,
-    copy_file_contents, copy_user_urls, friends_since, gateway, ghost_ping, idle, ignore_calls,
-    ilovespam, keyword_notify, links, message_latency, message_logger, message_menu, message_tags,
-    music_rpc, mutual_group_dms, no_blocked_messages, no_blocked_typing, no_f1, notrack,
-    one_ping_per_dm, online_notify, outgoing, overlay, reaction_notify, relationship_notifier,
-    relaunch, reverse_image_search, review_db, rpc, secret_ringtone, send_more, send_timestamps,
-    send_tweaks, session_alert, settings_entry, silent_typing, spoiler_mode, spotify_share, theme,
-    trace, translate, tray_menu, updates, user_menu, user_voice_show, view_icons, view_raw,
-    voice_download, voice_notify,
+    always_trust, anti_rickroll, badge, block_keywords, call_timer, channel_menu,
+    copy_emoji_markdown, copy_file_contents, copy_user_urls, friends_since, gateway, ghost_ping,
+    idle, ignore_calls, ilovespam, keyword_notify, links, message_latency, message_logger,
+    message_menu, message_tags, music_rpc, mutual_group_dms, no_blocked_messages,
+    no_blocked_typing, no_f1, notrack, one_ping_per_dm, online_notify, outgoing, overlay,
+    reaction_notify, relationship_notifier, relaunch, reverse_image_search, review_db, rpc,
+    secret_ringtone, send_more, send_timestamps, send_tweaks, session_alert, settings_entry,
+    silent_typing, spoiler_mode, spotify_share, theme, trace, translate, tray_menu, updates,
+    user_menu, user_voice_show, view_icons, view_raw, voice_download, voice_notify,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -107,6 +107,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &notrack::PATCH,
     &silent_typing::PATCH,
     &secret_ringtone::PATCH,
+    &always_trust::PATCH,
     &links::REPLACE_GOOGLE_SEARCH,
     &links::CLEAR_URLS,
     &links::OPEN_IN_APP,

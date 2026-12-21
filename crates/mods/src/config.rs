@@ -77,6 +77,10 @@ enabled = false
 # Calls always ring with Discord's secret ringtone.
 enabled = false
 
+[always_trust]
+# Masked links open without the "Leaving Discord" warning.
+enabled = false
+
 [clear_urls]
 # Remove tracking parameters (utm_*, fbclid, si, ...) from links you open.
 enabled = false

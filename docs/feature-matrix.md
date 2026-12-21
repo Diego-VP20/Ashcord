@@ -20,6 +20,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | Plugin | Notes |
 |---|---|
 | AlwaysSilent | Every message is sent as `@silent`. Vencord's SilentMessageToggle as a setting; Phoenix has `@silent` built in for single messages. |
+| AlwaysTrust | Masked web links; links to other apps (`steam://`) still ask. Off by default. |
 | AnonymiseFileNames | |
 | AntiRickroll | |
 | BetterSessions | As **NewLoginAlert**: a notification when your account signs in somewhere new. |
@@ -85,10 +86,10 @@ each says so in its settings and stays off by default.
 ## Planned: needs a UI hook
 
 AccountPanelServerProfile, AddAttachments, AlwaysAnimate, AlwaysExpandRoles,
-AlwaysTrust, BetterFolders, BetterGifAltText, BetterGifPicker,
+BetterFolders, BetterGifAltText, BetterGifPicker,
 BetterRoleContext, BetterRoleDot, BetterSearch, BetterSettings,
 BetterUploadButton, BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW,
-CharacterCounter, ColorSighted, CopyEmojiMarkdown, DirectFileDownload,
+CharacterCounter, ColorSighted, DirectFileDownload,
 DisableCallIdle, DontRoundMyTimestamps, ExpressionManager, FavoriteEmojiFirst,
 FixImagesQuality, FixSpotifyEmbeds, ForceOwnerCrown, FullSearchContext, GifPaste,
 GreetStickerPicker, HideMedia, ImageFilename, ImageLink, ImageZoom,
