@@ -81,6 +81,11 @@ enabled = false
 # Masked links open without the "Leaving Discord" warning.
 enabled = false
 
+[global_badges]
+# "View Badges" in a user's menu. Downloads the whole badge list.
+enabled = false
+custom = false
+
 [usrbg]
 # "Open USRBG Banner" in a user's menu. Downloads USRBG's whole list.
 enabled = false

@@ -68,6 +68,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | AlwaysExpandRoles | Profile popouts lay out every role and get no "View N more" button: two reads of the popout's `expanded` byte become constants. The full profile already shows them all. |
 | LoadingQuotes | Your own lines (or a few of Ashcord's) on the "Connecting" screen instead of Discord's tips, optionally mixed with them. |
 | USRBG | "Open USRBG Banner" in a user's menu, opened in your browser. Ashcord downloads the whole list (about 6 MB) on first use and hourly after, so USRBG never learns whose banner you open. Banners in profiles need UI. |
+| GlobalBadges | "View Badges" in a user's menu lists the badges 17 other client mods give them, from Equicord's GlobalBadges list (which includes Vencord's). The whole list (about 2 MB) is downloaded, so the service never learns whose badges you look at. Icons next to names need UI. |
 | Translate | Messages that arrived while Discord was running; result in a notification and on the clipboard. |
 | Unindent | |
 | UserVoiceShow | "Find in Voice" in a user's menu; an icon in member lists needs UI. |
@@ -88,7 +89,7 @@ of iLoveSpam, NoBlockedMessages and MessageLogger.
 
 ## Planned: needs a third-party service
 
-Dearrow, Decor, GlobalBadges: each shows its data inside
+Dearrow and Decor: each shows its data inside
 Discord's screens, so each also needs a UI hook. Each sends data to a service outside Discord, so
 each says so in its settings and stays off by default.
 

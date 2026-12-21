@@ -36,6 +36,7 @@ pub mod dont_round_timestamps;
 pub mod friends_since;
 pub mod gateway;
 pub mod ghost_ping;
+pub mod global_badges;
 pub mod hooks;
 pub mod http;
 pub mod idle;
