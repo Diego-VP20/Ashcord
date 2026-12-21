@@ -318,6 +318,13 @@ enabled = false
 # "Online On" in a user's menu: which devices they're online on.
 enabled = false
 
+[timezones]
+# "Local Time" in a user's menu. zones: your own list of
+# user_id=Area/City; database: also ask TimezoneDB (sends the user's ID).
+enabled = false
+zones = ""
+database = false
+
 [server_info]
 # "Server Info" in a server's menu: when it was made, when you joined,
 # members, boosts and who's in voice. Needs [server_menu].

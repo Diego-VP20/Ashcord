@@ -16,8 +16,8 @@ use crate::{
     platform_indicators, reaction_notify, relationship_notifier, relaunch, reverse_image_search,
     review_db, rpc, secret_ringtone, send_more, send_timestamps, send_tweaks, server_info,
     server_menu, session_alert, settings_entry, silent_typing, spoiler_mode, spotify_share, theme,
-    trace, translate, tray_menu, updates, user_menu, user_voice_show, view_icons, view_raw,
-    voice_download, voice_notify, volume_booster,
+    timezones, trace, translate, tray_menu, updates, user_menu, user_voice_show, view_icons,
+    view_raw, voice_download, voice_notify, volume_booster,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -158,6 +158,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &friends_since::PATCH,
     &server_info::PATCH,
     &platform_indicators::PATCH,
+    &timezones::PATCH,
     &mutual_group_dms::PATCH,
     &user_voice_show::PATCH,
     &translate::PATCH,

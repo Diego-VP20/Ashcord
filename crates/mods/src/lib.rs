@@ -85,6 +85,7 @@ pub mod spotify_share;
 pub mod state;
 pub mod theme;
 pub mod time;
+pub mod timezones;
 pub mod toast;
 pub mod trace;
 pub mod translate;
