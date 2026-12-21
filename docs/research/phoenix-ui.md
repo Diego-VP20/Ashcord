@@ -358,6 +358,13 @@ Some plugins need one answer changed, not a screen drawn.
   "Trust … from now on" box calls `fn 0x1121840b` (domains) and
   `fn 0x112183a6` (protocols, through `fn 0x10c2b619`). AlwaysTrust makes
   `fn 0x1121867c` answer yes.
+- **Volume limits.** The user-volume menu (`fn 0x477b060`) builds its slider
+  through `fn 0x456fef7`, which calls the slider builder `fn 0xaa0c520` with
+  min 0 and max `200.0` (`movss xmm2, [rip+…]`). The curve from stored volume
+  to slider position (`fn 0xa2d92a4`) ends in `minsd` against `200.0`, and the
+  set-volume functions (`fn 0xc5f6080` and its stream twin) clamp to `200.0`
+  before the engine. VolumeBooster points those loads at bigger constants.
+  The checker's `--refs` misses SSE loads like these: grep `--disasm` output.
 - **Lonely calls (not done).** The disconnect is the async task
   `fn 0xc4e1f70`, which tags it `call_idle_disconnect`; the task is reached
   only through its vtable at `0x17f0e270`. `call_idle.rs` in the desktop crate

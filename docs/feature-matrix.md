@@ -67,6 +67,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | ViewIcons | Avatars, from a user's menu. Banners need REST. |
 | ViewRaw | Messages that arrived while Discord was running. |
 | VoiceDownload | |
+| VolumeBooster | User volume to 400%. Stream volume isn't checked yet. |
 
 Ashcord's own: GhostPing, ReactionNotify, OnlineNotify, NoBlockedTyping,
 themes, the update pause, keep-on-restart and the unknown-build safety net.
@@ -103,7 +104,7 @@ RevealAllSpoilers, RoleColorEverywhere, ServerInfo, ServerListIndicators, ShikiC
 ShowMeYourName, ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
 StickerPaste, StreamerModeOnStream, SuperReactionTweaks, TypingIndicator,
 TypingTweaks, UnlockedAvatarZoom, UserMessagesPronouns,
-VoiceChatDoubleClick, VoiceMessages, VolumeBooster, WebScreenShare,
+VoiceChatDoubleClick, VoiceMessages, WebScreenShare,
 WhoReacted.
 
 Each needs Discord's drawing code for that screen found by signature and

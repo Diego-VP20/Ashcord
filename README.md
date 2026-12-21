@@ -101,6 +101,7 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | ⌨️ **NoF1** | F1 no longer opens Discord's help centre. | 🧪 |
 | 📞 **SecretRingToneEnabler** | Calls always ring with Discord's secret ringtone. | 🧪 |
 | 🔗 **AlwaysTrust** | Masked links open without the "Leaving Discord" warning. Off by default. | 🧪 |
+| 🔊 **VolumeBooster** | The volume slider in a user's menu goes up to 400%. | 🧪 |
 | ⏸️ **Update pause** | Holds Discord on a build Ashcord supports until Ashcord catches up (at most 7 days). | ✅ |
 
 ✅ tested in the real client · 🧪 new, checked against build 2.0.101989 with [`ashcord-check`](#-checking-a-new-discord-build) and **looking for testers**

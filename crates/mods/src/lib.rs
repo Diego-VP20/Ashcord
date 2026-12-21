@@ -92,5 +92,6 @@ pub mod view_icons;
 pub mod view_raw;
 pub mod voice_download;
 pub mod voice_notify;
+pub mod volume_booster;
 
 pub use catalogue::{Applied, ApplyCtx, KNOWN_BUILDS, ModPatch, PATCHES};

@@ -16,7 +16,7 @@ use crate::{
     reaction_notify, relationship_notifier, relaunch, reverse_image_search, review_db, rpc,
     secret_ringtone, send_more, send_timestamps, send_tweaks, session_alert, settings_entry,
     silent_typing, spoiler_mode, spotify_share, theme, trace, translate, tray_menu, updates,
-    user_menu, user_voice_show, view_icons, view_raw, voice_download, voice_notify,
+    user_menu, user_voice_show, view_icons, view_raw, voice_download, voice_notify, volume_booster,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -108,6 +108,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &silent_typing::PATCH,
     &secret_ringtone::PATCH,
     &always_trust::PATCH,
+    &volume_booster::PATCH,
     &links::REPLACE_GOOGLE_SEARCH,
     &links::CLEAR_URLS,
     &links::OPEN_IN_APP,
