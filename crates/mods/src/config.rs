@@ -280,6 +280,10 @@ folder = ""
 # A toast with the file's name and folder.
 toast = true
 
+[fix_codeblock_gap]
+# No extra space above code blocks in messages.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

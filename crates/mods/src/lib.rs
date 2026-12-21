@@ -46,6 +46,7 @@ pub mod dearrow;
 pub mod direct_file_download;
 pub mod disable_call_idle;
 pub mod dont_round_timestamps;
+pub mod fix_codeblock_gap;
 pub mod fix_images_quality;
 pub mod fix_spotify_embeds;
 pub mod friends_since;

@@ -92,6 +92,9 @@ their own patches in their modules.
 
 ## From PhoeCord's list
 
+- **FixCodeblockGap, below.** Built for the space above. In compact mode
+  `fn 0xfb716bb` gives kinds 0, 3, 4 and 5 8 px after; a hook zeroing `xmm1`
+  for kind 4 removes it for code blocks only.
 - **SendAndForget.** Nothing in the forward flow (`fn 0x2c51679`, toast
   `fn 0x125aa460`, modal close `fn 0x2c40e60`) navigates. Live: forward a
   message and see whether the channel changes; if not, it's already Phoenix's
@@ -114,11 +117,7 @@ their own patches in their modules.
   get a "voice-summary" row (`fn 0x3ccf82f`). What's left is "Hide Muted
   Channels" dropping muted voice channels; that filter isn't found. Live:
   which case hides voice users at all.
-- **FixCodeblockGap.** One function (`fn 0xfb716bb` → `fn 0xfb71790`) sets
-  the space around markdown blocks; code blocks (kind 4) get 6 px above and
-  0 below, compact mode 0 above and 8 below. Dropping the 6 px is
-  `movss xmm6,[6.0]` → `xorps` + `nop` at `0xfb717d5`. Live: which gap
-  PhoeCord means.
+
 - **Quest card.** `QuestBar` is a global set only if absent (`fn 0xcc8528`
   at `0xbb917b`); skipping it may panic a reader. The visibility decision in
   `fn 0xf1b3db` ("quest-bar-visibility") is the safer place to look.

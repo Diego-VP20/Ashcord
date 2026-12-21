@@ -99,6 +99,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | HideNitroClutter | The Nitro Home, Shop and Quests rows are never registered with the DM list (their `call push` is a `nop`), each on its own switch. From PhoeCord's list. Not yet: the quest card, Nitro upsell banners. |
 | ShowHiddenThings | The timeout icon by a timed-out member's name shows for everyone: the timeout-end lookup ignores its "may moderate" answer. It feeds only display code, so no moderator action opens up. Not yet: paused invites, the end time in the tooltip. Hidden channels and the rest that work around permissions won't be built. |
 | DirectFileDownload | Each Save dialog Discord creates is wrapped in a proxy that answers at once with a free name in Downloads (or a chosen folder); Shift shows the real dialog. Through a shared `CoCreateInstance` import hook (`com.rs`), so no Discord code changes. |
+| FixCodeblockGap | The markdown spacing table's 6 px before a code block becomes 0, found by walking its jump table. From PhoeCord's list. Not yet: the 8 px below in compact mode. |
 | NoOnboardingDelay | Onboarding's welcome screen moves on without Discord's three-second wait (a setting, 0 to 3 s). |
 | ColorSighted | Statuses are plain coloured dots: idle, do not disturb, offline and streaming take online's shape in both the animated and the static indicator. The mobile phone stays. |
 | BetterGifPicker | The GIF picker opens on Favorites: its first page byte starts at 4 instead of 0. |
@@ -151,7 +152,7 @@ tried in a running client, so they come a few at a time, most-wanted first.
 
 Not Vencord plugins, but PhoeCord has them: SendAndForget (stay in the
 channel after forwarding), InstantScreenshare, StreamCodecSelector,
-ShowVoiceInMutedServers, FixCodeblockGap, the quest card and Nitro upsell
+ShowVoiceInMutedServers, the quest card and Nitro upsell
 banners, BetterActivities, GifNames, ShowHiddenThings' paused-invites badge and
 ChannelTabs.
 
