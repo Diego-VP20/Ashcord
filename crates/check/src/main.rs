@@ -42,7 +42,7 @@ Mapping Phoenix (addresses are RVAs in hex):
   --find <text>         where text is, and the code and tables that use it
   --pattern <bytes>     code matching an IDA-style pattern, like 48 8D ?? E8
   --refs <rva>          what refers to an address
-  --refs-in <rva> [len] code that loads any address in a range (256)
+  --refs-in <rva> [len] code that loads any address in a range (256; hex ok)
   --disasm <rva> [n]    n instructions from rva (default 40), annotated
   --function <rva>      the whole function containing rva
   --qwords <rva> [n]    n 8-byte values (default 16), annotated";
@@ -108,7 +108,13 @@ fn parse_args() -> Result<Args, String> {
                 let rva = it.next().ok_or(format!("{flag} needs an RVA"))?;
                 let rva = research::parse_rva(&rva.to_string_lossy())?;
                 let mut count = |default: usize| -> usize {
-                    match it.peek().and_then(|n| n.to_str()?.parse().ok()) {
+                    match it.peek().and_then(|n| {
+                        let n = n.to_str()?;
+                        match n.strip_prefix("0x") {
+                            Some(hex) => usize::from_str_radix(hex, 16).ok(),
+                            None => n.parse().ok(),
+                        }
+                    }) {
                         Some(n) => {
                             it.next();
                             n
