@@ -94,6 +94,7 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 😀 **CopyEmojiMarkdown** | "Copy Emoji Markdown" in a message's menu. | 🧪 |
 | ⭐ **ReviewDB** | "View Reviews" in a user's menu shows their ReviewDB reviews (read only). | 🧪 |
 | 🤝 **FriendsSince** | "Friends Since" in a friend's menu. | 🧪 |
+| 🏰 **ServerInfo** | "Server Info" in a server's menu: when it was made, when you joined, members, boosts, who's in voice. | 🧪 |
 | 👥 **MutualGroupDMs** | "Mutual Group DMs" in a user's menu. | 🧪 |
 | 🔊 **UserVoiceShow** | "Find in Voice" in a user's menu says which voice channel they're in. | 🧪 |
 | 🎙️ **VoiceDownload** | "Download Voice Message" in a voice message's menu. | 🧪 |
@@ -174,7 +175,7 @@ Prefer text files? Everything lives in `%APPDATA%\Ashcord\settings.toml`, with a
 | `ASHCORD_FORCE=1` | activate in any process (for tests) |
 | `ASHCORD_TRACE` | developer probe: hook the functions at these RVAs (`0x1234,0x5678`) and log which code called them; `0x1234:0x78` also logs the vtable that the first argument's field at `+0x78` points to, never any data |
 | `ASHCORD_TRACE_OUT` | developer probe: `0x1234:12` hooks one function that returns a large value through its first argument and logs the shape of each result (small numbers, RVAs, `ptr`), never any data |
-| `ASHCORD_MENU_RUN` | developer probe: 30 seconds after start, run these user-menu items (`friends-since,review-db-view`) on someone in voice with you or a friend, without opening the menu |
+| `ASHCORD_MENU_RUN` | developer probe: 30 seconds after start, run these user- or server-menu items (`friends-since,server-info`) on someone in voice or a friend, and on a server, without opening the menu |
 
 </details>
 

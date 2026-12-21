@@ -44,6 +44,7 @@ impl Closure {
             } => (1u32, channel_id, message_id),
             Target::User { user_id } => (2, user_id, 0),
             Target::Channel { channel_id } => (3, channel_id, 0),
+            Target::Server { guild_id } => (4, guild_id, 0),
         };
         out[0..4].copy_from_slice(&MAGIC.to_le_bytes());
         out[4..8].copy_from_slice(&self.key.to_le_bytes());
@@ -71,6 +72,7 @@ impl Closure {
             },
             2 => Target::User { user_id: a },
             3 => Target::Channel { channel_id: a },
+            4 => Target::Server { guild_id: a },
             _ => return None,
         };
         Some(Closure {
@@ -92,6 +94,7 @@ pub fn add_probe_item(menu: ashcord_ui::menu::Menu) {
         Menu::Message => "ashcord-probe-message",
         Menu::User => "ashcord-probe-user",
         Menu::Channel => "ashcord-probe-channel",
+        Menu::Server => "ashcord-probe-server",
     };
     ashcord_ui::menu::add(
         MenuItem {
@@ -110,10 +113,11 @@ pub fn add_probe_item(menu: ashcord_ui::menu::Menu) {
     );
 }
 
-/// With `ASHCORD_MENU_RUN=item-id,other-id`, runs those user-menu items once,
-/// 30 seconds after start, on someone the Gateway reported: someone in voice
-/// with you, else a friend. For testing items in a running client without
-/// opening the menu; it logs only item ids and the user's ID.
+/// With `ASHCORD_MENU_RUN=item-id,other-id`, runs those user- and server-menu
+/// items once, 30 seconds after start, on someone the Gateway reported
+/// (someone in voice, else a friend) and on a server (one with people in
+/// voice, else any). For testing items in a running client without opening
+/// the menu; it logs only item ids and IDs.
 pub fn start_run_probe() {
     use ashcord_ui::menu::{Menu, Target};
     let Ok(list) = std::env::var("ASHCORD_MENU_RUN") else {
@@ -141,17 +145,39 @@ pub fn start_run_probe() {
                 log::warn!("menu-run: nobody to run the items on");
                 return;
             };
-            for (key, item) in ashcord_ui::menu::items(Menu::User) {
-                if ids.iter().any(|i| i == item.id) {
-                    log::info!("menu-run: {} on user {user_id}", item.id);
-                    ashcord_ui::menu::run(key, Target::User { user_id });
-                    std::thread::sleep(std::time::Duration::from_secs(4));
+            let guild_id = probe_server();
+            let menus = [Menu::User, Menu::Server];
+            for (menu, (key, item)) in menus
+                .into_iter()
+                .flat_map(|m| ashcord_ui::menu::items(m).into_iter().map(move |i| (m, i)))
+            {
+                if !ids.iter().any(|i| i == item.id) {
+                    continue;
                 }
+                let target = match (menu, guild_id) {
+                    (Menu::Server, Some(guild_id)) => Target::Server { guild_id },
+                    (Menu::Server, None) => continue,
+                    _ => Target::User { user_id },
+                };
+                log::info!("menu-run: {} on {target:?}", item.id);
+                ashcord_ui::menu::run(key, target);
+                std::thread::sleep(std::time::Duration::from_secs(4));
             }
         });
     if let Err(e) = spawned {
         log::warn!("menu-run: {e}");
     }
+}
+
+/// A server someone's in voice in, else any server.
+fn probe_server() -> Option<u64> {
+    let guard = crate::people::get();
+    let p = guard.as_ref()?;
+    p.voice
+        .values()
+        .find_map(|(g, _)| g.clone())
+        .or_else(|| p.servers.keys().next().cloned())
+        .and_then(|id| id.parse().ok())
 }
 
 /// Someone in voice who isn't you, else a friend.
@@ -352,6 +378,7 @@ mod tests {
             },
             Target::User { user_id: 7 },
             Target::Channel { channel_id: 9 },
+            Target::Server { guild_id: 11 },
         ] {
             let c = Closure { key: 12, target };
             assert_eq!(Closure::decode(&c.encode()), Some(c));

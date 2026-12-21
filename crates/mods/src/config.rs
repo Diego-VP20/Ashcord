@@ -146,6 +146,11 @@ enabled = false
 # changes one instruction in Discord.
 enabled = false
 
+[server_menu]
+# Let mods add items to the server list's context menu. Experimental: it
+# changes Discord's code.
+enabled = false
+
 [message_logger]
 # Keep deleted messages, marked as deleted, and what edited messages said
 # before. Only messages that arrived while Discord was open; nothing leaves
@@ -303,6 +308,11 @@ enabled = false
 
 [friends_since]
 # "Friends Since" in a friend's menu says when you became friends.
+enabled = false
+
+[server_info]
+# "Server Info" in a server's menu: when it was made, when you joined,
+# members, boosts and who's in voice. Needs [server_menu].
 enabled = false
 
 [mutual_group_dms]

@@ -71,6 +71,8 @@ pub mod secret_ringtone;
 pub mod send_more;
 pub mod send_timestamps;
 pub mod send_tweaks;
+pub mod server_info;
+pub mod server_menu;
 pub mod session_alert;
 pub mod settings_doc;
 pub mod settings_entry;

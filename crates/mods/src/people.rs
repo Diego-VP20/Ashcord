@@ -52,6 +52,20 @@ pub struct People {
     /// Where each user the Gateway reported in voice is: their server
     /// (`None` for a DM or group call) and channel.
     pub voice: HashMap<String, (Option<String>, String)>,
+    /// What the Gateway said about each server the accounts are in.
+    pub servers: HashMap<String, Server>,
+}
+
+/// A server, as far as the Gateway described it. Phoenix's READY leaves out
+/// most of a server (its name, roles and channels come from a cache), so
+/// these are the parts it does send.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Server {
+    /// When the account joined, as the API's ISO 8601 time.
+    pub joined_at: Option<String>,
+    pub member_count: Option<u64>,
+    /// Server boosts.
+    pub boosts: Option<u64>,
 }
 
 static PEOPLE: Mutex<Option<People>> = Mutex::new(None);
@@ -176,6 +190,12 @@ struct Guild {
     #[serde(default)]
     name: Option<String>,
     #[serde(default)]
+    joined_at: Option<String>,
+    #[serde(default)]
+    member_count: Option<u64>,
+    #[serde(default)]
+    premium_subscription_count: Option<u64>,
+    #[serde(default)]
     properties: Option<GuildProperties>,
     #[serde(default)]
     channels: Vec<Channel>,
@@ -210,6 +230,13 @@ struct SupplementalGuild {
 struct Recipient {
     channel_id: String,
     user: User,
+}
+
+#[derive(Deserialize)]
+struct GuildDelete {
+    id: String,
+    #[serde(default)]
+    unavailable: bool,
 }
 
 #[derive(Deserialize)]
@@ -275,6 +302,15 @@ fn observe(d: &Dispatch<'_>) -> Verdict {
         "GUILD_CREATE" | "GUILD_UPDATE" => {
             if let Ok(g) = serde_json::from_str::<Guild>(d.d) {
                 add_guild(people, g);
+            }
+        }
+        "GUILD_DELETE" => {
+            // `unavailable` means an outage, not leaving.
+            if let Ok(g) = serde_json::from_str::<GuildDelete>(d.d)
+                && !g.unavailable
+            {
+                people.servers.remove(&g.id);
+                people.guilds.remove(&g.id);
             }
         }
         "CHANNEL_CREATE" | "CHANNEL_UPDATE" => {
@@ -372,6 +408,17 @@ fn add_relationship(people: &mut People, r: Relationship) {
 }
 
 fn add_guild(people: &mut People, g: Guild) {
+    let server = people.servers.entry(g.id.clone()).or_default();
+    // An update leaves out what didn't change.
+    if g.joined_at.is_some() {
+        server.joined_at = g.joined_at;
+    }
+    if g.member_count.is_some() {
+        server.member_count = g.member_count;
+    }
+    if g.premium_subscription_count.is_some() {
+        server.boosts = g.premium_subscription_count;
+    }
     for c in g.channels {
         add_channel(people, c);
     }
@@ -471,6 +518,27 @@ mod tests {
         let left = serde_json::from_str(r#"{"user_id":"2","channel_id":null}"#).unwrap();
         set_voice(&mut p, left, None);
         assert!(!p.voice.contains_key("2"));
+    }
+
+    #[test]
+    fn keeps_server_facts_across_updates() {
+        let ready = r#"{"user":{"id":"1"},
+            "guilds":[{"id":"7","joined_at":"2022-05-01T00:00:00+00:00","member_count":40,
+                       "premium_subscription_count":2,"lazy":true}]}"#;
+        let mut p = People::default();
+        apply_ready(&mut p, serde_json::from_str(ready).unwrap());
+        add_guild(
+            &mut p,
+            serde_json::from_str(r#"{"id":"7","member_count":41}"#).unwrap(),
+        );
+        assert_eq!(
+            p.servers["7"],
+            Server {
+                joined_at: Some("2022-05-01T00:00:00+00:00".into()),
+                member_count: Some(41),
+                boosts: Some(2),
+            }
+        );
     }
 
     #[test]

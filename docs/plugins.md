@@ -120,7 +120,7 @@ registers handlers; the work happens in the handlers.
 | `ctx.on(events, handler)` | Call `handler` for each Gateway event named in `events`. |
 | `ctx.on_send(handler)` | Call `handler` with each message you send, as JSON, before it leaves. |
 | `ctx.on_open(handler)` | Call `handler` with each web link you open from Discord; return `Keep`, `Open(other)` or `Block`. |
-| `ctx.menu(menu, id, label, run)` | Add an item to a right-click menu (`Menu::Message`, `Menu::User`, `Menu::Channel`). |
+| `ctx.menu(menu, id, label, run)` | Add an item to a right-click menu (`Menu::Message`, `Menu::User`, `Menu::Channel`, `Menu::Server`). |
 | `ctx.skip(reason)` | Stay off, for a reason shown in the log, like "no words set". |
 
 Handlers can be closures, so values read in `start` move into them; no

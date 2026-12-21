@@ -7,8 +7,9 @@ and Ashcord items in Discord's context menus, instead of (or as well as) the
 Status: **the sidebar entry works** in 2.0.101989 (the `settings-entry` mod,
 `crates/mods/src/settings_entry.rs`): an "Ashcord" row above Log Out that
 opens Ashcord's settings page, drawn by Discord with Discord's own
-switches. The message, user and channel menus take items from mods (`message-menu`,
-`user-menu`, `channel-menu`), and all three work live. Addresses are RVAs in Phoenix **2.0.101989** and move with
+switches. The message, user, channel and server menus take items from mods
+(`message-menu`, `user-menu`, `channel-menu`, `server-menu`); the first three
+work live. Addresses are RVAs in Phoenix **2.0.101989** and move with
 every build; the strings next to them are how to find them again.
 
 ## Verdict so far
@@ -21,7 +22,7 @@ can't add an entry that isn't one of Discord's own pages.
 |--------|----------------|-------------|
 | Settings sidebar | A static table of 6 sections, each a list of one-byte panel values; one render function turns them into 168-byte rows | **Feasible.** One redirected call adds a row with Ashcord's own click handler |
 | Settings page content | gpui views written in Rust, per panel | **Built.** Ashcord's page borrows the Developer panel and is made of Discord's own switch rows |
-| Context menus | Each menu builds a list of items (or groups), then hands it to one call | **Built** for the message, user and channel menus: redirect that call, add the mod items |
+| Context menus | Each menu builds a list of items (or groups), then hands it to one call | **Built** for the message, user, channel and server menus: redirect that call, add the mod items |
 | The `op`/`action` catalogue | Phoenix's local, token-protected test-control interface | **Not pursued.** See below |
 
 The first milestone was a hybrid: the sidebar entry with a page drawn by
@@ -246,6 +247,27 @@ Categories", loaded once in the whole binary.
 
 The `channel-menu` mod redirects that call the same way as the user menu's,
 and works live.
+
+### Context menus: the server menu
+
+The server list's menu uses a newer kind of item: 0x4B0 bytes, made by
+`fn 0xda88359(out, id, id_len, label)`, with a text ID and no click handler.
+The builder, `fn 0x122eef57(out, context, guild_id, ...)`, pushes them onto a
+`Vec` (grown by `fn 0x6fc4450`) and ends, on both its paths (a server and a
+hub), by calling `fn 0x122ed89e(list, context, guild_id)`, which adds the
+developer items ("Copy Server Info"). A separator is an item whose first
+qword is 4.
+
+One handler serves every item: `fn 0x122f11e4(out, closure, arg, id,
+id_len)` switches on the ID's length, then its bytes (`"mute-gui"` as an
+immediate). An ID it doesn't know writes an empty result and does nothing.
+
+The `server-menu` mod redirects both calls to `fn 0x122ed89e` and appends its
+items (IDs `ashcord:<mod id>`) after the original, and hooks the handler: it
+runs the original, then the mod's item if the ID is Ashcord's. The server ID
+is the one the menu was last built for. Both signatures resolve on Stable
+and Canary 102044. Not yet confirmed live with a real right-click: the
+guild ID argument is inferred from the builder looking it up in a map.
 
 ### Clicks
 

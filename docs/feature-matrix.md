@@ -56,6 +56,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | ReviewDB | Read only, as "View Reviews" in a user's menu. Writing reviews needs a ReviewDB login. |
 | SecretRingToneEnabler | A two-byte patch on the ringtone roll, so seasonal ringtones still play. |
 | SendTimestamps | `<t:18:30>` syntax; a picker needs UI. |
+| ServerInfo | From a server's menu: created, joined, members, boosts and people in voice. Phoenix's READY doesn't name servers, so owner and roles need more. |
 | SilentTyping | |
 | SpoilerMode | |
 | SpotifyShareCommands | `;track`, `;album`, `;artist`. |
@@ -100,7 +101,7 @@ MoreQuickReactions, MutedServersActivityBadge, NoMaskedUrlPaste, NoMosaic,
 NoOnboardingDelay, NoPendingCount, NoServerEmojis, NoTypingAnimation,
 NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture, PinDMs,
 PlainFolderIcon, PlatformIndicators, PreviewMessage, QuickMention, QuickReply, ReplyTimestamp,
-RevealAllSpoilers, RoleColorEverywhere, ServerInfo, ServerListIndicators, ShikiCodeblocks, ShowAllMessageButtons,
+RevealAllSpoilers, RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks, ShowAllMessageButtons,
 ShowMeYourName, ShowTimeoutDuration, SortFriendRequests, SpotifyControls,
 StickerPaste, StreamerModeOnStream, SuperReactionTweaks, TypingIndicator,
 TypingTweaks, UnlockedAvatarZoom, UserMessagesPronouns,

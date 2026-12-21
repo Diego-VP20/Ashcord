@@ -31,6 +31,8 @@ pub enum Menu {
     User,
     /// Right-clicking a channel in the channel list.
     Channel,
+    /// Right-clicking a server in the server list.
+    Server,
 }
 
 /// What the menu was opened on. IDs are Discord snowflakes.
@@ -39,6 +41,7 @@ pub enum Target {
     Message { channel_id: u64, message_id: u64 },
     User { user_id: u64 },
     Channel { channel_id: u64 },
+    Server { guild_id: u64 },
 }
 
 /// An item to add.
