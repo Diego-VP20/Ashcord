@@ -179,8 +179,13 @@ an unmodded client. Ashcord never changes files on disk.
 
 ## Writing a mod
 
-Start with [docs/patches.md](docs/patches.md) for the shape of a patch, and
-[docs/themes.md](docs/themes.md) for a worked example of a data patch. Then:
+Most mods react to Discord's events or change the messages you send. Write
+those as plugins: [docs/plugins.md](docs/plugins.md) walks through a whole one,
+and they need no signatures of their own.
+
+For anything else, start with [docs/patches.md](docs/patches.md) for the shape
+of a patch, and [docs/themes.md](docs/themes.md) for a worked example of a data
+patch. Then:
 
 1. Add a module under `crates/mods/src/` with a `pub static PATCH: ModPatch`.
 2. Register it in `PATCHES` in `crates/mods/src/catalogue.rs`.

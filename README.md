@@ -47,10 +47,14 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | **Messages** | | |
 | 🗑️ **MessageLogger** | Deleted messages stay where they were, marked as deleted; edited ones keep what they said before. In memory only. | 🧪 |
 | 🚫 **NoBlockedMessages** | New messages from people you blocked (or ignored) don't show up at all. | 🧪 |
+| ⌨️ **NoBlockedTyping** | People you blocked (or ignored) never show as typing. | 🧪 |
 | 🥫 **iLoveSpam** | Messages and friend requests Discord marks as likely spam show like any other. | 🧪 |
 | 🔇 **NoReplyMention** | Replies don't ping the person you reply to. | 🧪 |
 | 🔁 **TextReplace** | Your own "from => to" rules for the messages you send. | 🧪 |
 | 📐 **Unindent** | Pasted code blocks lose the indentation all their lines share. | 🧪 |
+| 🕒 **SendTimestamps** | Write `<t:18:30>` and everyone sees that time in their own time zone. | 🧪 |
+| 🖼️ **FixEmbeds** | Links you send to X, TikTok, Reddit or Bluesky go through services that embed them in full. | 🧪 |
+| 🤐 **AlwaysSilent** | Every message you send is silent, as if it started with @silent. | 🧪 |
 | **Notifications** | | |
 | 💔 **RelationshipNotifier** | Tells you when a friend, a friend request, a server or a group DM goes away. | 🧪 |
 | 🔐 **NewLoginAlert** | Tells you when your account signs in somewhere new. | 🧪 |
@@ -58,12 +62,14 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 😀 **ReactionNotify** | Tells you when someone reacts to your messages. | 🧪 |
 | 🔑 **KeywordNotify** | Tells you when a message says one of your words. | 🧪 |
 | 🎧 **VoiceNotify** | Tells you who joins and leaves your voice channel or call. | 🧪 |
+| ⏱️ **CallTimer** | Tells you how long you were in a voice channel or call when you leave. | 🧪 |
 | 🟢 **OnlineNotify** | Tells you when a friend comes online. | 🧪 |
 | 📵 **IgnoreCalls** | Incoming calls don't ring, from everyone or from people you pick. | 🧪 |
 | **Privacy** | | |
 | 🕵️ **NoTrack** | Stops crash reports (Sentry) and analytics from leaving your PC. | 🧪 |
 | 🤫 **SilentTyping** | Nobody sees "… is typing" when you type. | 🧪 |
 | 🧹 **ClearURLs** | Strips `utm_*`, `fbclid`, `si` and dozens of other trackers from links you open (and, if you like, send), with extra rules for YouTube, Spotify, X, Amazon, TikTok, Reddit and more. | 🧪 |
+| 🎲 **AnonymiseFileNames** | Files you upload get random names, keeping their extension. | 🧪 |
 | **Links** | | |
 | 🔎 **ReplaceGoogleSearch** | "Search with Google" uses DuckDuckGo, Brave, Bing, Startpage, Ecosia, Kagi or any URL you like. | 🧪 |
 | 📲 **OpenInApp** | Opens Spotify, Steam, Epic Games, Tidal and Deezer links in their desktop apps. | 🧪 |
@@ -166,7 +172,7 @@ flowchart LR
    - **Data patches** rewrite strings and embedded files in memory, keeping each one the same length (themes, NoTrack, SilentTyping).
    - **Import hooks** reroute the Windows functions Discord calls, such as opening a link or reading idle time. They find their targets by name, so they keep working across Discord updates.
    - **Discord's own Rich Presence pipe**, the same documented protocol games use (CustomRPC).
-   - **Hooks on Discord's own functions**, found by signatures that must match exactly. One sees every Gateway event Discord receives, already decrypted and decompressed by Discord itself, and can keep, change or drop it (MessageLogger, the notifiers). One sees each message you send just before Discord sends it (NoReplyMention, TextReplace). Others add Ashcord's page to Discord's settings and mods' items to its menus. They run only on builds they were checked against.
+   - **Hooks on Discord's own functions**, found by signatures that must match exactly. One sees every Gateway event Discord receives, already decrypted and decompressed by Discord itself, and can keep, change or drop it (MessageLogger, the notifiers). One sees each message you send just before Discord sends it (NoReplyMention, TextReplace). Others add Ashcord's page to Discord's settings and mods' items to its menus. They run only on builds they were checked against. Plugins build on these hooks through a small API and never touch Discord's code themselves, so a Discord update only ever means fixing a hook. [Write your own →](docs/plugins.md)
 4. **Follow.** When Discord restarts itself, Ashcord loads into the new process before it runs too.
 5. **Show.** Ashcord starts its overlay, a separate process that draws toasts, panels and the command palette over Discord's window. Mods only send it data, so a UI problem can never take Discord down.
 
@@ -193,7 +199,7 @@ Ashcord is young, and **this is the best time to get involved.** The new client 
 - 🐛 **Found a bug?** [Open an issue](https://github.com/Diego-VP20/Ashcord/issues/new/choose) and attach `ashcord.log`.
 - 🆕 **Discord updated and Ashcord stepped aside?** File a [new build report](https://github.com/Diego-VP20/Ashcord/issues/new?template=new_build.yml), or run `ashcord-check` and send the PR yourself.
 - 🧪 **Try the 🧪 mods** and tell me how they behave.
-- 🧩 **Port a Vencord plugin.** Pick one, then open a mod request to talk through the approach.
+- 🧩 **Write a plugin.** Most "when X happens, do Y" ideas fit in one short file that keeps working across Discord updates. The [plugin guide](docs/plugins.md) walks through a whole one.
 - 🖼️ **Give your mod a UI.** Settings, toasts, palette commands and panels take a few lines each. See the [UI guide](docs/ui.md).
 - 🔍 **Reverse-engineer Phoenix.** Write-ups count as much as code. Open leads:
   - Phoenix carries an internal, JSON-described catalogue of its own UI actions (for example, opening a link through the "Leaving Discord" check). Mapping how those actions are dispatched would open the door to real in-app UI mods.
