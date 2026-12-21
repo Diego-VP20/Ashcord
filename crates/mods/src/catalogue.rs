@@ -9,11 +9,12 @@ use crate::config::Settings;
 use crate::state::State;
 use crate::{
     anti_rickroll, badge, block_keywords, call_timer, channel_menu, copy_user_urls, gateway,
-    ghost_ping, idle, ignore_calls, ilovespam, keyword_notify, links, message_logger, message_menu,
-    message_tags, no_blocked_messages, no_blocked_typing, no_f1, notrack, online_notify, outgoing,
-    overlay, reaction_notify, relationship_notifier, relaunch, rpc, send_more, send_timestamps,
-    send_tweaks, session_alert, settings_entry, silent_typing, spoiler_mode, theme, tray_menu,
-    updates, user_menu, voice_notify,
+    ghost_ping, idle, ignore_calls, ilovespam, keyword_notify, links, message_latency,
+    message_logger, message_menu, message_tags, no_blocked_messages, no_blocked_typing, no_f1,
+    notrack, one_ping_per_dm, online_notify, outgoing, overlay, reaction_notify,
+    relationship_notifier, relaunch, rpc, send_more, send_timestamps, send_tweaks, session_alert,
+    settings_entry, silent_typing, spoiler_mode, theme, tray_menu, updates, user_menu,
+    voice_notify,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -126,6 +127,8 @@ pub static PATCHES: &[&ModPatch] = &[
     &block_keywords::PATCH,
     &no_blocked_typing::PATCH,
     &call_timer::PATCH,
+    &message_latency::PATCH,
+    &one_ping_per_dm::PATCH,
     // On sent messages, in the order they run.
     &message_tags::PATCH,
     &send_tweaks::UNINDENT_PATCH,

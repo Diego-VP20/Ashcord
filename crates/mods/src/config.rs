@@ -258,6 +258,18 @@ prefix = ";"
 # to watch anyway.
 enabled = false
 
+[message_latency]
+# A notification when a message you sent took longer than `seconds` to reach
+# Discord.
+enabled = false
+seconds = 3
+
+[one_ping_per_dm]
+# A DM pings you once until you read it; later messages arrive silently.
+enabled = false
+# Group DMs too.
+groups = false
+
 [ilovespam]
 # Show messages and friend requests from accounts Discord thinks are spammers.
 enabled = false

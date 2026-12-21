@@ -35,6 +35,8 @@ pub struct People {
     pub guilds: HashMap<String, String>,
     /// Group DM names by channel ID.
     pub groups: HashMap<String, String>,
+    /// Every group DM's channel ID, named or not.
+    pub group_dms: HashSet<String>,
     /// Session IDs the accounts had when they connected, and since.
     pub sessions: HashSet<String>,
 }
@@ -271,9 +273,11 @@ fn add_guild(people: &mut People, g: Guild) {
 }
 
 fn add_channel(people: &mut People, c: Channel) {
-    if c.kind == GROUP_DM
-        && let Some(name) = c.name.filter(|n| !n.is_empty())
-    {
+    if c.kind != GROUP_DM {
+        return;
+    }
+    people.group_dms.insert(c.id.clone());
+    if let Some(name) = c.name.filter(|n| !n.is_empty()) {
         people.groups.insert(c.id, name);
     }
 }
@@ -301,6 +305,7 @@ mod tests {
         assert!(p.ignored.contains("3"));
         assert_eq!(p.groups["9"], "Pals");
         assert!(!p.groups.contains_key("8"));
+        assert!(p.group_dms.contains("9") && !p.group_dms.contains("8"));
         assert!(p.sessions.contains("abc"));
         assert_eq!(p.guilds["7"], "Hangout");
     }
