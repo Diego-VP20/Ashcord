@@ -403,10 +403,9 @@ Some plugins need one answer changed, not a screen drawn.
   several messages with and without Shift: three combinations, by message
   (reactions, reply and forward on others' messages; reactions, edit and
   forward on my own; reactions only on some), and Delete (`+0x34`) was 0
-  and More (`+0x35`) 1 throughout. Shift changes nothing in the props, so
-  there's no Shift-only set to force on. Making Delete always show would
-  mean setting `+0x34` by hand, and testing it means deleting a message,
-  so it stays parked.
+  and More (`+0x35`) 1 throughout. Yet the bar does show more icons with
+  Shift held (checked by eye), so Shift is read where the bar is built
+  (`fn 0x7dd6d1f` or its wrapper), not in these props.
 - **Image mosaic (NoMosaic, parked).** Two or more attachments go through
   `fn 0x7f1e5ac`, which calls `fn 0xe06e527(out, items, count, width)`: a
   switch on the count (0 to 4, then rows of three) that builds a `Vec` of
