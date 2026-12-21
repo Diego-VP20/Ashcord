@@ -9,10 +9,10 @@ use crate::config::Settings;
 use crate::state::State;
 use crate::{
     always_expand_roles, always_trust, anti_rickroll, badge, block_keywords, call_timer,
-    channel_menu, copy_emoji_markdown, copy_file_contents, copy_user_urls, disable_call_idle,
-    dont_round_timestamps, friends_since, gateway, ghost_ping, global_badges, idle, ignore_calls,
-    ilovespam, keyword_notify, links, loading_quotes, message_latency, message_logger,
-    message_menu, message_tags, music_rpc, mutual_group_dms, no_blocked_messages,
+    channel_menu, copy_emoji_markdown, copy_file_contents, copy_user_urls, dearrow,
+    disable_call_idle, dont_round_timestamps, friends_since, gateway, ghost_ping, global_badges,
+    idle, ignore_calls, ilovespam, keyword_notify, links, loading_quotes, message_latency,
+    message_logger, message_menu, message_tags, music_rpc, mutual_group_dms, no_blocked_messages,
     no_blocked_typing, no_f1, notrack, one_ping_per_dm, online_notify, outgoing, overlay,
     platform_indicators, reaction_notify, relationship_notifier, relaunch, reverse_image_search,
     review_db, rpc, secret_ringtone, send_more, send_timestamps, send_tweaks, server_info,
@@ -165,6 +165,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &loading_quotes::PATCH,
     &usrbg::PATCH,
     &global_badges::PATCH,
+    &dearrow::PATCH,
     &mutual_group_dms::PATCH,
     &user_voice_show::PATCH,
     &translate::PATCH,

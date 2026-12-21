@@ -31,6 +31,7 @@ pub mod copy_emoji_markdown;
 pub mod copy_file_contents;
 pub mod copy_user_urls;
 pub mod data;
+pub mod dearrow;
 pub mod disable_call_idle;
 pub mod dont_round_timestamps;
 pub mod friends_since;

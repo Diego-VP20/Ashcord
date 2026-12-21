@@ -69,6 +69,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | LoadingQuotes | Your own lines (or a few of Ashcord's) on the "Connecting" screen instead of Discord's tips, optionally mixed with them. |
 | USRBG | "Open USRBG Banner" in a user's menu, opened in your browser. Ashcord downloads the whole list (about 6 MB) on first use and hourly after, so USRBG never learns whose banner you open. Banners in profiles need UI. |
 | GlobalBadges | "View Badges" in a user's menu lists the badges 17 other client mods give them, from Equicord's GlobalBadges list (which includes Vencord's). The whole list (about 2 MB) is downloaded, so the service never learns whose badges you look at. Icons next to names need UI. |
+| Dearrow | "DeArrow Titles" in a message's menu shows the community titles for its YouTube links; only the video IDs go to DeArrow, when you use it. Replacing titles in embeds needs UI. |
 | Translate | Messages that arrived while Discord was running; result in a notification and on the clipboard. |
 | Unindent | |
 | UserVoiceShow | "Find in Voice" in a user's menu; an icon in member lists needs UI. |
@@ -89,9 +90,9 @@ of iLoveSpam, NoBlockedMessages and MessageLogger.
 
 ## Planned: needs a third-party service
 
-Dearrow and Decor: each shows its data inside
-Discord's screens, so each also needs a UI hook. Each sends data to a service outside Discord, so
-each says so in its settings and stays off by default.
+Decor: avatar decorations are drawn in Discord's own avatar code, so it
+needs a UI hook. Like the other third-party plugins it will say what it
+sends and stay off by default.
 
 ## Planned: needs a UI hook
 

@@ -81,6 +81,10 @@ enabled = false
 # Masked links open without the "Leaving Discord" warning.
 enabled = false
 
+[dearrow]
+# "DeArrow Titles" in a message's menu. Sends DeArrow the videos' IDs.
+enabled = false
+
 [global_badges]
 # "View Badges" in a user's menu. Downloads the whole badge list.
 enabled = false
