@@ -405,6 +405,21 @@ Some plugins need one answer changed, not a screen drawn.
   "typing-dots" in TypingUsers (`fn 0x632b96a`); mana's painter is
   `fn 0xb39f920`, which the avatar status code calls with a phase in `xmm3`.
   The animation clock is further into gpui.
+- **Avatar crop (UnlockedAvatarZoom, parked).** The crop view is
+  `fn 0x91442de` ("image-crop-picture", "image-crop-hint"); its buttons are in
+  `fn 0x90ee010` and the position fields in `fn 0x9143d5b`. No zoom clamp
+  (`minss`/`maxss`) is in any of them, so the limit is set where the zoom
+  changes, not where it's drawn.
+- **Streaming apps (StreamerModeOnStream, parked).** Discord's list of
+  streaming apps (OBS, XSplit, Bebo, Streamlabs, Twitch Studio) is the table
+  at `0x195ab1d0`, scanned by `fn 0xfd196fc` from the running-games scan
+  (`fn 0xc79c310`). Streamer mode's `auto_toggle` setting reacts to that scan.
+  Treating "I'm live" as one more streaming app would do it, once the scan's
+  result is found where streamer mode reads it.
+- **Animated images (AlwaysAnimate, parked).** Asset addresses come with a
+  still and an animated version (for example `fn 0xf3d81e9` adds
+  `&animated=true` when the hash starts with `a_`); the choice between them
+  on hover is made in the image element, not found yet.
 - **Loading tips.** The "Connecting" screen (`fn 0x8759902`, "connecting-tip")
   asks `fn 0x8802e34(out, number)` for its tip on every frame: a jump table over
   about 60 tips, most ending in the shared tail that translates the tip into
