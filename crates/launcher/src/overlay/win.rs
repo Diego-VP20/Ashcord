@@ -153,16 +153,25 @@ impl Tracker {
             GetClientRect(self.target, &mut client);
             ClientToScreen(self.target, &mut origin);
         }
+        // One row short of Discord's bottom edge: a window that covers all of
+        // Discord, even a transparent one, lets Windows report Discord as
+        // occluded, and Discord then stops drawing.
         let rect = RECT {
             left: origin.x,
             top: origin.y,
             right: origin.x + client.right,
-            bottom: origin.y + client.bottom,
+            bottom: origin.y + client.bottom - 1,
         };
-        let moved = rect.left != self.rect.left
-            || rect.top != self.rect.top
-            || rect.right != self.rect.right
-            || rect.bottom != self.rect.bottom;
+        // Compare with where the overlay really is, not where it was last put:
+        // moving onto a monitor with another scale makes the window library
+        // resize it to keep its size in points (1920 wide at 150% becomes 1280
+        // at 100%).
+        let mut current = RECT::default();
+        unsafe { GetWindowRect(self.me, &mut current) };
+        let moved = rect.left != current.left
+            || rect.top != current.top
+            || rect.right != current.right
+            || rect.bottom != current.bottom;
         // Just above Discord: right after whatever visible window is above it.
         let above = self.window_above_target();
         let in_place = above == self.me;

@@ -462,10 +462,12 @@ impl Overlay {
     /// Lets the mouse through everywhere nothing is drawn.
     fn update_passthrough(&mut self, ctx: &egui::Context) {
         let over = self.palette.is_some()
-            || self
-                .win
-                .cursor_in_points(ctx)
-                .is_some_and(|pos| ctx.layer_id_at(pos).is_some());
+            || self.win.cursor_in_points(ctx).is_some_and(|pos| {
+                // Only what the overlay draws (toasts, panels, the palette);
+                // never the empty background.
+                ctx.layer_id_at(pos)
+                    .is_some_and(|l| l.order != egui::Order::Background)
+            });
         self.set_passthrough(ctx, !over);
     }
 
