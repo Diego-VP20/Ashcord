@@ -387,15 +387,20 @@ Some plugins need one answer changed, not a screen drawn.
   set-volume functions (`fn 0xc5f6080` and its stream twin) clamp to `200.0`
   before the engine. VolumeBooster points those loads at bigger constants.
   The checker's `--refs` misses SSE loads like these: grep `--disasm` output.
-- **Lonely calls (not done).** The disconnect is the async task
-  `fn 0xc4e1f70`, which tags it `call_idle_disconnect`; the task is reached
-  only through its vtable at `0x17f0e270`. `call_idle.rs` in the desktop crate
-  (`fn 0x47d26b9`, `fn 0x47d2658`) holds the popups, not the timer. Next:
-  trace who creates the task.
+- **Lonely calls.** The disconnect is the async task `fn 0xc4e1f70`, which
+  tags it `call_idle_disconnect`. Each poll first polls the boxed future it
+  waits on (`call 0x9f6ee20`, a `dyn Future` poll that answers 1 for
+  pending); pending, it jumps (`jne` at `0xc4e1fd5`) to store state 3 and
+  return; done, it disconnects. DisableCallIdle makes that `jne` a `jmp`, so
+  the task ends when the wait does and never disconnects. `call_idle.rs` in
+  the desktop crate (`fn 0x47d26b9`, `fn 0x47d2658`) holds the popups.
 - **Blocked replies (not done).** `fn 0xcbba0b0` builds the
   `UNBLOCK_TO_JUMP` / `UNIGNORE_TO_JUMP` / `JUMP_REJECTED_SPAM` dialog, called
   from `fn 0xa109e06`, which six closures reach through vtables. The decision
-  is in one of those closures.
+  is upstream of them: each closure gets the jump's `Result` and, on an
+  error, asks `fn 0xaec5f00` whether it's a rejection worth a dialog. The
+  rejection is made where the jump is requested; that's the next place to
+  look.
 
 ## Design for the sidebar entry
 

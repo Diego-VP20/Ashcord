@@ -30,6 +30,7 @@ pub mod copy_emoji_markdown;
 pub mod copy_file_contents;
 pub mod copy_user_urls;
 pub mod data;
+pub mod disable_call_idle;
 pub mod friends_since;
 pub mod gateway;
 pub mod ghost_ping;

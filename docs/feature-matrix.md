@@ -33,6 +33,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | CopyUserURLs | Plus "Copy Mention". |
 | CustomCommands | As **MessageTags**: saved texts sent by name. Slash commands need UI. |
 | CustomIdle | |
+| DisableCallIdle | Calls you're alone in. Servers' own AFK moves still happen. |
 | CustomRPC | |
 | FixEmbeds | X, TikTok, Reddit, Bluesky and your own sites. |
 | FriendsSince | From a friend's menu. |
@@ -92,7 +93,7 @@ BetterFolders, BetterGifAltText, BetterGifPicker,
 BetterRoleContext, BetterRoleDot, BetterSearch, BetterSettings,
 BetterUploadButton, BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW,
 CharacterCounter, ColorSighted, DirectFileDownload,
-DisableCallIdle, DontRoundMyTimestamps, ExpressionManager, FavoriteEmojiFirst,
+DontRoundMyTimestamps, ExpressionManager, FavoriteEmojiFirst,
 FixImagesQuality, FixSpotifyEmbeds, ForceOwnerCrown, FullSearchContext, GifPaste,
 GreetStickerPicker, HideMedia, ImageFilename, ImageLink, ImageZoom,
 IrcColors, JumpToTop, LoadingQuotes, MemberCount, MentionAvatars,

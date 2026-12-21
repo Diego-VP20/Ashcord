@@ -81,6 +81,10 @@ enabled = false
 # Masked links open without the "Leaving Discord" warning.
 enabled = false
 
+[disable_call_idle]
+# Discord no longer disconnects you from a call you're alone in.
+enabled = false
+
 [volume_booster]
 # User volume goes up to 400%.
 enabled = false

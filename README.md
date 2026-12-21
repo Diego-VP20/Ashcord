@@ -97,6 +97,7 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 🏰 **ServerInfo** | "Server Info" in a server's menu: when it was made, when you joined, members, boosts, who's in voice. | 🧪 |
 | 👥 **MutualGroupDMs** | "Mutual Group DMs" in a user's menu. | 🧪 |
 | 🔊 **UserVoiceShow** | "Find in Voice" in a user's menu says which voice channel they're in. | 🧪 |
+| 📞 **DisableCallIdle** | Discord no longer hangs up a call you've been alone in. | 🧪 |
 | 🎙️ **VoiceDownload** | "Download Voice Message" in a voice message's menu. | 🧪 |
 | 🔕 **NoSystemBadge** | Hides the unread badge on the taskbar button and tray icon. | 🧪 |
 | ⌨️ **NoF1** | F1 no longer opens Discord's help centre. | 🧪 |
