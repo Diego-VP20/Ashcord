@@ -14,6 +14,28 @@ handles that in two tiers:
 
 Both lists are in `crates/mods/src/catalogue.rs`.
 
+## The build watch
+
+I don't have to wait for Discord to update my own copy. Every hour the
+[Discord build watch](../.github/workflows/discord-watch.yml) asks Discord's
+public Phoenix manifest for the newest Stable, PTB and Canary build for
+Windows x64 and runs `ashcord-check` on each build it hasn't checked yet.
+When checks break, it opens an issue labelled `new-build`, "Discord
+<version>: N/M checks (<channels>)", with what broke. A later result edits
+the issue, and it closes once everything resolves. Run it again after a fix
+from the Actions tab, or with `gh workflow run discord-watch.yml -f recheck=true`.
+
+The checker can fetch a build itself, the same way:
+
+```powershell
+cargo run --release -p ashcord-check -- --latest canary
+```
+
+It downloads the channel's newest `full.distro` (a Brotli-compressed tar),
+refuses it unless its SHA-256 matches the manifest, unpacks the client exe
+into `phoenix-builds/<version>/` (change with `--builds <dir>`), and checks
+it. Only Discord's own download hosts are accepted.
+
 ## The routine
 
 1. Let Discord update, then quit it.

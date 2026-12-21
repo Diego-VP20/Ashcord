@@ -1,0 +1,149 @@
+name: Discord build watch
+
+# Every hour, ask Discord's public Phoenix manifest for the newest Stable, PTB
+# and Canary build for Windows x64, and run ashcord-check on any build not
+# checked before. ashcord-check downloads the package itself and refuses it
+# unless its SHA-256 matches the manifest.
+#
+# For each build with broken checks, one issue, "Discord <version>: N/M checks
+# (<channels>)", edited when a later run gets another result and closed once
+# everything resolves. Builds already checked are kept in the Actions cache,
+# so a quiet run costs three manifest requests.
+#
+# By hand: Actions tab, or `gh workflow run discord-watch.yml -f recheck=true`
+# to check the newest builds again after a fix.
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      recheck:
+        description: "Check the newest builds again, even if checked before"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: discord-watch
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  watch:
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Builds checked before
+        uses: actions/cache/restore@v4
+        with:
+          path: watch/checked
+          key: discord-watch-${{ github.run_id }}
+          restore-keys: discord-watch-
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build ashcord-check
+        run: cargo build --release -p ashcord-check --locked
+
+      - name: Check new builds
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECHECK: ${{ github.event.inputs.recheck }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force watch/checked | Out-Null
+          $check = 'target/release/ashcord-check.exe'
+          # One build can be on several channels; check it once.
+          $builds = [ordered]@{}
+          foreach ($channel in 'stable', 'ptb', 'canary') {
+            $url = "https://discord.com/api/updates/distributions/phoenix/manifests/latest?channel=$channel&platform=win&arch=x64"
+            try {
+              $m = Invoke-RestMethod -Uri $url -UserAgent 'ashcord-discord-watch'
+            } catch {
+              Write-Host "${channel}: no manifest ($_)"
+              continue
+            }
+            $version = ($m.full.host_version -join '.')
+            if (-not $builds.Contains($version)) { $builds[$version] = @{ channel = $channel; channels = @() } }
+            $builds[$version].channels += $channel
+          }
+          foreach ($version in $builds.Keys) {
+            $b = $builds[$version]
+            $done = "watch/checked/$version"
+            if ((Test-Path $done) -and $env:RECHECK -ne 'true') {
+              Write-Host "$version ($($b.channels -join ', ')): checked before"
+              continue
+            }
+            Write-Host "::group::$version ($($b.channels -join ', '))"
+            # ashcord-check reports progress on stderr, which is not a failure.
+            $ErrorActionPreference = 'Continue'
+            $out = & $check --latest $b.channel --builds watch/builds 2>&1 | Out-String
+            $code = $LASTEXITCODE
+            $ErrorActionPreference = 'Stop'
+            Write-Host $out
+            Write-Host '::endgroup::'
+            if ($code -eq 2) { Write-Host "::warning::$version could not be checked"; continue }
+            $score = [regex]::Match($out, '(\d+)/(\d+) checks passed')
+            $count = if ($score.Success) { "$($score.Groups[1].Value)/$($score.Groups[2].Value)" } else { '?' }
+            $prefix = "Discord ${version}:"
+            $title = "$prefix $count checks ($($b.channels -join ', '))"
+            $existing = $null
+            $found = gh issue list --state all --search "in:title `"$prefix`"" --json 'number,title,state' | Out-String
+            foreach ($list in @($found | ConvertFrom-Json)) {
+              foreach ($issue in @($list)) {
+                if (-not $existing -and $issue.title -and $issue.title.StartsWith($prefix)) { $existing = $issue }
+              }
+            }
+            $broken = ($out -split "`n" | Where-Object { $_ -match '^\s+FAIL|^Hooks that broke|broken outside the hooks' }) -join "`n"
+            $body = @"
+          ashcord-check found $count checks on Discord $version ($($b.channels -join ', ')), Windows x64.
+
+          ``````
+          $($broken.Trim())
+          ``````
+
+          <details><summary>Full output</summary>
+
+          ``````
+          $($out.Trim())
+          ``````
+
+          </details>
+
+          Found by the [build watch]($env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID). See docs/updating.md for what to do.
+          "@
+            $body | Set-Content -Encoding utf8 watch/body.md
+            if ($code -eq 0) {
+              if ($existing -and $existing.state -eq 'OPEN') {
+                gh issue close $existing.number --comment "Everything resolves on $version now ($count)."
+              }
+            } elseif ($existing) {
+              if ($existing.title -ne $title) {
+                gh issue edit $existing.number --title $title --body-file watch/body.md
+                if ($existing.state -ne 'OPEN') { gh issue reopen $existing.number }
+              }
+            } else {
+              gh issue create --title $title --body-file watch/body.md --label new-build
+            }
+            New-Item -ItemType File -Force $done | Out-Null
+          }
+
+      - name: Remember checked builds
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: watch/checked
+          key: discord-watch-${{ github.run_id }}
