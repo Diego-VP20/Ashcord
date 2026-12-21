@@ -18,6 +18,7 @@ pub mod companion;
 pub mod config;
 pub mod context_menu;
 pub mod data;
+pub mod gateway;
 pub mod hooks;
 pub mod idle;
 pub mod links;

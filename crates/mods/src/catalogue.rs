@@ -8,8 +8,8 @@ use ashcord_ui::settings::Section;
 use crate::config::Settings;
 use crate::state::State;
 use crate::{
-    badge, channel_menu, idle, links, message_menu, no_f1, notrack, overlay, relaunch, rpc,
-    settings_entry, silent_typing, theme, tray_menu, updates, user_menu,
+    badge, channel_menu, gateway, idle, links, message_menu, no_f1, notrack, overlay, relaunch,
+    rpc, settings_entry, silent_typing, theme, tray_menu, updates, user_menu,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -105,7 +105,14 @@ pub static PATCHES: &[&ModPatch] = &[
     &badge::PATCH,
     &no_f1::PATCH,
     &rpc::PATCH,
+    // Last: mods above register their handlers first.
+    &gateway::PATCH,
 ];
+
+/// Whether any mod that's on needs [`gateway`](crate::gateway).
+pub fn wants_gateway(_settings: &Settings) -> bool {
+    false
+}
 
 pub fn find(id: &str) -> Option<&'static ModPatch> {
     PATCHES.iter().copied().find(|p| p.info.id == id)
