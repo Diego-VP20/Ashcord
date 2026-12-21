@@ -108,6 +108,13 @@ type's field names; the transport has nothing shared to hook.
 The call site is a signature that's unique on Stable and Canary:
 `4C 8B B8 ?? ?? ?? ?? 4C 8B A0 ?? ?? ?? ?? 48 8D 8D ?? ?? ?? ?? 66 44 8B 69 68 E8`.
 
+A response field can also be dropped without reading bodies at all: serde's
+derived field matchers compare each name against inline constants (`mov rcx,
+"theme_co"; xor rcx, [rdx]; ...; je field`), so skipping a field's `je` makes
+the decoder ignore it like an unknown field. NoProfileThemes does this for
+the profile's `theme_colors` (matcher at `0x10f78d0a`; a miss lands on field
+`0x0E`, serde's "ignore").
+
 The probes that got here: `ASHCORD_TRACE=rva:offset` logs the vtable behind
 a `dyn` field of the first argument, and `ASHCORD_TRACE_OUT=rva:qwords` logs
 the shape of a function's results. Neither logs any data.

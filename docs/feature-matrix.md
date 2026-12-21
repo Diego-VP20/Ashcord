@@ -73,6 +73,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | FixImagesQuality | Attachments and embedded images load at their original size: the media address builder never asks the proxy for a `width=&height=` copy. |
 | PlainFolderIcon | Closed server folders show the folder icon: the server list always takes its "fully open" icon branch. |
 | NoPendingCount | No counts on Friends and Message Requests in the DM list (each a setting): their entry builders keep a count of 0. |
+| NoProfileThemes | Profiles show Discord's own colours: the profile decoder never matches the `theme_colors` field, so it's ignored like an unknown one. |
 | LoadingQuotes | Your own lines (or a few of Ashcord's) on the "Connecting" screen instead of Discord's tips, optionally mixed with them. |
 | USRBG | "Open USRBG Banner" in a user's menu, opened in your browser. Ashcord downloads the whole list (about 6 MB) on first use and hourly after, so USRBG never learns whose banner you open. Banners in profiles need UI. |
 | GlobalBadges | "View Badges" in a user's menu lists the badges 17 other client mods give them, from Equicord's GlobalBadges list (which includes Vencord's). The whole list (about 2 MB) is downloaded, so the service never learns whose badges you look at. Icons next to names need UI. |
@@ -92,7 +93,7 @@ themes, the update pause, keep-on-restart and the unknown-build safety net.
 ## Planned: needs a REST hook
 
 FakeProfileThemes, GifProviderSwitcher, ImplicitRelationships,
-NoProfileThemes, OverrideForumDefaults, ShowConnections, and the history half
+OverrideForumDefaults, ShowConnections, and the history half
 of iLoveSpam, NoBlockedMessages and MessageLogger.
 
 ## Planned: needs a third-party service

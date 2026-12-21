@@ -136,6 +136,10 @@ enabled = false
 friend_requests = true
 message_requests = true
 
+[no_profile_themes]
+# Profiles show Discord's own colours, not their owner's theme.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false
