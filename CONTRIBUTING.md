@@ -231,17 +231,19 @@ Rules every mod follows:
 When Discord updates, Ashcord runs unmodded on the new build until someone
 checks it. That someone can be you.
 
-1. Find the new client: `%LOCALAPPDATA%\Discord\phoenix-<version>\Discord.exe`.
-2. Run the checker:
+1. Run the checker. Without an exe it checks the newest Phoenix installed:
 
    ```powershell
-   cargo run --release -p ashcord-check -- "$env:LOCALAPPDATA\Discord\phoenix-2.0.101989\Discord.exe"
+   cargo run --release -p ashcord-check
    ```
 
-3. Fix any `FAIL` lines: update the pattern, or add the build to a mod's
-   `Support::Builds` list once it checks out.
-4. When everything passes, add the build number to `KNOWN_BUILDS` in
-   `crates/mods/src/catalogue.rs`.
+2. Fix any `FAIL` lines. The checker ends by saying which list the build can
+   join: `KNOWN_BUILDS` for the catalogue, `HOOK_BUILDS` for the mods that
+   change Discord's own code.
+3. Add the build number where it says, in `crates/mods/src/catalogue.rs`.
+   Hooks also need a try in a running client first;
+   [docs/updating.md](docs/updating.md) has the details.
+4. Run `cargo test --workspace`.
 5. Run Discord through the launcher with `ASHCORD_LOG=debug` and confirm every
    mod applies.
 6. Open a PR titled like `feat(mods): support Discord build 2.0.101989` and

@@ -3,10 +3,11 @@
 //! Reads a `Discord.exe` from disk (nothing is executed or modified), resolves
 //! every signature of every patch in the catalogue, runs each patch's extra
 //! verification, and reports what broke. Run it against each new Discord build
-//! before adding the build to `KNOWN_BUILDS`.
+//! before adding the build to `KNOWN_BUILDS` (see `docs/updating.md`). Without
+//! an exe it checks the newest Phoenix installed for this user.
 //!
 //! ```text
-//! ashcord-check <Discord.exe> [--theme <file.toml>] [--tokens] [--imports] [--verbose]
+//! ashcord-check [Discord.exe] [--theme <file.toml>] [--tokens] [--imports] [--verbose]
 //! ```
 //!
 //! Exit status: 0 when everything resolves, 1 when something broke, 2 on bad
@@ -16,16 +17,17 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use ashcord_mods::catalogue::{self, KNOWN_BUILDS, PATCHES};
+use ashcord_mods::catalogue::{self, HOOK_BUILDS, KNOWN_BUILDS, PATCHES};
 use ashcord_mods::theme::{self, builtin, file::ThemeFile};
 use ashcord_patch::{Image, Support, VersionInfo};
 
 mod research;
 
 const USAGE: &str =
-    "usage: ashcord-check <Discord.exe> [--theme <file.toml>] [--tokens] [--imports] [--verbose]
+    "usage: ashcord-check [Discord.exe] [--theme <file.toml>] [--tokens] [--imports] [--verbose]
 
 Resolves every Ashcord signature against a Discord build and reports which broke.
+Without Discord.exe, checks the newest Phoenix installed for this user.
 
   --theme <file>  also check a theme file against this build's colour tokens
   --tokens        list this build's colour token names (for theme authors)
@@ -109,7 +111,10 @@ fn parse_args() -> Result<Args, String> {
         }
     }
     Ok(Args {
-        exe: exe.ok_or("no Discord.exe given")?,
+        exe: match exe {
+            Some(e) => e,
+            None => installed().ok_or("no Discord.exe given, and no Phoenix installed")?,
+        },
         research,
         theme,
         tokens,
@@ -198,8 +203,11 @@ fn main() -> ExitCode {
 
     let mut broken = 0usize;
     let mut total = 0usize;
+    let mut broken_hooks = Vec::new();
+    let mut broken_in_hooks = 0usize;
     for patch in PATCHES {
         let info = &patch.info;
+        let broken_before = broken;
         let support = match info.support {
             Support::AnyBuild => "any build".to_owned(),
             Support::Builds(list) => format!("builds {list:?}"),
@@ -251,6 +259,10 @@ fn main() -> ExitCode {
                 }
             }
         }
+        if broken > broken_before && catalogue::is_hook(info) {
+            broken_hooks.push(info.id);
+            broken_in_hooks += broken - broken_before;
+        }
         println!();
     }
 
@@ -279,21 +291,21 @@ fn main() -> ExitCode {
         total,
         started.elapsed()
     );
+    let Some(b) = build.map(|b| b.number) else {
+        return if broken > 0 {
+            ExitCode::from(1)
+        } else {
+            ExitCode::SUCCESS
+        };
+    };
+    for line in advice(b, broken - broken_in_hooks, &broken_hooks) {
+        println!("{line}");
+    }
     if broken > 0 {
-        println!(
-            "{broken} broken. Fix the signatures above before adding this build to KNOWN_BUILDS."
-        );
-        return ExitCode::from(1);
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
     }
-    if let Some(b) = build
-        && !known
-    {
-        println!(
-            "Everything resolves. To support this build, add {} to KNOWN_BUILDS (currently {KNOWN_BUILDS:?}) in crates/mods/src/catalogue.rs.",
-            b.number
-        );
-    }
-    ExitCode::SUCCESS
 }
 
 fn print_tokens(b: &builtin::Builtin) {
@@ -364,4 +376,87 @@ fn print_imports(image: &Image<'_>) {
         println!("  {name:<40} slot {:#010x}{delay}", i.slot);
     }
     println!("\n{} imports", imports.len());
+}
+
+/// The newest `Discord.exe` under `%LOCALAPPDATA%\Discord\phoenix-<version>`.
+fn installed() -> Option<PathBuf> {
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Discord");
+    let version = |name: &str| -> Option<Vec<u32>> {
+        name.strip_prefix("phoenix-")?
+            .split('.')
+            .map(|p| p.parse().ok())
+            .collect()
+    };
+    let newest = std::fs::read_dir(root)
+        .ok()?
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().into_string().ok()?;
+            let exe = e.path().join("Discord.exe");
+            Some((version(&name)?, exe)).filter(|(_, exe)| exe.is_file())
+        })
+        .max_by(|a, b| a.0.cmp(&b.0))?;
+    Some(newest.1)
+}
+
+/// What to change in `crates/mods/src/catalogue.rs` for build `b`, given how
+/// many checks broke outside the hooks and which hooks broke.
+fn advice(b: u32, broken_elsewhere: usize, broken_hooks: &[&str]) -> Vec<String> {
+    let known = KNOWN_BUILDS.contains(&b);
+    let hooked = HOOK_BUILDS.contains(&b);
+    let mut out = Vec::new();
+    if broken_elsewhere > 0 {
+        out.push(format!(
+            "{broken_elsewhere} broken outside the hooks. Fix them before adding {b} to KNOWN_BUILDS (see docs/updating.md)."
+        ));
+    } else if !known {
+        out.push(format!(
+            "Everything outside the hooks resolves: add {b} to KNOWN_BUILDS (now {KNOWN_BUILDS:?}) in crates/mods/src/catalogue.rs."
+        ));
+    }
+    if !broken_hooks.is_empty() {
+        out.push(format!(
+            "Hooks that broke: {}. They stay off on {b} until fixed{}.",
+            broken_hooks.join(", "),
+            if hooked {
+                ", but HOOK_BUILDS lists it: take it out"
+            } else {
+                ""
+            }
+        ));
+    } else if !hooked {
+        out.push(format!(
+            "Every hook's checks pass: try them in a running client (docs/updating.md), then add {b} to HOOK_BUILDS (now {HOOK_BUILDS:?})."
+        ));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn advises_on_a_new_build() {
+        let all_good = advice(1, 0, &[]);
+        assert!(
+            all_good[0].contains("add 1 to KNOWN_BUILDS"),
+            "{all_good:?}"
+        );
+        assert!(all_good[1].contains("add 1 to HOOK_BUILDS"), "{all_good:?}");
+
+        let hooks_broke = advice(1, 0, &["message-menu"]);
+        assert_eq!(hooks_broke.len(), 2);
+        assert!(hooks_broke[1].contains("message-menu"), "{hooks_broke:?}");
+
+        let other_broke = advice(1, 2, &[]);
+        assert!(other_broke[0].contains("2 broken"), "{other_broke:?}");
+    }
+
+    #[test]
+    fn says_nothing_on_a_checked_build() {
+        let b = HOOK_BUILDS[0];
+        assert!(KNOWN_BUILDS.contains(&b));
+        assert!(advice(b, 0, &[]).is_empty());
+    }
 }

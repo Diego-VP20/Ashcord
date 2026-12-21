@@ -147,13 +147,14 @@ Nothing is written to Discord's install folder, and the exe on disk stays exactl
 Discord ships often. `ashcord-check` reads a `Discord.exe` from disk, without running it, and tells you whether every mod still finds its targets:
 
 ```powershell
+ashcord-check                          # the newest Phoenix installed
 ashcord-check "$env:LOCALAPPDATA\Discord\phoenix-2.0.101989\Discord.exe"
 ashcord-check <exe> --theme my.toml    # also validate a theme file
 ashcord-check <exe> --tokens           # list colour token names, for theme authors
 ashcord-check <exe> --imports          # list the Windows functions Discord imports, for hook authors
 ```
 
-All green? Then the build can join `KNOWN_BUILDS`. [Here's how →](CONTRIBUTING.md#supporting-a-new-discord-build)
+All green? It ends by saying which list the build can join. [Here's how →](docs/updating.md)
 
 ## 🤝 Contributing
 
