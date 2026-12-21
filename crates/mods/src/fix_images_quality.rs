@@ -10,6 +10,7 @@
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
+use crate::code;
 use crate::data::{self, Rewrite};
 use ashcord_ui::settings::{Section, page};
 
@@ -43,26 +44,11 @@ const FROM: [u8; 3] = [0x41, 0xB6, 0x01];
 const TO: [u8; 3] = [0x45, 0x31, 0xF6];
 
 fn plan(image: &Image<'_>, at: u32) -> Result<Rewrite, String> {
-    let read = image
-        .read(at, FROM.len())
-        .ok_or_else(|| format!("can't read {at:#x}"))?;
-    if read != FROM {
-        return Err(format!("unexpected bytes at {at:#x}"));
-    }
-    Ok(Rewrite {
-        rva: at,
-        from: FROM.to_vec(),
-        to: TO.to_vec(),
-    })
+    code::replace(image, at, &FROM, &TO)
 }
 
 fn verify(image: &Image<'_>) -> Result<String, String> {
-    let s = &PATCH.info.signatures[0];
-    let at = s
-        .resolve(image)
-        .map(|h| h.rva)
-        .map_err(|e| format!("{}: {e}", s.name))?;
-    let r = plan(image, at)?;
+    let r = plan(image, code::hit(image, &PATCH.info.signatures[0])?)?;
     Ok(format!("resize chosen at {:#x}", r.rva))
 }
 

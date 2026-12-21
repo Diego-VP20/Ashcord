@@ -19,7 +19,8 @@
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
-use crate::heap;
+use crate::phoenix::RawVec;
+use crate::{code, heap};
 use ashcord_ui::settings::{Section, page};
 
 pub const TABLE: &str = "no_mosaic";
@@ -79,7 +80,7 @@ fn plan(image: &Image<'_>, hit: u32, dealloc: u32) -> Result<Site, String> {
         .windows(ALLOC_CALL.len())
         .position(|w| w == ALLOC_CALL)
         .ok_or("the layout allocates nothing")?;
-    let alloc = heap::call_target(image, layout + at as u32 + 5).ok_or("no allocator call")?;
+    let alloc = code::call_target(image, layout + at as u32 + 5).ok_or("no allocator call")?;
     if !heap::same_heap(image, alloc, dealloc) {
         return Err("the allocator and deallocator use different heaps".into());
     }
@@ -91,12 +92,7 @@ fn plan(image: &Image<'_>, hit: u32, dealloc: u32) -> Result<Site, String> {
 }
 
 fn verify(image: &Image<'_>) -> Result<String, String> {
-    let hit = |i: usize| {
-        let s = &PATCH.info.signatures[i];
-        s.resolve(image)
-            .map(|h| h.rva)
-            .map_err(|e| format!("{}: {e}", s.name))
-    };
+    let hit = |i: usize| code::hit(image, &PATCH.info.signatures[i]);
     let s = plan(image, hit(0)?, hit(1)?)?;
     Ok(format!(
         "layout {:#x}, alloc {:#x}, dealloc {:#x}",
@@ -134,32 +130,25 @@ pub static SETTINGS: Section = Section {
     fields: &[],
 };
 
-/// A Rust `Vec` as Phoenix lays it out: capacity, pointer, length.
-#[repr(C)]
-#[derive(Debug, Clone, Copy)]
-struct RawVec {
-    cap: usize,
-    ptr: *mut u8,
-    len: usize,
-}
-
 /// Rows and columns are both 32 bytes: a `RawVec` and an `f32` (and a flag).
 const ITEM: usize = 32;
 
-impl RawVec {
-    const EMPTY: RawVec = RawVec {
+/// An empty `Vec` of 8-byte-aligned items, as Rust makes one: no allocation,
+/// a dangling aligned pointer.
+fn empty() -> RawVec {
+    RawVec {
         cap: 0,
-        ptr: 8 as *mut u8,
+        ptr: std::ptr::dangling_mut::<u64>().cast(),
         len: 0,
-    };
-
-    /// The `RawVec` at the start of the `i`th 32-byte item.
-    ///
-    /// # Safety
-    /// `self` must hold at least `i + 1` such items.
-    unsafe fn item(&self, i: usize) -> *mut RawVec {
-        unsafe { self.ptr.add(i * ITEM).cast() }
     }
+}
+
+/// The `RawVec` at the start of the `i`th 32-byte item of `v`.
+///
+/// # Safety
+/// `v` must hold at least `i + 1` such items.
+unsafe fn item(v: &RawVec, i: usize) -> *mut RawVec {
+    unsafe { v.ptr.add(i * ITEM).cast() }
 }
 
 #[cfg(windows)]
@@ -169,8 +158,9 @@ mod win {
     use ashcord_patch::Image;
     use ashcord_patch::hook::Hook;
 
-    use super::{ITEM, RawVec, Site};
+    use super::{ITEM, Site, empty, item};
     use crate::heap::{Alloc, Dealloc};
+    use crate::phoenix::RawVec;
 
     type Layout = unsafe extern "system" fn(*mut RawVec, *const f32, usize, f32) -> *mut RawVec;
 
@@ -239,7 +229,7 @@ mod win {
         let mut singles: Vec<RawVec> = Vec::with_capacity(count);
         let mut ok = true;
         for i in 0..count {
-            let mut one = RawVec::EMPTY;
+            let mut one = empty();
             unsafe { (live.original)(&mut one, aspects.add(i), 1, width) };
             ok &= unsafe { point_at(&one, i) };
             singles.push(one);
@@ -278,11 +268,11 @@ mod win {
         if one.len != 1 {
             return false;
         }
-        let row = unsafe { &*one.item(0) };
+        let row = unsafe { &*item(one, 0) };
         if row.len != 1 {
             return false;
         }
-        let column = unsafe { &*row.item(0) };
+        let column = unsafe { &*item(row, 0) };
         if column.len != 1 {
             return false;
         }
@@ -293,9 +283,9 @@ mod win {
     /// Frees a layout: every column's images, every row's columns, the rows.
     unsafe fn free_rows(live: &Live, rows: &RawVec) {
         for r in 0..rows.len {
-            let row = unsafe { &*rows.item(r) };
+            let row = unsafe { &*item(rows, r) };
             for c in 0..row.len {
-                let column = unsafe { &*row.item(c) };
+                let column = unsafe { &*item(row, c) };
                 if column.cap > 0 {
                     unsafe { (live.dealloc)(column.ptr, column.cap * 8, 8) };
                 }

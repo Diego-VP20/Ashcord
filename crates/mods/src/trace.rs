@@ -143,12 +143,9 @@ fn parse_out(s: &str) -> Result<OutSpec, String> {
     })
 }
 
-/// Whether `v` reads as a Discord ID made after 2015's first day and within
-/// 21 years: its top 42 bits are milliseconds since 2015.
+/// Whether `v` reads as a Discord ID (see [`crate::phoenix::snowflake_time`]).
 fn is_snowflake(v: u64) -> bool {
-    const DAY_MS: u64 = 24 * 3600 * 1000;
-    let ms = v >> 22;
-    ms > DAY_MS && ms < 21 * 365 * DAY_MS
+    crate::phoenix::snowflake_time(v).is_some()
 }
 
 /// One traced function, and the offset of a `dyn` field of its first

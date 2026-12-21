@@ -12,6 +12,7 @@
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
+use crate::code;
 use crate::data::{self, Rewrite};
 use ashcord_ui::settings::{Section, page};
 
@@ -44,27 +45,11 @@ const MATCH: &str =
 const JE: u32 = 27;
 
 fn plan(image: &Image<'_>, hit: u32) -> Result<Rewrite, String> {
-    let at = hit + JE;
-    let je = image
-        .read(at, 6)
-        .ok_or_else(|| format!("can't read {at:#x}"))?;
-    if je[..2] != [0x0F, 0x84] {
-        return Err(format!("no je at {at:#x}"));
-    }
-    Ok(Rewrite {
-        rva: at,
-        from: je.to_vec(),
-        to: vec![0x66, 0x0F, 0x1F, 0x44, 0x00, 0x00],
-    })
+    code::never_jump(image, hit + JE)
 }
 
 fn verify(image: &Image<'_>) -> Result<String, String> {
-    let s = &PATCH.info.signatures[0];
-    let hit = s
-        .resolve(image)
-        .map(|h| h.rva)
-        .map_err(|e| format!("{}: {e}", s.name))?;
-    let r = plan(image, hit)?;
+    let r = plan(image, code::hit(image, &PATCH.info.signatures[0])?)?;
     Ok(format!("theme_colors matched at {:#x}", r.rva))
 }
 

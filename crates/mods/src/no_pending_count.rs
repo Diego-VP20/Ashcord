@@ -11,6 +11,7 @@
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
+use crate::code;
 use crate::data::{self, Rewrite};
 use crate::phoenix::function_loads_text;
 use ashcord_ui::settings::{Field, Kind, Section, page};
@@ -70,27 +71,13 @@ fn plan(image: &Image<'_>, hit: u32, label: &[u8]) -> Result<Rewrite, String> {
             String::from_utf8_lossy(label)
         ));
     }
-    let at = hit + KEEP_COUNT;
-    let read = image
-        .read(at, FROM.len())
-        .ok_or_else(|| format!("can't read {at:#x}"))?;
-    if read != FROM {
-        return Err(format!("unexpected bytes at {at:#x}"));
-    }
-    Ok(Rewrite {
-        rva: at,
-        from: FROM.to_vec(),
-        to: TO.to_vec(),
-    })
+    code::replace(image, hit + KEEP_COUNT, &FROM, &TO)
 }
 
 fn verify(image: &Image<'_>) -> Result<String, String> {
     let mut found = Vec::new();
     for (s, (_, label)) in PATCH.info.signatures.iter().zip(ENTRIES) {
-        let hit = s
-            .resolve(image)
-            .map(|h| h.rva)
-            .map_err(|e| format!("{}: {e}", s.name))?;
+        let hit = code::hit(image, s)?;
         found.push(format!("{:#x}", plan(image, hit, label)?.rva));
     }
     Ok(format!("counts kept at {}", found.join(" and ")))

@@ -19,6 +19,7 @@
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
+use crate::code;
 use crate::data::{self, Rewrite};
 use ashcord_ui::settings::{Section, page};
 
@@ -75,52 +76,23 @@ const SHIFT_CALL: u32 = 11;
 const SHIFT_FROM: [u8; 4] = [0x41, 0x80, 0xE0, 0x01];
 const SHIFT_TO: [u8; 4] = [0x41, 0xB0, 0x01, 0x90];
 
-/// Where a `call rel32` at `at` goes.
-fn call_target(image: &Image<'_>, at: u32) -> Option<u32> {
-    let bytes = image.read(at, 5)?;
-    if bytes[0] != 0xE8 {
-        return None;
-    }
-    let rel = i32::from_le_bytes(bytes[1..5].try_into().ok()?);
-    at.checked_add(5)?.checked_add_signed(rel)
-}
-
-fn rewrite(image: &Image<'_>, at: u32, from: &[u8], to: &[u8]) -> Result<Rewrite, String> {
-    let read = image
-        .read(at, from.len())
-        .ok_or_else(|| format!("can't read {at:#x}"))?;
-    if read != from {
-        return Err(format!("unexpected bytes at {at:#x}"));
-    }
-    Ok(Rewrite {
-        rva: at,
-        from: from.to_vec(),
-        to: to.to_vec(),
-    })
-}
-
 fn plan(image: &Image<'_>, rows: u32, shift: u32) -> Result<[Rewrite; 2], String> {
     // Every call must reach the same row builder, or these aren't the rows.
-    let builder = call_target(image, rows + COMPACT_CALL);
+    let builder = code::call_target(image, rows + COMPACT_CALL);
     if builder.is_none()
-        || builder != call_target(image, rows + EXPANDED_CALL)
-        || builder != call_target(image, shift + SHIFT_CALL)
+        || builder != code::call_target(image, rows + EXPANDED_CALL)
+        || builder != code::call_target(image, shift + SHIFT_CALL)
     {
         return Err("the rows aren't all built by the same function".into());
     }
     Ok([
-        rewrite(image, rows, &ROWS_FROM, &ROWS_TO)?,
-        rewrite(image, shift, &SHIFT_FROM, &SHIFT_TO)?,
+        code::replace(image, rows, &ROWS_FROM, &ROWS_TO)?,
+        code::replace(image, shift, &SHIFT_FROM, &SHIFT_TO)?,
     ])
 }
 
 fn verify(image: &Image<'_>) -> Result<String, String> {
-    let hit = |i: usize| {
-        let s = &PATCH.info.signatures[i];
-        s.resolve(image)
-            .map(|h| h.rva)
-            .map_err(|e| format!("{}: {e}", s.name))
-    };
+    let hit = |i: usize| code::hit(image, &PATCH.info.signatures[i]);
     let [rows, shift] = plan(image, hit(0)?, hit(1)?)?;
     Ok(format!(
         "compact row built at {:#x}, rebuilt with Shift at {:#x}",

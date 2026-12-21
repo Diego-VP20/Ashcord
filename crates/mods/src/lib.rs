@@ -25,6 +25,7 @@ pub mod call_timer;
 pub mod catalogue;
 pub mod channel_menu;
 pub mod clipboard;
+pub mod code;
 pub mod companion;
 pub mod config;
 pub mod context_menu;

@@ -10,6 +10,7 @@
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
+use crate::code;
 use crate::data::{self, Rewrite};
 use ashcord_ui::settings::{Section, page};
 
@@ -41,27 +42,11 @@ const ANIMATED: &str = "C7 45 2C 26 00 00 00 80 BD 98 00 00 00 00 74 ?? 48 8D 45
 const JE: u32 = 14;
 
 fn plan(image: &Image<'_>, hit: u32) -> Result<Rewrite, String> {
-    let at = hit + JE;
-    let from = image
-        .read(at, 2)
-        .ok_or_else(|| format!("can't read {at:#x}"))?;
-    if from[0] != 0x74 || from[1] >= 0x80 {
-        return Err(format!("no forward je at {at:#x}"));
-    }
-    Ok(Rewrite {
-        rva: at,
-        from: from.to_vec(),
-        to: vec![0x90, 0x90],
-    })
+    code::never_jump(image, hit + JE)
 }
 
 fn verify(image: &Image<'_>) -> Result<String, String> {
-    let s = &PATCH.info.signatures[0];
-    let hit = s
-        .resolve(image)
-        .map(|h| h.rva)
-        .map_err(|e| format!("{}: {e}", s.name))?;
-    let r = plan(image, hit)?;
+    let r = plan(image, code::hit(image, &PATCH.info.signatures[0])?)?;
     Ok(format!("animated choice at {:#x}", r.rva))
 }
 

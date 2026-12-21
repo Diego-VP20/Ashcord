@@ -10,6 +10,7 @@
 use ashcord_patch::{Count, Find, Image, PatchInfo, Signature, Support};
 
 use crate::catalogue::{Applied, ApplyCtx, ModPatch};
+use crate::code;
 use crate::data::{self, Rewrite};
 use ashcord_ui::settings::{Section, page};
 
@@ -43,37 +44,18 @@ const JAE: u32 = 7;
 
 fn plan(image: &Image<'_>, hit: u32) -> Result<Rewrite, String> {
     // The test must be against 1.0, or this isn't "fully open".
-    let disp = image
-        .read(hit + 3, 4)
-        .ok_or_else(|| format!("can't read {hit:#x}"))?;
-    let one = (hit + 7)
-        .checked_add_signed(i32::from_le_bytes(disp.try_into().unwrap()))
+    let one = code::rip_target(image, hit, 3, 7)
         .and_then(|at| image.read(at, 4))
-        .map(|b| f32::from_le_bytes(b.try_into().unwrap()));
+        .and_then(|b| b.try_into().ok())
+        .map(f32::from_le_bytes);
     if one != Some(1.0) {
         return Err(format!("the test at {hit:#x} isn't against 1.0"));
     }
-    let at = hit + JAE;
-    let jae = image
-        .read(at, 6)
-        .ok_or_else(|| format!("can't read {at:#x}"))?;
-    // `jae rel32` becomes `nop; jmp rel32`, which ends where it did.
-    let mut to = vec![0x90, 0xE9];
-    to.extend_from_slice(&jae[2..]);
-    Ok(Rewrite {
-        rva: at,
-        from: jae.to_vec(),
-        to,
-    })
+    code::always_jump(image, hit + JAE)
 }
 
 fn verify(image: &Image<'_>) -> Result<String, String> {
-    let s = &PATCH.info.signatures[0];
-    let hit = s
-        .resolve(image)
-        .map(|h| h.rva)
-        .map_err(|e| format!("{}: {e}", s.name))?;
-    let r = plan(image, hit)?;
+    let r = plan(image, code::hit(image, &PATCH.info.signatures[0])?)?;
     Ok(format!("folder icon chosen at {:#x}", r.rva))
 }
 
