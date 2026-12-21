@@ -5,7 +5,14 @@
 //! call is redirected here. Ashcord builds one more row with the same
 //! constructor (so every field is one Discord made), gives it Ashcord's own
 //! click handler, pushes it onto the sidebar's row list, then builds Log Out as
-//! usual, so Ashcord's row sits right above it. See
+//! usual, so Ashcord's row sits right above it.
+//!
+//! Clicking the row opens Ashcord's page, drawn by Discord with Discord's own
+//! switches (`native_page`). The page rows' constructor call is redirected
+//! too: to keep the Developer row's click (the Ashcord row runs it, since
+//! Ashcord's page borrows that panel), to make every page row's click close
+//! Ashcord's page, and so no page row looks open while Ashcord's is. Where any
+//! of that is missing, the row opens the Ashcord Settings window instead. See
 //! `docs/research/phoenix-ui.md` for how the pieces were found.
 //!
 //! Everything is found from the `logout_sidebar_item` check and checked
@@ -91,6 +98,11 @@ pub struct Site {
     pub grow: u32,
     /// From the constructor's `out` row to the row list, in the caller's frame.
     pub list_from_out: i64,
+    /// The `call` that builds each settings page's row; its fifth argument says
+    /// whether the row is the open page's.
+    pub page_row_call: u32,
+    /// The page row constructor it calls.
+    pub page_row_ctor: u32,
 }
 
 fn verify(image: &Image<'_>) -> Result<String, String> {
@@ -105,8 +117,14 @@ fn verify(image: &Image<'_>) -> Result<String, String> {
         .rva;
     let icon = read_icon(image, icons)?;
     Ok(format!(
-        "row constructor {:#x} called at {:#x}, list at out{:+#x} (grow {:#x}), label lookup {:#x}, icon {icon:#x}",
-        site.row_ctor, site.row_call, site.list_from_out, site.grow, site.i18n
+        "row constructor {:#x} called at {:#x}, list at out{:+#x} (grow {:#x}), label lookup {:#x}, icon {icon:#x}, page rows by {:#x} at {:#x}",
+        site.row_ctor,
+        site.row_call,
+        site.list_from_out,
+        site.grow,
+        site.i18n,
+        site.page_row_ctor,
+        site.page_row_call
     ))
 }
 
@@ -187,13 +205,51 @@ pub fn analyse(image: &Image<'_>, hit: u32) -> Result<Site, String> {
     }
     check_row_size(image, row_call)?;
     check_row_ctor(image, row_ctor)?;
+    let (page_row_call, page_row_ctor) = find_page_row_call(image, row_call)?;
+    if page_row_ctor == row_ctor {
+        return Err("page rows and Log Out share a constructor".into());
+    }
     Ok(Site {
         i18n,
         row_call,
         row_ctor,
         grow,
         list_from_out: cap - out,
+        page_row_call,
+        page_row_ctor,
     })
+}
+
+/// In the function that builds the sidebar, the one call whose fifth argument
+/// is set by `sete [rsp+20h]`: the page row, selected when its page is open.
+fn find_page_row_call(image: &Image<'_>, row_call: u32) -> Result<(u32, u32), String> {
+    let (start, _) = image
+        .function_containing(row_call)
+        .ok_or("the Log Out row call isn't in a known function")?;
+    let code = crate::phoenix::decode_function(image, start)?;
+    let mut found = Vec::new();
+    for (i, ins) in code.iter().enumerate() {
+        let sets_fifth = ins.code() == Code::Sete_rm8
+            && ins.op0_kind() == iced_x86::OpKind::Memory
+            && ins.memory_base() == Register::RSP
+            && ins.memory_displacement64() == 0x20;
+        if !sets_fifth {
+            continue;
+        }
+        if let Some(call) = code[i + 1..]
+            .iter()
+            .take(8)
+            .find(|c| c.code() == Code::Call_rel32_64)
+        {
+            let target = u32::try_from(call.near_branch64()).map_err(|_| "call out of range")?;
+            found.push((call.ip() as u32, target));
+        }
+    }
+    match found.as_slice() {
+        [one] => Ok(*one),
+        [] => Err("no page row call (sete [rsp+20h], then a call)".into()),
+        more => Err(format!("{} page row calls", more.len())),
+    }
 }
 
 /// After the grow call, the push indexes the list with `imul rcx,rsi,0A8h`.
@@ -309,8 +365,8 @@ fn install(_: &Image<'_>, _: &Site, _: u16) -> Result<(), String> {
 
 #[cfg(all(windows, target_arch = "x86_64"))]
 mod win {
-    use std::sync::OnceLock;
     use std::sync::atomic::AtomicU64;
+    use std::sync::{Mutex, OnceLock};
 
     use ashcord_patch::Image;
     use ashcord_patch::hook::CallRedirect;
@@ -329,6 +385,17 @@ mod win {
         closure: *const u8,
     ) -> *mut u8;
     type Grow = unsafe extern "system" fn(list: *mut RawVec);
+    /// Discord's page row constructor: `(out, id, label, icon, selected,
+    /// danger, closure)`.
+    type PageRowCtor = unsafe extern "system" fn(
+        out: *mut u8,
+        id: *const u8,
+        label: *const u8,
+        icon: usize,
+        selected: u8,
+        danger: u8,
+        closure: *const u8,
+    ) -> *mut u8;
 
     struct Live {
         row_ctor: RowCtor,
@@ -336,10 +403,12 @@ mod win {
         grow: Grow,
         list_from_out: isize,
         icon: u16,
+        page_row_ctor: PageRowCtor,
     }
 
     static LIVE: OnceLock<Live> = OnceLock::new();
     static REDIRECT: OnceLock<CallRedirect> = OnceLock::new();
+    static PAGE_REDIRECT: OnceLock<CallRedirect> = OnceLock::new();
     /// Same size and alignment as the closure Discord's constructor boxed, so
     /// Discord frees it.
     static VTABLE: ClickVTable = ClickVTable::new(CLOSURE_SIZE as usize, on_click);
@@ -355,6 +424,9 @@ mod win {
             grow: unsafe { std::mem::transmute::<usize, Grow>(image.va(site.grow)) },
             list_from_out: site.list_from_out as isize,
             icon,
+            page_row_ctor: unsafe {
+                std::mem::transmute::<usize, PageRowCtor>(image.va(site.page_row_ctor))
+            },
         };
         if LIVE.set(live).is_err() {
             return Ok(());
@@ -371,7 +443,119 @@ mod win {
             return Err("the redirected call went somewhere unexpected".into());
         }
         let _ = REDIRECT.set(redirect);
+        if let Err(e) = crate::native_page::install(image, LIVE.get().expect("just set").translate)
+        {
+            log::warn!(
+                "settings-entry: no page in Discord's settings, the row opens the Ashcord Settings window: {e}"
+            );
+        }
+        // Without this one the row opens the Ashcord Settings window.
+        match unsafe {
+            CallRedirect::install(
+                image.va(site.page_row_call) as *const u8,
+                page_row as *const () as *const u8,
+            )
+        } {
+            Ok(r) if r.original() == image.va(site.page_row_ctor) => {
+                let _ = PAGE_REDIRECT.set(r);
+            }
+            Ok(r) => {
+                let _ = unsafe { r.uninstall() };
+                log::warn!("settings-entry: the page row call went somewhere unexpected");
+            }
+            Err(e) => log::warn!("settings-entry: page rows: {e}"),
+        }
         Ok(())
+    }
+
+    /// The offset of the panel byte in a page row's click closure.
+    const CLOSURE_PANEL: usize = 0x58;
+
+    /// A `dyn Fn` vtable as six words: drop, size, align, `call_once`,
+    /// `call_mut`, `call`.
+    type FnVTable = [usize; 6];
+    /// Discord's page row click vtable, and a copy whose calls close Ashcord's
+    /// page first.
+    static PAGE_VTABLE: OnceLock<(usize, FnVTable)> = OnceLock::new();
+    static WRAPPED_VTABLE: OnceLock<FnVTable> = OnceLock::new();
+    /// The Developer row's click closure, `(data, vtable)`: from the sidebar
+    /// being built, and from the last one built. The Ashcord row's click runs
+    /// it, so Discord switches to the panel Ashcord's page borrows.
+    static PENDING_DEVELOPER: Mutex<Option<(usize, usize)>> = Mutex::new(None);
+    static DEVELOPER: Mutex<Option<(usize, usize)>> = Mutex::new(None);
+
+    fn page_open() -> bool {
+        crate::native_page::is_open()
+    }
+
+    /// Stands in for Discord's page row constructor: no page looks open while
+    /// Ashcord's is, and every row's click closes Ashcord's page.
+    unsafe extern "system" fn page_row(
+        out: *mut u8,
+        id: *const u8,
+        label: *const u8,
+        icon: usize,
+        selected: u8,
+        danger: u8,
+        closure: *const u8,
+    ) -> *mut u8 {
+        let live = LIVE.get().expect("installed before redirecting");
+        let panel = unsafe { *closure.add(CLOSURE_PANEL) };
+        if panel == crate::native_page::DEVELOPER_PANEL && selected == 0 {
+            // Discord went to another page some other way.
+            crate::native_page::set_open(false);
+        }
+        let shown = if page_open() { 0 } else { selected };
+        let row = unsafe { (live.page_row_ctor)(out, id, label, icon, shown, danger, closure) };
+        if crate::native_page::installed() {
+            let _ = std::panic::catch_unwind(|| unsafe { adopt(out, panel) });
+        }
+        row
+    }
+
+    /// Points a page row's click at the wrapped vtable, and keeps the
+    /// Developer row's closure.
+    unsafe fn adopt(row: *mut u8, panel: u8) {
+        let data_at = unsafe { row.add(super::ROW_HANDLER_DATA as usize) } as *mut usize;
+        let vtable_at = unsafe { row.add(ROW_HANDLER_VTABLE as usize) } as *mut usize;
+        let (data, vtable) = unsafe { (data_at.read_unaligned(), vtable_at.read_unaligned()) };
+        let (original, words) = PAGE_VTABLE.get_or_init(|| {
+            let words = unsafe { (vtable as *const FnVTable).read() };
+            (vtable, words)
+        });
+        if vtable != *original {
+            return;
+        }
+        if panel == crate::native_page::DEVELOPER_PANEL {
+            *PENDING_DEVELOPER.lock().unwrap_or_else(|e| e.into_inner()) = Some((data, vtable));
+        }
+        let wrapped = WRAPPED_VTABLE.get_or_init(|| {
+            let mut w = *words;
+            w[3] = closing_call_once as *const () as usize;
+            w[4] = closing_call_mut as *const () as usize;
+            w[5] = closing_call as *const () as usize;
+            w
+        });
+        unsafe { vtable_at.write_unaligned(wrapped.as_ptr() as usize) };
+    }
+
+    type Call = unsafe extern "system" fn(usize, usize, usize, usize);
+
+    unsafe fn call_original(slot: usize, data: usize, a: usize, b: usize, c: usize) {
+        crate::native_page::set_open(false);
+        let (_, words) = PAGE_VTABLE.get().expect("wrapped after reading it");
+        let call: Call = unsafe { std::mem::transmute::<usize, Call>(words[slot]) };
+        unsafe { call(data, a, b, c) }
+    }
+
+    unsafe extern "system" fn closing_call_once(data: usize, a: usize, b: usize, c: usize) {
+        unsafe { call_original(3, data, a, b, c) }
+    }
+    unsafe extern "system" fn closing_call_mut(data: usize, a: usize, b: usize, c: usize) {
+        unsafe { call_original(4, data, a, b, c) }
+    }
+    unsafe extern "system" fn closing_call(data: usize, a: usize, b: usize, c: usize) {
+        unsafe { call_original(5, data, a, b, c) }
     }
 
     /// Stands in for Discord's Log Out row constructor at its one call site.
@@ -386,6 +570,12 @@ mod win {
         closure: *const u8,
     ) -> *mut u8 {
         let live = LIVE.get().expect("installed before redirecting");
+        // The sidebar is done with its page rows.
+        let developer = PENDING_DEVELOPER
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        *DEVELOPER.lock().unwrap_or_else(|e| e.into_inner()) = developer;
         let pushed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
             push_ashcord_row(live, out)
         }));
@@ -416,7 +606,7 @@ mod win {
                 ROW_ID.len(),
                 label.ptr(),
                 live.icon,
-                0,
+                u8::from(page_open()),
                 0,
                 closure.0.as_ptr(),
             );
@@ -433,10 +623,20 @@ mod win {
         }
     }
 
-    unsafe extern "system" fn on_click(_: *const u8, _: usize, _: usize, _: usize) {
+    unsafe extern "system" fn on_click(_: *const u8, event: usize, window: usize, app: usize) {
+        // The Developer row's own click switches Discord to the panel, then
+        // Ashcord's page takes it over.
+        let developer = *DEVELOPER.lock().unwrap_or_else(|e| e.into_inner());
+        if let (Some((data, _)), Some((_, words))) = (developer, PAGE_VTABLE.get()) {
+            let call: Call = unsafe { std::mem::transmute::<usize, Call>(words[5]) };
+            unsafe { call(data, event, window, app) };
+            crate::native_page::set_open(true);
+            return;
+        }
         if !debounce(&LAST_CLICK) {
             return;
         }
+        // Not on this build: the Ashcord Settings window instead.
         // Off Discord's UI thread: starting a process takes a moment.
         let _ = std::thread::Builder::new()
             .name("ashcord-settings-entry".into())
@@ -479,5 +679,9 @@ mod tests {
         let summary = verify(&image).unwrap();
         assert!(summary.contains("called at 0x1760d6"), "{summary}");
         assert!(summary.contains("out+0x1110"), "{summary}");
+        assert!(
+            summary.contains("page rows by 0x209331 at 0x174903"),
+            "{summary}"
+        );
     }
 }

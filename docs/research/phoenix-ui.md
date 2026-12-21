@@ -6,7 +6,8 @@ and Ashcord items in Discord's context menus, instead of (or as well as) the
 
 Status: **the sidebar entry works** in 2.0.101989 (the `settings-entry` mod,
 `crates/mods/src/settings_entry.rs`): an "Ashcord" row above Log Out that
-opens the Ashcord Settings window. The message, user and channel menus take items from mods (`message-menu`,
+opens Ashcord's settings page, drawn by Discord with Discord's own
+switches. The message, user and channel menus take items from mods (`message-menu`,
 `user-menu`, `channel-menu`), and all three work live. Addresses are RVAs in Phoenix **2.0.101989** and move with
 every build; the strings next to them are how to find them again.
 
@@ -19,15 +20,13 @@ can't add an entry that isn't one of Discord's own pages.
 | Target | How it's built | Feasibility |
 |--------|----------------|-------------|
 | Settings sidebar | A static table of 6 sections, each a list of one-byte panel values; one render function turns them into 168-byte rows | **Feasible.** One redirected call adds a row with Ashcord's own click handler |
-| Settings page content | gpui views written in Rust, per panel | **Hard.** Drawing a native page means calling Discord's gpui internals |
+| Settings page content | gpui views written in Rust, per panel | **Built.** Ashcord's page borrows the Developer panel and is made of Discord's own switch rows |
 | Context menus | Each menu builds a list of items (or groups), then hands it to one call | **Built** for the message, user and channel menus: redirect that call, add the mod items |
 | The `op`/`action` catalogue | Phoenix's local, token-protected test-control interface | **Not pursued.** See below |
 
-The realistic first milestone is a hybrid: a **real "Ashcord" entry in
-Discord's settings sidebar** whose page is drawn by Ashcord's overlay, placed
-exactly over the settings content area. Every Ashcord settings section and
-mod panel then appears "inside" Discord's settings without drawing a single
-native gpui element.
+The first milestone was a hybrid: the sidebar entry with a page drawn by
+Ashcord's overlay over the content area. It looked foreign, so the page is
+now drawn by Discord itself (see "Ashcord's page, drawn natively").
 
 ## How I looked
 
@@ -263,9 +262,95 @@ hooks such as `failNextExternalOpen`. It drives the existing UI from outside
 and can't add anything to it. It sits behind Phoenix's token-protected local
 interface, so I'm leaving it alone.
 
+### Ashcord's page, drawn natively
+
+Ashcord's page is built from Discord's own components, so it looks and
+behaves like every other settings page. Built in `crates/mods/src/native_page.rs`;
+the sidebar side is in `settings_entry.rs`.
+
+**Borrowing a panel.** Discord's panel value is a closed enum and every
+`match` on it is a jump table without a range check, so a panel value of
+Ashcord's own would jump into the weeds. Instead, Ashcord's page borrows the
+Developer panel (17): the Ashcord row runs the Developer row's own click,
+then sets Ashcord's `OPEN` flag; while it's set, the Developer page shows
+Ashcord's rows instead of its own.
+
+- **The Developer row's click.** The page row constructor call (`0x174903`,
+  `fn 0x209331`) is already redirected. After the original builds a row, its
+  click closure is at row+0x50 (data) and row+0x58 (vtable); the panel byte
+  is at closure+0x58. The Developer row's closure is kept while the sidebar
+  builds, and the Log Out redirect (the sidebar's last row) makes it current.
+- **Leaving.** Every page row's vtable is swapped for a copy whose
+  `call_once`/`call_mut`/`call` clear `OPEN` and then call Discord's. The
+  copy keeps Discord's drop, size and alignment, so Discord frees the closure
+  as before. If the Developer row is built unselected, Discord moved on some
+  other way (the settings closed, search), and `OPEN` clears too.
+- **Highlight.** While `OPEN` is set, page rows are built unselected and the
+  Ashcord row selected.
+
+**The Developer page** (`DeveloperPage`) renders through `fn 0x77c5729` and
+three wrappers into the page builder `fn 0x7944d0f(self, cx)`, which builds two
+rows and pushes each onto its list of children with `fn 0x9e7fb5(&vec, element)`:
+
+| Row | Built by | Pushed at |
+|-----|----------|-----------|
+| Developer Mode | `fn 0x77a472b`, called at `0x7945761`; its 8th argument is the context | `0x79457ce` |
+| Application Test Mode | `fn 0x779a95a`, called at `0x7945919` | `0x79459e3` |
+
+Both pushes are redirected. While `OPEN` is set, Discord's row is dropped
+(`fn 0xb01ecd0(&element)`, the generic element drop) and Ashcord's rows are
+pushed in its place; the second push pushes nothing. The context comes from
+the redirected Developer Mode call.
+
+**The switch row** is `fn 0xaeecbc0`, Discord's labelled switch (102
+callers, draws `switch-label`):
+
+```
+(&ElementId, &label: SharedString, &extra, checked: u8, disabled: u8,
+ message: *mut RcBox, message_vtable, cx) -> element
+```
+
+- `ElementId` from a string: `fn 0xdce5663(out, ptr, len)`.
+- `extra` is 0x52 bytes: +0 an optional second label (0xff = none), +0x18
+  the description text (0xff = none), +0x38 the description element (0 =
+  none), +0x40/+0x48 an optional trailing element, +0x50 a `u16` icon (0xffff
+  = none).
+- The description element is a text element: `fn 0xac93ef0(size: u16 = 0xf,
+  variant = 2, colour = 0, &text, cx)`, which takes the text.
+- Labels and descriptions go through the translation lookup `fn 0xb37fcb0`
+  with Ashcord's text as the fallback.
+
+**Messages.** A row doesn't carry a closure: it carries a message, an
+`Rc<dyn Any>` (`RcBox` of strong, weak, then 24 bytes; vtable drop, size,
+align, `type_id`), stored at interactivity +0x90/+0x98 by `fn 0xaeb3fc0`
+unless the row is disabled. A click hands it to the page's message handler,
+`fn 0x7817a50(closure, &Rc<dyn Any>, window, cx)`, which downcasts it with
+`fn 0x77511d4` (comparing `type_id` with the `TypeId` at `0x170db530`) and
+**panics on a mismatch**. The first probe crashed Discord exactly there.
+
+So the handler is inline-hooked (its prologue, `push r15; push r14; push rsi;
+push rdi; push rbx; sub rsp, 60h`, relocates cleanly): a message whose vtable
+is Ashcord's is handled by Ashcord (marker 0xa5, the new value, the row's
+index) and never reaches the downcast; every other message goes to Discord's
+handler. Ashcord allocates the `RcBox` with Discord's allocator (`fn 0x69901c0`)
+so Discord can free it. After a click, gpui renders the page again on its
+own, so the switch moves at once.
+
+**The title.** The header's title comes from the panel label lookup
+`fn 0xa0a0d46(out, panel)`. Its calls outside the sidebar are redirected,
+and while `OPEN` is set, Developer's label reads "Ashcord" when the caller is
+in the settings view's code. The header's call is the one at `0x7646e08`.
+
+**Saving.** A click writes settings.toml through `SettingsDoc` (`toml_edit`,
+so comments and order stay), after checking the result parses as Ashcord's
+settings.
+
+**What's not on the page yet:** settings that aren't switches (theme file,
+idle minutes, search engine) still live in the Ashcord Settings window.
+
 ## Design for the sidebar entry
 
-Steps 1 to 3 are built and work; 4 and 5 are next.
+Steps 1 to 4 are built and work; 5 is next.
 
 1. **Redirect one call.** At `0x1760d6`, `fn 0x17299a` calls the Log Out row
    constructor `fn 0x2095c9`, and that's its only caller. Pointing that
@@ -280,11 +365,11 @@ Steps 1 to 3 are built and work; 4 and 5 are next.
    - pushes the row onto the `Vec`, which sits at `out + 0x1110` in the
      caller's frame, growing it through `fn 0x25f600` when it's full;
    - builds Log Out into `out` as before, so it still comes last.
-3. **The click** runs Ashcord's handler. For now it opens the Ashcord
-   Settings window; later it can show the settings page over the content
-   area instead.
-4. **Leaving the page.** A hook on the panel setter `fn 0x13cf41` tells
-   Ashcord when another panel is picked, so the overlay page closes.
+3. **The click** runs Ashcord's handler: the Developer row's own click,
+   then Ashcord's page takes the panel over. Without the pieces that needs,
+   it opens the Ashcord Settings window.
+4. **Leaving the page.** Every page row's click closes Ashcord's page first
+   (see above).
 5. **Later:** an "Ashcord" section header (a 64-byte section entry of
    Ashcord's own, built by `fn 0x2931d6`). The message menu item is
    built; see above.
@@ -295,16 +380,12 @@ Anchors to re-find it all on a new build:
 - `USER_SETTINGS_USER_SECTION` (the section table points at it);
 - the `mov [reg+3e8h], dl` inside the panel setter.
 
-## Open questions, to settle in a running client
+## Open questions
 
-- Which of the two flags at `+0xa2`/`+0xa3` is "selected". The Ashcord row
-  should look selected while its page is open, and the real panel shouldn't.
-- The exact arguments of the click call (event, window, app). Ashcord's
-  handler ignores them, but it must not unwind into Discord: it catches
-  panics.
-- Where the content area is, so the overlay page covers it exactly.
 - Whether the frame offset `0x1110` holds across builds, or needs re-finding
   each time like the addresses.
+- Settings search: with a query, the Developer page's rows may be filtered
+  out before they're pushed, and Ashcord's rows still go in.
 
 ## Risks
 
