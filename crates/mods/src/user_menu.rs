@@ -156,6 +156,7 @@ fn apply(ctx: &mut ApplyCtx<'_>) -> Result<Applied, String> {
     )?;
     install(ctx.image, &site)?;
     crate::context_menu::add_probe_item(ashcord_ui::menu::Menu::User);
+    crate::context_menu::start_run_probe();
     Ok(Applied::Done(format!(
         "mod items in the user menu (calls at {:#x}, {:#x})",
         site.menu_calls[0], site.menu_calls[1]

@@ -171,6 +171,7 @@ Prefer text files? Everything lives in `%APPDATA%\Ashcord\settings.toml`, with a
 | `ASHCORD_STATE_DIR` | state folder (default `%LOCALAPPDATA%\Ashcord`) |
 | `ASHCORD_FORCE=1` | activate in any process (for tests) |
 | `ASHCORD_TRACE` | developer probe: hook the functions at these RVAs (`0x1234,0x5678`) and log which code called them, never any data |
+| `ASHCORD_MENU_RUN` | developer probe: 30 seconds after start, run these user-menu items (`friends-since,review-db-view`) on someone in voice with you or a friend, without opening the menu |
 
 </details>
 

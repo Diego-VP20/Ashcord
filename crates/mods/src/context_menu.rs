@@ -110,6 +110,61 @@ pub fn add_probe_item(menu: ashcord_ui::menu::Menu) {
     );
 }
 
+/// With `ASHCORD_MENU_RUN=item-id,other-id`, runs those user-menu items once,
+/// 30 seconds after start, on someone the Gateway reported: someone in voice
+/// with you, else a friend. For testing items in a running client without
+/// opening the menu; it logs only item ids and the user's ID.
+pub fn start_run_probe() {
+    use ashcord_ui::menu::{Menu, Target};
+    let Ok(list) = std::env::var("ASHCORD_MENU_RUN") else {
+        return;
+    };
+    let ids: Vec<String> = list
+        .split(',')
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let spawned = std::thread::Builder::new()
+        .name("ashcord-menu-run".into())
+        .spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(30));
+            if let Some(p) = crate::people::get().as_ref() {
+                log::info!(
+                    "menu-run: people has {} friend dates, {} group DMs with members, {} channel names, {} in voice",
+                    p.friends_since.len(),
+                    p.group_members.values().filter(|m| !m.is_empty()).count(),
+                    p.channels.len(),
+                    p.voice.len()
+                );
+            }
+            let Some(user_id) = probe_target() else {
+                log::warn!("menu-run: nobody to run the items on");
+                return;
+            };
+            for (key, item) in ashcord_ui::menu::items(Menu::User) {
+                if ids.iter().any(|i| i == item.id) {
+                    log::info!("menu-run: {} on user {user_id}", item.id);
+                    ashcord_ui::menu::run(key, Target::User { user_id });
+                    std::thread::sleep(std::time::Duration::from_secs(4));
+                }
+            }
+        });
+    if let Err(e) = spawned {
+        log::warn!("menu-run: {e}");
+    }
+}
+
+/// Someone in voice who isn't you, else a friend.
+fn probe_target() -> Option<u64> {
+    let guard = crate::people::get();
+    let p = guard.as_ref()?;
+    p.voice
+        .keys()
+        .find(|id| !p.me.contains(*id))
+        .or_else(|| p.friends_since.keys().next())
+        .and_then(|id| id.parse().ok())
+}
+
 #[cfg(all(windows, target_arch = "x86_64"))]
 pub use win::{Grow, Kit, push_group, push_items};
 
