@@ -64,6 +64,7 @@ pub mod http;
 pub mod idle;
 pub mod ignore_calls;
 pub mod ilovespam;
+pub mod image_filename;
 pub mod image_zoom;
 pub mod irc_colors;
 pub mod jump_to_top;

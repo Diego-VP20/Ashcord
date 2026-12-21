@@ -292,6 +292,12 @@ enabled = false
 # "Reveal All Spoilers" in the message menu. Needs [message_menu] on.
 enabled = false
 
+[image_filename]
+# An image's file name shows behind its ALT button.
+enabled = false
+# Keep the sender's alt text after the name.
+keep = true
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

@@ -101,6 +101,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | DirectFileDownload | Each Save dialog Discord creates is wrapped in a proxy that answers at once with a free name in Downloads (or a chosen folder); Shift shows the real dialog. Through a shared `CoCreateInstance` import hook (`com.rs`), so no Discord code changes. |
 | FixCodeblockGap | The markdown spacing table's 6 px before a code block becomes 0, found by walking its jump table. From PhoeCord's list. Not yet: the 8 px below in compact mode. |
 | RevealAllSpoilers | "Reveal All Spoilers" in the message menu: the media cells' "is it revealed?" check answers yes for that message's spoilers (not for sensitive-content covers). Not yet: Ctrl+click on a spoiler, text spoilers. |
+| ImageFilename | Image attachments get their file name as alt text, on messages as they arrive and as they load from history, so Phoenix's own ALT button shows it. Not yet: a hover tooltip, link-embed images. |
 | NoOnboardingDelay | Onboarding's welcome screen moves on without Discord's three-second wait (a setting, 0 to 3 s). |
 | ColorSighted | Statuses are plain coloured dots: idle, do not disturb, offline and streaming take online's shape in both the animated and the static indicator. The mobile phone stays. |
 | BetterGifPicker | The GIF picker opens on Favorites: its first page byte starts at 4 instead of 0. |
@@ -138,7 +139,7 @@ sends and stay off by default.
 AccountPanelServerProfile, AddAttachments, BetterRoleContext, BetterSearch,
 BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW, ExpressionManager,
 FavoriteEmojiFirst, ForceOwnerCrown, FullSearchContext, GreetStickerPicker,
-ImageFilename, ImageLink, MemberCount, MentionAvatars, MessageClickActions,
+ImageLink, MemberCount, MentionAvatars, MessageClickActions,
 NoUnblockToJump, oneko, PermissionsViewer, PictureInPicture,
 PreviewMessage, QuickMention, QuickReply, RadialStatus, ReplyTimestamp,
 RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks, ShowMeYourName,
