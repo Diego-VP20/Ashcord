@@ -36,10 +36,6 @@ their own patches in their modules.
   `fn 0x7dcd8eb`. Redirect both calls, then append a time built with the
   "(edited)" marker `fn 0x8174eea` through `.child` (`fn 0xa0055ad`). Live:
   the replied-to id at props `+0x18`.
-- **JumpToTop.** Phoenix's thread menu already has "Jump To Top", built by
-  `fn 0x3c37946(out, &label, 0, _, channel_id)`; its click ends in the chat
-  pane's jump to message 0. A channel menu item can reuse the constructor.
-  It acts on the open channel only.
 - **FixSpotifyEmbeds' neighbour, DirectFileDownload.** Saves go through the
   Windows Save dialog (`IFileSaveDialog` from `ole32!CoCreateInstance`, in
   `fn 0x961aa1e` and gpui's `fn 0xee50380`). An import hook can hand back a

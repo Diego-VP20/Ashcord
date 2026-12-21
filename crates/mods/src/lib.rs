@@ -61,6 +61,7 @@ pub mod ignore_calls;
 pub mod ilovespam;
 pub mod image_zoom;
 pub mod irc_colors;
+pub mod jump_to_top;
 pub mod keyword_notify;
 pub mod links;
 pub mod loading_quotes;

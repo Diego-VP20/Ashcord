@@ -93,6 +93,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | IrcColors | Names in chat get a colour made from the user's ID; role colours stay unless overridden (a setting). Lightness is a setting. |
 | ImageZoom | In the image viewer the plain wheel zooms and Ctrl+wheel scrolls: the handler's Ctrl test is turned round. Not yet: a higher most zoom, a lens. |
 | BetterUploadButton | Clicking "+" opens the file picker, Shift-click the menu; a second click within 0.7 s is ignored, so a double click opens one picker. Not yet: right-click for the menu. |
+| JumpToTop | Discord's own "Jump To Top" (from the thread menu), built with Discord's constructor and added to the message menu. Not yet: a button in the channel header. |
 | NoOnboardingDelay | Onboarding's welcome screen moves on without Discord's three-second wait (a setting, 0 to 3 s). |
 | ColorSighted | Statuses are plain coloured dots: idle, do not disturb, offline and streaming take online's shape in both the animated and the static indicator. The mobile phone stays. |
 | BetterGifPicker | The GIF picker opens on Favorites: its first page byte starts at 4 instead of 0. |
@@ -130,8 +131,8 @@ sends and stay off by default.
 AccountPanelServerProfile, AddAttachments, BetterRoleContext, BetterSearch,
 BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW, DirectFileDownload,
 ExpressionManager, FavoriteEmojiFirst, ForceOwnerCrown, FullSearchContext,
-GreetStickerPicker, HideMedia, ImageFilename, ImageLink, JumpToTop,
-MemberCount, MentionAvatars, MessageClickActions, NoUnblockToJump, oneko,
+GreetStickerPicker, HideMedia, ImageFilename, ImageLink, MemberCount,
+MentionAvatars, MessageClickActions, NoUnblockToJump, oneko,
 PermissionsViewer, PictureInPicture, PreviewMessage, QuickMention,
 QuickReply, RadialStatus, ReplyTimestamp, RevealAllSpoilers,
 RoleColorEverywhere, ServerListIndicators, ShikiCodeblocks, ShowMeYourName,

@@ -249,6 +249,10 @@ enabled = false
 # Clicking "+" opens the file picker; Shift-click opens the menu.
 enabled = false
 
+[jump_to_top]
+# "Jump To Top" in the message menu. Needs [message_menu] on.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false

@@ -524,6 +524,9 @@ mod win {
             message_id: word(PROPS_MESSAGE_ID),
         };
         unsafe { push_group(&live.kit, live.grow, groups, Menu::Message, target) };
+        if let Target::Message { channel_id, .. } = target {
+            unsafe { crate::jump_to_top::push_group(&live.kit, live.grow, groups, channel_id) };
+        }
     }
 
     /// Logs the props' words that look like Discord IDs, with the time each
