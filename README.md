@@ -26,30 +26,54 @@ Discord rewrote its desktop app in Rust. There's no Electron and no JavaScript a
 ## ✨ Why Ashcord
 
 - 🎨 **Make Discord yours.** Full colour themes, or tint the whole app with one colour.
-- 🕵️ **Keep more to yourself.** No crash reports, no analytics, no "is typing…", no tracking junk in the links you open.
-- ⚡ **Small fixes that add up.** Search with the engine you like, open Spotify links in Spotify, stop F1 from opening the help centre.
-- 🧩 **Settings you can click.** "Ashcord Settings" right in Discord's tray menu.
-- ⌨️ **A command palette in Discord.** Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> for every mod's commands, with toasts and panels drawn right over Discord.
-- 🛡️ **Safe by design.** Every mod checks that what it's about to change looks exactly as expected first. If something doesn't match, Ashcord logs it and leaves Discord alone. Ashcord's mods don't change a single instruction of Discord's code.
+- 💬 **Messages your way.** Keep deleted and edited messages, hide blocked users completely, replies that don't ping, text shortcuts.
+- 🔔 **Know what happened.** Hear about removed friends, new sign-ins, ghost pings, reactions, your keywords and who joins your call.
+- 🕵️ **Keep more to yourself.** No crash reports, no analytics, no "is typing…", no tracking junk in the links you open or send.
+- 🧩 **Settings in Discord's own settings.** An **Ashcord** page under Discord's User Settings, drawn with Discord's own switches, plus a settings window for everything else.
+- ⌨️ **A command palette in Discord.** Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> for every mod's commands, and right-click menus with mods' items.
+- 🔒 **Your traffic stays yours.** No proxy, no certificates, nothing decrypted. Mods see what Discord itself sees, inside Discord's own process.
+- 🛡️ **Safe by design.** Every mod checks that what it's about to change looks exactly as expected first. If something doesn't match, Ashcord logs it and leaves Discord alone.
 - 🦀 **Native.** Written in Rust, like Phoenix itself. No runtime to install, and nothing of Ashcord runs while Discord is closed.
 
 ## 🧩 Mods
 
-Every mod is **off by default**. Switch them on in [Ashcord Settings](#%EF%B8%8F-settings).
+Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%8F-settings).
 
 | Mod | What it does | |
 |-----|--------------|---|
+| **Appearance** | | |
 | 🎨 **Themes** | Recolour any of Discord's ~750 colour tokens with a small TOML file. [Theme guide →](docs/themes.md) | ✅ |
 | 🖌️ **ClientTheme** | Tint all of Discord's backgrounds with one colour of your choice. | 🧪 |
+| **Messages** | | |
+| 🗑️ **MessageLogger** | Deleted messages stay where they were, marked as deleted; edited ones keep what they said before. In memory only. | 🧪 |
+| 🚫 **NoBlockedMessages** | New messages from people you blocked (or ignored) don't show up at all. | 🧪 |
+| 🥫 **iLoveSpam** | Messages and friend requests Discord marks as likely spam show like any other. | 🧪 |
+| 🔇 **NoReplyMention** | Replies don't ping the person you reply to. | 🧪 |
+| 🔁 **TextReplace** | Your own "from => to" rules for the messages you send. | 🧪 |
+| 📐 **Unindent** | Pasted code blocks lose the indentation all their lines share. | 🧪 |
+| **Notifications** | | |
+| 💔 **RelationshipNotifier** | Tells you when a friend, a friend request, a server or a group DM goes away. | 🧪 |
+| 🔐 **NewLoginAlert** | Tells you when your account signs in somewhere new. | 🧪 |
+| 👻 **GhostPing** | Tells you when someone mentions you and deletes the message. | 🧪 |
+| 😀 **ReactionNotify** | Tells you when someone reacts to your messages. | 🧪 |
+| 🔑 **KeywordNotify** | Tells you when a message says one of your words. | 🧪 |
+| 🎧 **VoiceNotify** | Tells you who joins and leaves your voice channel or call. | 🧪 |
+| 🟢 **OnlineNotify** | Tells you when a friend comes online. | 🧪 |
+| 📵 **IgnoreCalls** | Incoming calls don't ring, from everyone or from people you pick. | 🧪 |
+| **Privacy** | | |
 | 🕵️ **NoTrack** | Stops crash reports (Sentry) and analytics from leaving your PC. | 🧪 |
 | 🤫 **SilentTyping** | Nobody sees "… is typing" when you type. | 🧪 |
-| 🧹 **ClearURLs** | Strips `utm_*`, `fbclid`, `si` and dozens of other trackers from links you open, with extra rules for YouTube, Spotify, X, Amazon, TikTok, Reddit and more. | 🧪 |
+| 🧹 **ClearURLs** | Strips `utm_*`, `fbclid`, `si` and dozens of other trackers from links you open (and, if you like, send), with extra rules for YouTube, Spotify, X, Amazon, TikTok, Reddit and more. | 🧪 |
+| **Links** | | |
 | 🔎 **ReplaceGoogleSearch** | "Search with Google" uses DuckDuckGo, Brave, Bing, Startpage, Ecosia, Kagi or any URL you like. | 🧪 |
 | 📲 **OpenInApp** | Opens Spotify, Steam, Epic Games, Tidal and Deezer links in their desktop apps. | 🧪 |
+| **Presence** | | |
 | 💤 **CustomIdle** | Choose when Discord sets you to Idle, or stop it from doing so at all. | 🧪 |
+| 🎮 **CustomRPC** | Show any Rich Presence you like ("Playing …", buttons, images, elapsed time). | 🧪 |
+| **Extras** | | |
+| 🔗 **CopyUserURLs** | "Copy User URL" and "Copy Mention" in a user's right-click menu. | ✅ |
 | 🔕 **NoSystemBadge** | Hides the unread badge on the taskbar button and tray icon. | 🧪 |
 | ⌨️ **NoF1** | F1 no longer opens Discord's help centre. | 🧪 |
-| 🎮 **CustomRPC** | Show any Rich Presence you like ("Playing …", buttons, images, elapsed time). | 🧪 |
 | ⏸️ **Update pause** | Holds Discord on a build Ashcord supports until Ashcord catches up (at most 7 days). | ✅ |
 
 ✅ tested in the real client · 🧪 new, checked against build 2.0.101989 with [`ashcord-check`](#-checking-a-new-discord-build) and **looking for testers**
@@ -57,9 +81,12 @@ Every mod is **off by default**. Switch them on in [Ashcord Settings](#%EF%B8%8F
 Plus Ashcord's own features:
 
 - 🔁 **Keep on restart.** When Discord restarts itself after an update, Ashcord comes back with it.
+- ⚙️ **Settings page in Discord.** User Settings → **Ashcord**, right above Log Out.
 - 🧰 **Tray menu.** Right-click Discord's tray icon → **Ashcord Settings**.
-- ⌨️ **Overlay.** Toasts, panels and a command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) over Discord's window. Mods use it to show you things; you use it to reach them.
+- 🖱️ **Menu items.** Mods add items to the menus you get when you right-click a message, a user or a channel.
+- ⌨️ **Overlay.** Toasts, panels and a command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) over Discord's window.
 - 🛟 **Unknown-build safety net.** A new Discord build runs unmodded, with a one-time notice, until it has been checked.
+- 🔭 **Build watch.** Every hour, CI checks Discord's newest Stable, PTB and Canary builds and opens an issue when a mod needs work.
 
 Many of these are native takes on [Vencord plugins](https://vencord.dev/plugins/) of the same name. Ashcord isn't affiliated with Vencord; it's just inspired by it. Want another one? [Request a mod](https://github.com/Diego-VP20/Ashcord/issues/new?template=mod_request.yml).
 
@@ -100,7 +127,9 @@ If Discord is already running without Ashcord, the launcher offers to restart it
 
 ## ⚙️ Settings
 
-Right-click Discord's tray icon → **Ashcord Settings**, or use the **Ashcord Settings** Start Menu shortcut. Flip switches, pick a theme and a colour, then hit **Save & restart Discord**.
+Open Discord's **User Settings → Ashcord**: every mod and its switches, drawn by Discord itself. Switches save at once and take effect the next time Discord starts.
+
+For text, numbers, themes and colours, right-click Discord's tray icon → **Ashcord Settings**, or use the **Ashcord Settings** Start Menu shortcut. Change what you like, then hit **Save & restart Discord**.
 
 Prefer text files? Everything lives in `%APPDATA%\Ashcord\settings.toml`, with a comment on every option. The settings window keeps your comments and formatting when it saves.
 
@@ -133,10 +162,11 @@ flowchart LR
 
 1. **Launch.** `ashcord.exe` starts Discord **suspended** and loads `ashcord_loader.dll` into it, using only documented Windows APIs. Then it lets Discord run.
 2. **Check.** The loader reads Discord's build number. Every mod has *signatures*: byte patterns that must match exactly before anything is changed.
-3. **Mod.** Mods work in one of three ways, from safest to most powerful:
+3. **Mod.** Mods work in one of four ways, from safest to most powerful:
    - **Data patches** rewrite strings and embedded files in memory, keeping each one the same length (themes, NoTrack, SilentTyping).
    - **Import hooks** reroute the Windows functions Discord calls, such as opening a link or reading idle time. They find their targets by name, so they keep working across Discord updates.
    - **Discord's own Rich Presence pipe**, the same documented protocol games use (CustomRPC).
+   - **Hooks on Discord's own functions**, found by signatures that must match exactly. One sees every Gateway event Discord receives, already decrypted and decompressed by Discord itself, and can keep, change or drop it (MessageLogger, the notifiers). One sees each message you send just before Discord sends it (NoReplyMention, TextReplace). Others add Ashcord's page to Discord's settings and mods' items to its menus. They run only on builds they were checked against.
 4. **Follow.** When Discord restarts itself, Ashcord loads into the new process before it runs too.
 5. **Show.** Ashcord starts its overlay, a separate process that draws toasts, panels and the command palette over Discord's window. Mods only send it data, so a UI problem can never take Discord down.
 

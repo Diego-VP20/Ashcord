@@ -89,7 +89,63 @@ find a function.
   `apply` (inside `DllMain`), when no other thread runs the client's code.
 
 Prefer data patches and import hooks. Discord's crash reports compare code in
-memory with the file on disk, and neither of those changes code.
+memory with the file on disk, and neither of those changes code. Inline hooks
+are limited to builds they were checked against (`HOOK_BUILDS`).
+
+## Gateway events and sent messages
+
+Most mods don't need a patch of their own: they build on two hooks Ashcord
+already has.
+
+**Gateway events** (`crate::gateway`). Discord parses every frame it receives
+from the Gateway in one function; Ashcord hooks it, after Discord has
+decrypted and decompressed the frame itself. A mod registers a handler for
+the events it cares about and returns a `Verdict`:
+
+```rust
+pub static PATCH: ModPatch = ModPatch {
+    info: PatchInfo {
+        id: "my-mod",
+        name: "MyMod",
+        description: "…",
+        support: Support::Builds(crate::catalogue::HOOK_BUILDS),
+        signatures: &[],
+    },
+    verify: None,
+    settings: &[&SETTINGS],
+    apply: |ctx| gateway::plugin(ctx, "my_mod", register),
+};
+
+fn register(settings: &Settings) {
+    gateway::on(&["MESSAGE_DELETE"], |d: &Dispatch| {
+        // d.t is the event name, d.d its data as JSON text.
+        Verdict::Keep
+    });
+}
+```
+
+- `Verdict::Keep` leaves the event alone, `Data(json)` replaces its data,
+  `Event { t, d }` turns it into another event, and `Drop` makes the client
+  ignore it. The first handler that doesn't keep an event wins.
+- `gateway::plugin` turns the mod on only when `[my_mod] enabled` is true and
+  never in Discord's helper processes. Add the table to `GATEWAY_MODS` in the
+  catalogue so the hook is installed, and list the patch before
+  `gateway::PATCH` in `PATCHES`.
+- `crate::people` follows READY and relationship events: names, friends,
+  blocks, the accounts this client is signed in to (`people::is_me`) and
+  their sessions.
+- Handlers run on Discord's networking threads: be quick, and never log what
+  people wrote. Panics are caught.
+
+**Sent messages** (`crate::outgoing`). Discord turns a message you send into
+JSON in one function; Ashcord hooks it and lets mods change the body before it
+leaves. Register with `outgoing::on(|body: &mut Map<String, Value>| changed)`
+and add the mod to `OUTGOING_MODS`. `outgoing::content` gives the text, and
+`outgoing::outside_code` applies a change to everything but code.
+
+Mods read their options with `settings.flag(table, key)`,
+`settings.int(…)` and `settings.text(…)`, which fall back to
+`DEFAULT_SETTINGS`, so a mod needs no struct in `config.rs`.
 
 ## Build support and a new Discord build
 

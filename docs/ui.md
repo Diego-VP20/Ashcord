@@ -71,12 +71,17 @@ The field kinds:
 | `File { folder, extension, none }` | drop-down of files in a folder next to settings.toml | string |
 
 Then add the same keys, with defaults and a comment, to `DEFAULT_SETTINGS` in
-`crates/mods/src/config.rs`, and the matching fields to the `Settings` struct.
+`crates/mods/src/config.rs`. Read them in `apply` with `ctx.settings.flag(table,
+key)`, `.int(…)` or `.text(…)`; a struct in `Settings` is optional.
 Two tests in `crates/mods/src/catalogue.rs` keep the two in step: every field
 you declare must exist in the defaults file with the right type, and every
 option in the file must appear in the window. You never edit the settings
 window itself.
 
+The same sections appear on Ashcord's page in Discord's own settings (User
+Settings → Ashcord), grouped by page, drawn with Discord's switch rows. Toggles
+can be changed there; other kinds show their value and point to the settings
+window. A mod's fields show only while its switch is on, on both.
 ## Toasts, commands and panels
 
 `ashcord_ui::ui()` works from anywhere in a mod: inside `apply`, a hook or a
