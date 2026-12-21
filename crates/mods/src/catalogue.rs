@@ -8,11 +8,11 @@ use ashcord_ui::settings::Section;
 use crate::config::Settings;
 use crate::state::State;
 use crate::{
-    badge, channel_menu, copy_user_urls, gateway, ghost_ping, idle, ignore_calls, ilovespam,
-    keyword_notify, links, message_logger, message_menu, no_blocked_messages, no_f1, notrack,
-    online_notify, outgoing, overlay, reaction_notify, relationship_notifier, relaunch, rpc,
-    send_tweaks, session_alert, settings_entry, silent_typing, theme, tray_menu, updates,
-    user_menu, voice_notify,
+    badge, call_timer, channel_menu, copy_user_urls, gateway, ghost_ping, idle, ignore_calls,
+    ilovespam, keyword_notify, links, message_logger, message_menu, no_blocked_messages,
+    no_blocked_typing, no_f1, notrack, online_notify, outgoing, overlay, reaction_notify,
+    relationship_notifier, relaunch, rpc, send_more, send_timestamps, send_tweaks, session_alert,
+    settings_entry, silent_typing, theme, tray_menu, updates, user_menu, voice_notify,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -122,11 +122,17 @@ pub static PATCHES: &[&ModPatch] = &[
     &online_notify::PATCH,
     &reaction_notify::PATCH,
     &ghost_ping::PATCH,
+    &no_blocked_typing::PATCH,
+    &call_timer::PATCH,
     // On sent messages, in the order they run.
     &send_tweaks::UNINDENT_PATCH,
     &send_tweaks::TEXT_REPLACE_PATCH,
+    &send_timestamps::PATCH,
+    &send_more::FIX_EMBEDS_PATCH,
     &send_tweaks::CLEAR_SENT_URLS_PATCH,
     &send_tweaks::NO_REPLY_MENTION_PATCH,
+    &send_more::ALWAYS_SILENT_PATCH,
+    &send_more::ANONYMISE_FILE_NAMES_PATCH,
     &outgoing::PATCH,
     // Last: mods above register their handlers first.
     &gateway::PATCH,

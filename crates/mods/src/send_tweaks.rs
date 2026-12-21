@@ -273,29 +273,7 @@ fn clear_urls(m: &mut Map<String, Value>) -> bool {
 }
 
 fn clear_links(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(at) = rest.find("http") {
-        out.push_str(&rest[..at]);
-        let tail = &rest[at..];
-        let end = tail
-            .find(|c: char| c.is_whitespace() || matches!(c, '<' | '>' | '"' | '|'))
-            .unwrap_or(tail.len());
-        // Punctuation that ends a sentence isn't part of the link.
-        let url = tail[..end].trim_end_matches(['.', ',', '!', '?', ')', ']', ';', ':']);
-        if url.starts_with("http://") || url.starts_with("https://") {
-            out.push_str(&crate::links::rewrite::clear(url).unwrap_or_else(|| url.to_owned()));
-        } else {
-            out.push_str(url);
-        }
-        rest = &tail[url.len()..];
-        if url.is_empty() {
-            out.push_str(&rest[..4]);
-            rest = &rest[4..];
-        }
-    }
-    out.push_str(rest);
-    out
+    crate::outgoing::map_links(text, &|url, _| crate::links::rewrite::clear(url))
 }
 
 #[cfg(test)]

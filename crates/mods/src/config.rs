@@ -200,6 +200,37 @@ enabled = false
 # A notification when someone mentions you and deletes the message.
 enabled = false
 
+[no_blocked_typing]
+# People you blocked never show as typing.
+enabled = false
+# Also people you ignored.
+ignored = false
+
+[call_timer]
+# When you leave a voice channel or call, say how long you were in it.
+enabled = false
+
+[send_timestamps]
+# Turn <t:18:30>, <t:6:30 pm> or <t:2026-12-24 18:30> in messages you send
+# into timestamps everyone sees in their own time zone.
+enabled = false
+# Send "in 2 hours" style timestamps instead.
+relative = false
+
+[fix_embeds]
+# Rewrite links you send to sites with poor embeds. "site => replacement",
+# separated by semicolons.
+enabled = false
+sites = "x.com => fixupx.com; twitter.com => fxtwitter.com; bsky.app => fxbsky.app; reddit.com => rxddit.com; tiktok.com => tnktok.com"
+
+[always_silent]
+# Every message you send is silent, as if it started with @silent.
+enabled = false
+
+[anonymise_file_names]
+# Files you upload get random names, keeping their extension.
+enabled = false
+
 [ilovespam]
 # Show messages and friend requests from accounts Discord thinks are spammers.
 enabled = false

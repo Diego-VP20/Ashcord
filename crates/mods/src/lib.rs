@@ -16,6 +16,7 @@
 
 pub mod api;
 pub mod badge;
+pub mod call_timer;
 pub mod catalogue;
 pub mod channel_menu;
 pub mod clipboard;
@@ -36,6 +37,7 @@ pub mod message_logger;
 pub mod message_menu;
 pub mod native_page;
 pub mod no_blocked_messages;
+pub mod no_blocked_typing;
 pub mod no_f1;
 pub mod notrack;
 pub mod online_notify;
@@ -49,6 +51,8 @@ pub mod relationship_notifier;
 pub mod relaunch;
 pub mod rpc;
 pub mod runtime;
+pub mod send_more;
+pub mod send_timestamps;
 pub mod send_tweaks;
 pub mod session_alert;
 pub mod settings_doc;

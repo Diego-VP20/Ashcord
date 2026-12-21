@@ -119,6 +119,36 @@ pub fn content(map: &mut Map<String, Value>) -> Option<&mut String> {
     }
 }
 
+/// `text` with each http(s) link replaced by what `f` returns for it, or left
+/// as it is when `f` returns `None`. `f` also learns whether the link is in
+/// `<angle brackets>`, which stops Discord from embedding it. Punctuation that
+/// ends a sentence isn't part of a link.
+pub fn map_links(text: &str, f: &dyn Fn(&str, bool) -> Option<String>) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("http") {
+        out.push_str(&rest[..at]);
+        let suppressed = out.ends_with('<');
+        let tail = &rest[at..];
+        let end = tail
+            .find(|c: char| c.is_whitespace() || matches!(c, '<' | '>' | '"' | '|'))
+            .unwrap_or(tail.len());
+        let url = tail[..end].trim_end_matches(['.', ',', '!', '?', ')', ']', ';', ':']);
+        if url.starts_with("http://") || url.starts_with("https://") {
+            out.push_str(&f(url, suppressed).unwrap_or_else(|| url.to_owned()));
+        } else {
+            out.push_str(url);
+        }
+        rest = &tail[url.len()..];
+        if url.is_empty() {
+            out.push_str(&rest[..4]);
+            rest = &rest[4..];
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 /// `text` with `f` applied to the parts outside code (```blocks``` and
 /// `inline code`), which are left as they are.
 pub fn outside_code(text: &str, f: &dyn Fn(&str) -> String) -> String {
