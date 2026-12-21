@@ -192,6 +192,14 @@ enabled = false
 users = ""
 offline = false
 
+[reaction_notify]
+# A notification when someone reacts to one of your messages.
+enabled = false
+
+[ghost_ping]
+# A notification when someone mentions you and deletes the message.
+enabled = false
+
 [ilovespam]
 # Show messages and friend requests from accounts Discord thinks are spammers.
 enabled = false

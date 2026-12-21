@@ -8,10 +8,11 @@ use ashcord_ui::settings::Section;
 use crate::config::Settings;
 use crate::state::State;
 use crate::{
-    badge, channel_menu, copy_user_urls, gateway, idle, ignore_calls, ilovespam, keyword_notify,
-    links, message_logger, message_menu, no_blocked_messages, no_f1, notrack, online_notify,
-    outgoing, overlay, relationship_notifier, relaunch, rpc, send_tweaks, session_alert,
-    settings_entry, silent_typing, theme, tray_menu, updates, user_menu, voice_notify,
+    badge, channel_menu, copy_user_urls, gateway, ghost_ping, idle, ignore_calls, ilovespam,
+    keyword_notify, links, message_logger, message_menu, no_blocked_messages, no_f1, notrack,
+    online_notify, outgoing, overlay, reaction_notify, relationship_notifier, relaunch, rpc,
+    send_tweaks, session_alert, settings_entry, silent_typing, theme, tray_menu, updates,
+    user_menu, voice_notify,
 };
 
 /// Client builds the whole catalogue has been verified against with
@@ -118,6 +119,8 @@ pub static PATCHES: &[&ModPatch] = &[
     &ignore_calls::PATCH,
     &voice_notify::PATCH,
     &online_notify::PATCH,
+    &reaction_notify::PATCH,
+    &ghost_ping::PATCH,
     // On sent messages, in the order they run.
     &send_tweaks::UNINDENT_PATCH,
     &send_tweaks::TEXT_REPLACE_PATCH,
@@ -153,6 +156,8 @@ const GATEWAY_MODS: &[&str] = &[
     ignore_calls::TABLE,
     voice_notify::TABLE,
     online_notify::TABLE,
+    reaction_notify::TABLE,
+    ghost_ping::TABLE,
 ];
 
 pub fn find(id: &str) -> Option<&'static ModPatch> {
