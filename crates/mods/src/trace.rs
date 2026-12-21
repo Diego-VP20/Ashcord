@@ -366,6 +366,16 @@ mod win {
         let shape: Vec<String> = (0..o.qwords)
             .map(|i| unsafe { (ret as *const usize).add(i).read() })
             .map(|v| {
+                // Eight flags or small enums packed together: show them,
+                // first byte first. Only bytes below 16, so never an address.
+                if v > 1 && v.to_le_bytes().iter().all(|b| *b < 16) {
+                    return v
+                        .to_le_bytes()
+                        .iter()
+                        .map(|b| char::from_digit(u32::from(*b), 16).unwrap_or('?'))
+                        .collect::<String>()
+                        + "b";
+                }
                 if v >= o.base && v < o.base + o.size {
                     format!("@{:#x}", v - o.base)
                 } else if !(0x10_0000..=usize::MAX - 0x100).contains(&v) {
