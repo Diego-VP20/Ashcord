@@ -7,7 +7,7 @@
 //! an exe it checks the newest Phoenix installed for this user.
 //!
 //! ```text
-//! ashcord-check [Discord.exe] [--theme <file.toml>] [--tokens] [--imports] [--verbose]
+//! ashcord-check [Discord.exe | --latest <channel>] [--theme <file.toml>] [--tokens] [--imports] [--verbose]
 //! ```
 //!
 //! Exit status: 0 when everything resolves, 1 when something broke, 2 on bad
@@ -21,14 +21,18 @@ use ashcord_mods::catalogue::{self, HOOK_BUILDS, KNOWN_BUILDS, PATCHES};
 use ashcord_mods::theme::{self, builtin, file::ThemeFile};
 use ashcord_patch::{Image, Support, VersionInfo};
 
+mod download;
 mod research;
 
 const USAGE: &str =
-    "usage: ashcord-check [Discord.exe] [--theme <file.toml>] [--tokens] [--imports] [--verbose]
+    "usage: ashcord-check [Discord.exe | --latest <channel>] [--theme <file.toml>] [--tokens] [--imports] [--verbose]
 
 Resolves every Ashcord signature against a Discord build and reports which broke.
 Without Discord.exe, checks the newest Phoenix installed for this user.
 
+  --latest <channel>  download the newest build of stable, ptb or canary from
+                      Discord (checked against its SHA-256) and check that
+  --builds <dir>      where --latest keeps builds (default: phoenix-builds)
   --theme <file>  also check a theme file against this build's colour tokens
   --tokens        list this build's colour token names (for theme authors)
   --imports       list the Windows functions this build imports (for hook authors)
@@ -67,6 +71,8 @@ fn parse_args() -> Result<Args, String> {
     let mut verbose = false;
     let mut imports = false;
     let mut research = Vec::new();
+    let mut latest = None;
+    let mut builds = PathBuf::from("phoenix-builds");
     let mut it = std::env::args_os().skip(1).peekable();
     while let Some(arg) = it.next() {
         match arg.to_str() {
@@ -74,6 +80,15 @@ fn parse_args() -> Result<Args, String> {
             Some("--theme") => {
                 theme = Some(PathBuf::from(it.next().ok_or("--theme needs a file")?))
             }
+            Some("--latest") => {
+                latest = Some(
+                    it.next()
+                        .ok_or("--latest needs a channel")?
+                        .to_string_lossy()
+                        .into_owned(),
+                )
+            }
+            Some("--builds") => builds = PathBuf::from(it.next().ok_or("--builds needs a folder")?),
             Some("--tokens") => tokens = true,
             Some("--imports") => imports = true,
             Some("--verbose" | "-v") => verbose = true,
@@ -110,11 +125,18 @@ fn parse_args() -> Result<Args, String> {
             _ => return Err("more than one exe given".into()),
         }
     }
+    let exe = match (exe, &latest) {
+        (Some(_), Some(_)) => return Err("give a Discord.exe or --latest, not both".into()),
+        (Some(e), None) => e,
+        (None, Some(channel)) => {
+            let l = download::latest(channel)?;
+            eprintln!("{channel}: {}", l.version);
+            download::fetch(&l, &builds)?
+        }
+        (None, None) => installed().ok_or("no Discord.exe given, and no Phoenix installed")?,
+    };
     Ok(Args {
-        exe: match exe {
-            Some(e) => e,
-            None => installed().ok_or("no Discord.exe given, and no Phoenix installed")?,
-        },
+        exe,
         research,
         theme,
         tokens,
