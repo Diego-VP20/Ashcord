@@ -45,6 +45,8 @@ pub static SETTINGS: Section = Section {
 const DATABASE: &str = "https://usrbg.is-hardly.online/users";
 /// How long a downloaded database is used before it's fetched again.
 const FRESH_FOR: Duration = Duration::from_secs(60 * 60);
+/// The list is about 6 MB; room to grow.
+const LIMIT: usize = 16 << 20;
 
 /// The database as USRBG serves it: where banners live, and each user's
 /// banner version.
@@ -106,7 +108,7 @@ fn start(ctx: &mut Context<'_>) {
             if fresh {
                 return open(user_id);
             }
-            crate::http::get_async(DATABASE.to_owned(), move |answer| {
+            crate::http::get_large_async(DATABASE.to_owned(), LIMIT, move |answer| {
                 match answer.map_err(|e| e.to_string()).and_then(|body| {
                     serde_json::from_slice::<Database>(&body).map_err(|e| e.to_string())
                 }) {

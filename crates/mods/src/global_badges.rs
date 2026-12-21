@@ -50,6 +50,8 @@ pub static SETTINGS: Section = Section {
 
 const LIST: &str = "https://badges.equicord.org/users";
 const FRESH_FOR: Duration = Duration::from_secs(60 * 60);
+/// The list is about 2 MB; room to grow.
+const LIMIT: usize = 8 << 20;
 /// At most this many badges in the notification.
 const SHOWN: usize = 10;
 
@@ -143,7 +145,7 @@ fn start(ctx: &mut Context<'_>) {
             if fresh {
                 return show(user_id, custom);
             }
-            crate::http::get_async(LIST.to_owned(), move |answer| {
+            crate::http::get_large_async(LIST.to_owned(), LIMIT, move |answer| {
                 match answer.and_then(|body| read(&body)) {
                     Ok(list) => {
                         log::debug!("global-badges: {} user(s) listed", list.users.len());

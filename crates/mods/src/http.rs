@@ -6,8 +6,12 @@
 //! account. Calls block, so run them off Discord's threads, as
 //! [`get_async`] does.
 
-/// The most a response may hold.
+/// The most a response may hold, unless the caller asks for more with
+/// [`get_large`] or [`get_large_async`].
 pub const MAX_BYTES: usize = 1 << 20;
+
+/// The most [`get_large`] accepts, whatever the caller asks for.
+pub const MAX_LARGE_BYTES: usize = 32 << 20;
 
 /// Fetches `url` (https only) on a thread of its own and calls `done` with
 /// the body there.
@@ -15,6 +19,21 @@ pub fn get_async(url: String, done: impl FnOnce(Result<Vec<u8>, String>) + Send 
     let spawned = std::thread::Builder::new()
         .name("ashcord-http".into())
         .spawn(move || done(get(&url)));
+    if let Err(e) = spawned {
+        log::warn!("http: {e}");
+    }
+}
+
+/// [`get_async`] for a body of up to `limit` bytes (capped at
+/// [`MAX_LARGE_BYTES`]), such as a whole public database.
+pub fn get_large_async(
+    url: String,
+    limit: usize,
+    done: impl FnOnce(Result<Vec<u8>, String>) + Send + 'static,
+) {
+    let spawned = std::thread::Builder::new()
+        .name("ashcord-http".into())
+        .spawn(move || done(get_large(&url, limit)));
     if let Err(e) = spawned {
         log::warn!("http: {e}");
     }
@@ -57,9 +76,15 @@ fn split(url: &str) -> Result<(String, u16, String), String> {
     Ok((host.to_owned(), port, path))
 }
 
-/// Fetches `url` and returns the body of a 2xx response.
-#[cfg(windows)]
+/// Fetches `url` and returns the body of a 2xx response of up to
+/// [`MAX_BYTES`].
 pub fn get(url: &str) -> Result<Vec<u8>, String> {
+    get_large(url, MAX_BYTES)
+}
+
+/// [`get`] for a body of up to `limit` bytes (capped at [`MAX_LARGE_BYTES`]).
+#[cfg(windows)]
+pub fn get_large(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     use windows_sys::Win32::Networking::WinHttp::*;
 
     let (host, port, path) = split(url)?;
@@ -163,7 +188,7 @@ pub fn get(url: &str) -> Result<Vec<u8>, String> {
             break;
         }
         body.extend_from_slice(&chunk[..read as usize]);
-        if body.len() > MAX_BYTES {
+        if body.len() > limit.min(MAX_LARGE_BYTES) {
             return Err("the answer is too big".into());
         }
     }
@@ -171,7 +196,7 @@ pub fn get(url: &str) -> Result<Vec<u8>, String> {
 }
 
 #[cfg(not(windows))]
-pub fn get(url: &str) -> Result<Vec<u8>, String> {
+pub fn get_large(url: &str, _limit: usize) -> Result<Vec<u8>, String> {
     split(url)?;
     Err("fetching needs Windows".into())
 }
