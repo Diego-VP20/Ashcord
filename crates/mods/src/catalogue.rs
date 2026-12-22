@@ -10,7 +10,7 @@ use crate::state::State;
 use crate::{
     always_animate, always_expand_roles, always_trust, anti_rickroll, badge, better_folders,
     better_gif_picker, better_role_dot, better_settings, better_upload_button, block_keywords,
-    call_timer, channel_menu, character_counter, color_sighted, copy_emoji_markdown,
+    blur_nsfw, call_timer, channel_menu, character_counter, color_sighted, copy_emoji_markdown,
     copy_file_contents, copy_user_urls, ctrl_enter_send, dearrow, direct_file_download,
     disable_call_idle, dont_round_timestamps, fix_codeblock_gap, fix_images_quality,
     fix_spotify_embeds, friends_since, gateway, ghost_ping, gif_paste, global_badges,
@@ -214,6 +214,7 @@ pub static PATCHES: &[&ModPatch] = &[
     &reveal_all_spoilers::PATCH,
     &image_filename::PATCH,
     &oneko::PATCH,
+    &blur_nsfw::PATCH,
     &loading_quotes::PATCH,
     &usrbg::PATCH,
     &global_badges::PATCH,

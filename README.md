@@ -144,6 +144,7 @@ Every mod is **off by default**. Switch them on in [Ashcord's settings](#%EF%B8%
 | 🫣 **RevealAllSpoilers** | "Reveal All Spoilers" in the message menu uncovers a message's spoilered media. | 🧪 |
 | 🏷️ **ImageFilename** | An image's file name shows behind Discord's ALT button. | 🧪 |
 | 🐈 **Oneko** | A cat chases your mouse around Discord's window (needs the overlay). | 🧪 |
+| 🔞 **BlurNSFW** | Media in NSFW channels and their threads is covered like a spoiler until clicked. | 🧪 |
 | 💬 **LoadingQuotes** | Your own lines on the "Connecting" screen instead of Discord's tips. | 🧪 |
 | 🖼️ **USRBG** | "Open USRBG Banner" in a user's menu, from the community banner list. | 🧪 |
 | 🎖️ **GlobalBadges** | "View Badges" in a user's menu: their badges from Vencord, BetterDiscord, Aliucord and other mods. | 🧪 |

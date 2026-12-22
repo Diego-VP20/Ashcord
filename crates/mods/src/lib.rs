@@ -26,6 +26,7 @@ pub mod better_role_dot;
 pub mod better_settings;
 pub mod better_upload_button;
 pub mod block_keywords;
+pub mod blur_nsfw;
 pub mod call_timer;
 pub mod catalogue;
 pub mod channel_menu;

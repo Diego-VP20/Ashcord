@@ -22,13 +22,7 @@ their own patches in their modules.
   `rdx` reader). A detour can copy the JSON and record pronouns and
   `connected_accounts`. Pronouns would go next to the name built by
   `fn 0x7e62762` ("message-styled-name").
-- **BlurNSFW.** The message draw settings from `fn 0xdb6aff8` have a byte at
-  `+0x57` that treats every attachment as a spoiler. Set it for NSFW
-  channels to get Discord's own spoiler cover. Phoenix's READY leaves out
-  server channels, so the gateway can't say which are NSFW; Discord's own
-  channel has `nsfw` at `+0xBE` (its serializer `fn 0x11e35e80`), found
-  through the lookup `fn 0xcc552e0` that `fn 0xdb70c26` uses. Live: that
-  lookup's arguments, and threads (NSFW through their parent).
+
 - **ReplyTimestamp.** The reply line is `fn 0x7dc7053`, called twice from
   `fn 0x7dcd8eb`. Redirect both calls, then append a time built with the
   "(edited)" marker `fn 0x8174eea` through `.child` (`fn 0xa0055ad`). Live:

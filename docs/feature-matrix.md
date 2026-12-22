@@ -103,6 +103,7 @@ network traffic, so how a plugin can be built depends on where its data is:
 | RevealAllSpoilers | "Reveal All Spoilers" in the message menu: the media cells' "is it revealed?" check answers yes for that message's spoilers (not for sensitive-content covers). Not yet: Ctrl+click on a spoiler, text spoilers. |
 | ImageFilename | Image attachments get their file name as alt text, on messages as they arrive and as they load from history, so Phoenix's own ALT button shows it. Not yet: a hover tooltip, link-embed images. |
 | oneko | Oneko: the overlay draws an original ember cat from shapes (no sprite sheet) on its background layer, so it never takes the mouse. It runs ten steps a second while it chases and wakes the overlay twice a second once asleep. |
+| BlurNSFW | Covers images and videos in NSFW channels (and threads under them) with Discord's own spoiler cover: a hook on the channel draw settings sets their "all attachments are spoilers" byte, read from the channel Discord already looked up. Not yet: a blur amount. |
 | NoOnboardingDelay | Onboarding's welcome screen moves on without Discord's three-second wait (a setting, 0 to 3 s). |
 | ColorSighted | Statuses are plain coloured dots: idle, do not disturb, offline and streaming take online's shape in both the animated and the static indicator. The mobile phone stays. |
 | BetterGifPicker | The GIF picker opens on Favorites: its first page byte starts at 4 instead of 0. |
@@ -138,7 +139,7 @@ sends and stay off by default.
 ## Planned: needs a UI hook
 
 AccountPanelServerProfile, AddAttachments, BetterRoleContext, BetterSearch,
-BetterYouTubeEmbeds, BiggerStreamPreview, BlurNSFW, ExpressionManager,
+BetterYouTubeEmbeds, BiggerStreamPreview, ExpressionManager,
 FavoriteEmojiFirst, ForceOwnerCrown, FullSearchContext, GreetStickerPicker,
 ImageLink, MemberCount, MentionAvatars, MessageClickActions,
 NoUnblockToJump, PermissionsViewer, PictureInPicture, PreviewMessage,

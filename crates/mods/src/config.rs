@@ -306,6 +306,10 @@ speed = 10
 # Its size in points.
 size = 32
 
+[blur_nsfw]
+# Media in NSFW channels and their threads is covered like a spoiler.
+enabled = false
+
 [dont_round_timestamps]
 # Relative timestamps round down instead of to the nearest unit.
 enabled = false
