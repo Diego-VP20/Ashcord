@@ -39,10 +39,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Builds checked before
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: watch/checked
           key: discord-watch-${{ github.run_id }}
@@ -143,7 +143,7 @@ jobs:
 
       - name: Remember checked builds
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: watch/checked
           key: discord-watch-${{ github.run_id }}
